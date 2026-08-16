@@ -226,7 +226,7 @@ const CORE_ENTITIES: CoreEntity[] = [
     domain: "Time & Devices",
     icon: Clock,
     description: "Master shift schedules, daily working hours, monthly working days & off-days.",
-    tags: ["CAM Day Shift (07-16)", "CAM Night Shift (22-06)", "8.0 hrs/day"],
+    tags: ["SH-01 Day (07-16)", "SH-02 Night (22-06)", "8.0 hrs/day"],
     accentColor: {
       borderLeft: "border-l-teal-500 dark:border-l-teal-400",
       iconBg: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20",
@@ -323,9 +323,9 @@ const INITIAL_MOCK_TABLE_DATA: Record<string, Array<Record<string, string>>> = {
     { id: "bio_4", name: "Staff Canteen Attendance Terminal", ip: "192.168.100.15", plant_id: "plt_1", type: "FACE_RECOGNITION", status: "ONLINE" },
   ],
   shifts: [
-    { id: "sh_1", name: "CAM-DAY-SHIFT (07:00 - 16:00, 1h lunch)", hours: "8.0 hrs/day", days: "26 days/mo", off_day: "Sunday" },
-    { id: "sh_2", name: "CAM-NIGHT-SHIFT (22:00 - 06:00, 130% Art. 144)", hours: "8.0 hrs/day", days: "26 days/mo", off_day: "Sunday" },
-    { id: "sh_3", name: "CAM-OT-SHIFT (16:30 - 18:30, Authorized OT)", hours: "2.0 hrs/day", days: "Flexible", off_day: "N/A" },
+    { id: "sh_1", code: "SH-01", name: "CAM-DAY-SHIFT (07:00 - 16:00, 1h lunch)", hours: "8.0 hrs/day", days: "26 days/mo", off_day: "Sunday" },
+    { id: "sh_2", code: "SH-02", name: "CAM-NIGHT-SHIFT (22:00 - 06:00, 130% Art. 144)", hours: "8.0 hrs/day", days: "26 days/mo", off_day: "Sunday" },
+    { id: "sh_3", code: "SH-03", name: "CAM-OT-SHIFT (16:30 - 18:30, Authorized OT)", hours: "2.0 hrs/day", days: "Flexible", off_day: "N/A" },
   ],
   attendance_rules: [
     { id: "ar_1", name: "Cambodian Labor Law Standard Rule (Art. 139 & 144)", grace_period: "15 mins", max_late: "3 times/mo", penalty: "Deduct 0.5h, 1.5x OT, 2.0x Sunday" },
