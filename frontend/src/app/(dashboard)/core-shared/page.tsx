@@ -638,7 +638,7 @@ export default function CoreSharedPage() {
                                     <Icon className="w-4 h-4" />
                                   </div>
                                   <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                    {entity.code}
+                                    {formatLabel(entity.code)}
                                   </span>
                                 </div>
 
@@ -721,7 +721,7 @@ export default function CoreSharedPage() {
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     {activeModalEntity.name} Catalog
-                    <span className="font-mono text-[10px] text-slate-400">({activeModalEntity.code})</span>
+                    <span className="font-mono text-[10px] text-slate-400">({formatLabel(activeModalEntity.code)})</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{activeModalEntity.description}</p>
                 </div>
@@ -750,7 +750,7 @@ export default function CoreSharedPage() {
                     onClick={() => handleOpenAdd(activeModalEntity)}
                     className={`px-3 py-1 rounded text-xs font-semibold text-white ${themeConfig.bgButton} flex items-center gap-1.5 shadow-xs hover:opacity-90`}
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add New {activeModalEntity.code}
+                    <Plus className="w-3.5 h-3.5" /> Add New {formatLabel(activeModalEntity.code)}
                   </button>
                 </div>
               )}
