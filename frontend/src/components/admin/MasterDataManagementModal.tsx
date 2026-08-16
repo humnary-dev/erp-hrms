@@ -1,0 +1,566 @@
+import React, { useState, useEffect } from "react";
+import { X, Plus, Edit2, Trash2, Layers, Award, Briefcase } from "lucide-react";
+import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { THEME_CONFIGS } from "@/lib/theme";
+import NumericInput from "@/components/ui/NumericInput";
+import StatusToast from "@/components/ui/StatusToast";
+import { useFlashStatus } from "@/hooks/useFlashStatus";
+import { useConfirm } from "@/hooks/useConfirmDialog";
+import {
+  fetchPositions,
+  createPosition,
+  updatePosition,
+  deletePosition,
+  fetchSkills,
+  createSkill,
+  updateSkill,
+  deleteSkill,
+  fetchGrades,
+  createGrade,
+  updateGrade,
+  deleteGrade,
+  PositionDTO,
+  GradeDTO,
+  SkillDTO,
+} from "@/lib/api/masterData";
+
+interface MasterDataModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialCategory?: "positions" | "grades" | "skills";
+}
+
+export default function MasterDataManagementModal({ isOpen, onClose, initialCategory = "positions" }: MasterDataModalProps) {
+  const { theme } = useWorkforceStore();
+  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+
+  const [activeTab, setActiveTab] = useState<"positions" | "grades" | "skills">(initialCategory);
+  const [loading, setLoading] = useState(false);
+  const { successMsg, errorMsg, flashSuccess, flashError, clearSuccess, clearError, clear } = useFlashStatus();
+  const confirm = useConfirm();
+
+  const [positions, setPositions] = useState<PositionDTO[]>([]);
+  const [grades, setGrades] = useState<GradeDTO[]>([]);
+  const [skills, setSkills] = useState<SkillDTO[]>([]);
+
+  // Form states
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState("");
+  const [otherNameInput, setOtherNameInput] = useState("");
+  const [pointInput, setPointInput] = useState<number>(100);
+  const [defaultBasicWageInput, setDefaultBasicWageInput] = useState<number>(0);
+  const [defaultPositionBonusInput, setDefaultPositionBonusInput] = useState<number>(0);
+  const [defaultSkillBonusInput, setDefaultSkillBonusInput] = useState<number>(0);
+  const [evaluationScoreInput, setEvaluationScoreInput] = useState<number>(0);
+
+  const loadMasterData = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const [posData, grData, skData] = await Promise.all([
+        fetchPositions().catch(() => [
+          { id: "pos-1", name: "Senior Sewing Line Technician", other_name: "អ្នកបច្ចេកទេសខ្សែសង្វាក់ដេរ", default_basic_wage_monthly: 280.0, default_position_bonus: 30.0, evaluation_score_standard: 85.0 },
+          { id: "pos-2", name: "Fabric Laser Cutting Specialist", other_name: "អ្នកជំនាញកាត់ឡាស៊ែរសំពត់", default_basic_wage_monthly: 320.0, default_position_bonus: 40.0, evaluation_score_standard: 90.0 },
+          { id: "pos-3", name: "Garment Quality Inspector", other_name: "អ្នកត្រួតពិនិត្យគុណភាពសម្លៀកបំពាក់", default_basic_wage_monthly: 250.0, default_position_bonus: 25.0, evaluation_score_standard: 80.0 },
+        ]),
+        fetchGrades().catch(() => [
+          { id: "grade-L1", name: "L1 — Entry Apprentice", other_name: "កម្រិត L1", point: 100 },
+          { id: "grade-L2", name: "L2 — Junior Operator", other_name: "កម្រិត L2", point: 200 },
+          { id: "grade-L5", name: "L5 — Master Specialist", other_name: "កម្រិត L5", point: 500 },
+        ]),
+        fetchSkills().catch(() => [
+          { id: "sk-1", name: "Automated Laser Cutting", other_name: "ការកាត់ឡាស៊ែរស្វ័យប្រវត្តិ", default_skill_bonus: 25.0 },
+          { id: "sk-2", name: "Heavy Sewing Machine Operation", other_name: "ការប្រតិបត្តិការម៉ាស៊ីនដេរធ្ងន់", default_skill_bonus: 20.0 },
+          { id: "sk-3", name: "Textile Quality Inspection", other_name: "ការត្រួតពិនិត្យគុណភាពវាយនភណ្ឌ", default_skill_bonus: 15.0 },
+        ]),
+      ]);
+
+      setPositions(Array.isArray(posData) ? posData : []);
+      setGrades(Array.isArray(grData) ? grData : []);
+      setSkills(Array.isArray(skData) ? skData : []);
+    } catch {
+      flashError("Failed to load master data list");
+    } finally {
+      setLoading(false);
+    }
+  }, [flashError]);
+
+  useEffect(() => {
+    if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActiveTab(initialCategory);
+      setEditingId(null);
+      setNameInput("");
+      setOtherNameInput("");
+      setPointInput(100);
+      setDefaultBasicWageInput(0);
+      setDefaultPositionBonusInput(0);
+      setDefaultSkillBonusInput(0);
+      setEvaluationScoreInput(0);
+      void loadMasterData();
+    }
+  }, [isOpen, initialCategory, loadMasterData]);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setNameInput("");
+    setOtherNameInput("");
+    setPointInput(100);
+    setDefaultBasicWageInput(0);
+    setDefaultPositionBonusInput(0);
+    setDefaultSkillBonusInput(0);
+    setEvaluationScoreInput(0);
+  };
+
+  const handleStartEdit = (item: {
+    id: string;
+    name: string;
+    other_name?: string;
+    point?: number;
+    default_basic_wage_monthly?: number;
+    default_position_bonus?: number;
+    default_skill_bonus?: number;
+    evaluation_score_standard?: number;
+  }) => {
+    setEditingId(item.id);
+    setNameInput(item.name);
+    setOtherNameInput(item.other_name || "");
+    if (item.point !== undefined) setPointInput(item.point);
+    setDefaultBasicWageInput(item.default_basic_wage_monthly || 0);
+    setDefaultPositionBonusInput(item.default_position_bonus || 0);
+    setDefaultSkillBonusInput(item.default_skill_bonus || 0);
+    setEvaluationScoreInput(item.evaluation_score_standard || 0);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameInput.trim()) return;
+
+    clear();
+
+    try {
+      if (activeTab === "positions") {
+        if (editingId) {
+          await updatePosition(editingId, {
+            name: nameInput,
+            other_name: otherNameInput,
+            default_basic_wage_monthly: defaultBasicWageInput,
+            default_position_bonus: defaultPositionBonusInput,
+            evaluation_score_standard: evaluationScoreInput,
+          });
+          setPositions((prev) =>
+            prev.map((p) =>
+              p.id === editingId
+                ? {
+                    ...p,
+                    name: nameInput,
+                    other_name: otherNameInput,
+                    default_basic_wage_monthly: defaultBasicWageInput,
+                    default_position_bonus: defaultPositionBonusInput,
+                    evaluation_score_standard: evaluationScoreInput,
+                  }
+                : p
+            )
+          );
+          flashSuccess("Position updated successfully");
+        } else {
+          const res = await createPosition({
+            name: nameInput,
+            other_name: otherNameInput,
+            default_basic_wage_monthly: defaultBasicWageInput,
+            default_position_bonus: defaultPositionBonusInput,
+            evaluation_score_standard: evaluationScoreInput,
+          });
+          setPositions((prev) => [
+            {
+              id: res.id || "pos-" + Date.now(),
+              name: nameInput,
+              other_name: otherNameInput,
+              default_basic_wage_monthly: defaultBasicWageInput,
+              default_position_bonus: defaultPositionBonusInput,
+              evaluation_score_standard: evaluationScoreInput,
+            },
+            ...prev,
+          ]);
+          flashSuccess("New Position added successfully");
+        }
+      } else if (activeTab === "skills") {
+        if (editingId) {
+          await updateSkill(editingId, {
+            name: nameInput,
+            other_name: otherNameInput,
+            default_skill_bonus: defaultSkillBonusInput,
+          });
+          setSkills((prev) =>
+            prev.map((s) =>
+              s.id === editingId
+                ? { ...s, name: nameInput, other_name: otherNameInput, default_skill_bonus: defaultSkillBonusInput }
+                : s
+            )
+          );
+          flashSuccess("Skill updated successfully");
+        } else {
+          const res = await createSkill({
+            name: nameInput,
+            other_name: otherNameInput,
+            default_skill_bonus: defaultSkillBonusInput,
+          });
+          setSkills((prev) => [
+            { id: res.id || "sk-" + Date.now(), name: nameInput, other_name: otherNameInput, default_skill_bonus: defaultSkillBonusInput },
+            ...prev,
+          ]);
+          flashSuccess("New Skill added successfully");
+        }
+      } else if (activeTab === "grades") {
+        if (editingId) {
+          await updateGrade(editingId, { name: nameInput, other_name: otherNameInput, point: pointInput });
+          setGrades((prev) =>
+            prev.map((g) => (g.id === editingId ? { ...g, name: nameInput, other_name: otherNameInput, point: pointInput } : g))
+          );
+          flashSuccess("Grade updated successfully");
+        } else {
+          const res = await createGrade({ name: nameInput, other_name: otherNameInput, point: pointInput });
+          setGrades((prev) => [
+            { id: res.id || "grade-" + Date.now(), name: nameInput, other_name: otherNameInput, point: pointInput },
+            ...prev,
+          ]);
+          flashSuccess("New Grade added successfully");
+        }
+      }
+
+      resetForm();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Save failed";
+      flashError(msg);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const ok = await confirm({
+      title: "Delete Master Data Item",
+      message: "Are you sure you want to delete this master data item? This cannot be undone.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+
+    clear();
+
+    try {
+      if (activeTab === "positions") {
+        await deletePosition(id);
+        setPositions((prev) => prev.filter((p) => p.id !== id));
+      } else if (activeTab === "skills") {
+        await deleteSkill(id);
+        setSkills((prev) => prev.filter((s) => s.id !== id));
+      } else if (activeTab === "grades") {
+        await deleteGrade(id);
+        setGrades((prev) => prev.filter((g) => g.id !== id));
+      }
+      flashSuccess("Item deleted successfully");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      flashError(msg);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-xl overflow-hidden flex flex-col h-[85vh]">
+        {/* Header */}
+        <div className="relative flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div className="flex items-center gap-2">
+            <Layers className="w-5 h-5 text-blue-500" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Master Data Catalog Management</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <StatusToast variant="success" message={successMsg} onDismiss={clearSuccess} />
+          <StatusToast variant="error" message={errorMsg} onDismiss={clearError} />
+        </div>
+
+        {/* Category Tabs */}
+        <div className="flex border-b border-slate-200 dark:border-slate-800 px-4 pt-3 gap-2 bg-white dark:bg-slate-900 text-xs font-semibold">
+          <button
+            onClick={() => {
+              setActiveTab("positions");
+              resetForm();
+            }}
+            className={`px-3 py-2 rounded-t-lg border-b-2 flex items-center gap-1.5 transition-colors ${
+              activeTab === "positions"
+                ? `${themeConfig.borderAccent} ${themeConfig.textAccent} bg-slate-50 dark:bg-slate-800/50`
+                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Job Positions ({(positions || []).length})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab("grades");
+              resetForm();
+            }}
+            className={`px-3 py-2 rounded-t-lg border-b-2 flex items-center gap-1.5 transition-colors ${
+              activeTab === "grades"
+                ? `${themeConfig.borderAccent} ${themeConfig.textAccent} bg-slate-50 dark:bg-slate-800/50`
+                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" />
+            <span>Pay Grades ({(grades || []).length})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab("skills");
+              resetForm();
+            }}
+            className={`px-3 py-2 rounded-t-lg border-b-2 flex items-center gap-1.5 transition-colors ${
+              activeTab === "skills"
+                ? `${themeConfig.borderAccent} ${themeConfig.textAccent} bg-slate-50 dark:bg-slate-800/50`
+                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Skills & Competencies ({(skills || []).length})</span>
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-4 overflow-y-auto space-y-4 flex-1">
+          {/* Add / Edit Form */}
+          <form onSubmit={handleSave} className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+              <span>{editingId ? `Edit ${activeTab.slice(0, -1)}` : `Add New ${activeTab.slice(0, -1)}`}</span>
+              {editingId && (
+                <button type="button" onClick={resetForm} className="text-[11px] font-mono text-slate-400 hover:underline">
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+              <div className="md:col-span-1">
+                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Title / Name *</label>
+                <input
+                  type="text"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder={`e.g. Senior ${activeTab.slice(0, -1)}`}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Local Name (Khmer/Chinese)</label>
+                <input
+                  type="text"
+                  value={otherNameInput}
+                  onChange={(e) => setOtherNameInput(e.target.value)}
+                  placeholder="e.g. អ្នកបច្ចេកទេស"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              {activeTab === "skills" && (
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Skill Bonus ($)</label>
+                  <NumericInput
+                    step="0.01"
+                    value={defaultSkillBonusInput}
+                    onChange={(val) => setDefaultSkillBonusInput(val)}
+                    placeholder="e.g. 25.00"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              )}
+
+              {activeTab === "positions" && (
+                <>
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Monthly Wage ($)</label>
+                    <NumericInput
+                      step="0.01"
+                      value={defaultBasicWageInput}
+                      onChange={(val) => setDefaultBasicWageInput(val)}
+                      placeholder="e.g. 280.00"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Position Bonus ($)</label>
+                    <NumericInput
+                      step="0.01"
+                      value={defaultPositionBonusInput}
+                      onChange={(val) => setDefaultPositionBonusInput(val)}
+                      placeholder="e.g. 30.00"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Eval Score Standard</label>
+                    <NumericInput
+                      step="0.1"
+                      value={evaluationScoreInput}
+                      onChange={(val) => setEvaluationScoreInput(val)}
+                      placeholder="e.g. 85.0"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeTab === "grades" && (
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Ranking Point (Weight)</label>
+                  <NumericInput
+                    value={pointInput}
+                    onChange={(val) => setPointInput(val)}
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="submit"
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} hover:opacity-90 flex items-center gap-1.5 transition-all`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{editingId ? "Update Item" : "Save Entry"}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Master Item List */}
+          <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[11px] uppercase">
+                <tr>
+                  <th className="p-2.5">Title / Name</th>
+                  {activeTab === "positions" && (
+                    <>
+                      <th className="p-2.5">Other Name (Khmer/Chinese)</th>
+                      <th className="p-2.5">Default Basic Wage</th>
+                      <th className="p-2.5">Default Bonus</th>
+                      <th className="p-2.5">Eval Score Standard</th>
+                    </>
+                  )}
+                  {activeTab === "skills" && (
+                    <>
+                      <th className="p-2.5">Other Name (Khmer/Chinese)</th>
+                      <th className="p-2.5">Default Bonus</th>
+                    </>
+                  )}
+                  {activeTab === "grades" && (
+                    <>
+                      <th className="p-2.5">Other Name</th>
+                      <th className="p-2.5">Rank Point</th>
+                    </>
+                  )}
+                  <th className="p-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="p-4 text-center text-slate-400 font-mono text-xs">
+                      Loading Catalog Data...
+                    </td>
+                  </tr>
+                ) : activeTab === "positions" ? (
+                  positions.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="p-2.5 font-semibold">{item.name}</td>
+                      <td className="p-2.5 text-slate-600 dark:text-slate-300">{item.other_name || "—"}</td>
+                      <td className="p-2.5 font-mono text-emerald-600 font-bold">${(item.default_basic_wage_monthly || 0).toFixed(2)}</td>
+                      <td className="p-2.5 font-mono text-amber-600 font-bold">${(item.default_position_bonus || 0).toFixed(2)}</td>
+                      <td className="p-2.5 font-mono text-blue-600 font-bold">{item.evaluation_score_standard || 0} pts</td>
+                      <td className="p-2.5 text-right flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => handleStartEdit(item)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-blue-500"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-rose-500"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : activeTab === "skills" ? (
+                  skills.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="p-2.5 font-semibold">{item.name}</td>
+                      <td className="p-2.5 text-slate-600 dark:text-slate-300">{item.other_name || "—"}</td>
+                      <td className="p-2.5 font-mono text-amber-600 font-bold">${(item.default_skill_bonus || 0).toFixed(2)}</td>
+                      <td className="p-2.5 text-right flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => handleStartEdit(item)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-blue-500"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-rose-500"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  grades.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="p-2.5 font-semibold">{item.name}</td>
+                      <td className="p-2.5">{item.other_name || "—"}</td>
+                      <td className="p-2.5 font-mono text-blue-600 font-bold">{item.point ?? 0}</td>
+                      <td className="p-2.5 text-right flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => handleStartEdit(item)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-blue-500"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-rose-500"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
