@@ -26,6 +26,7 @@ import {
   CheckCircle2,
   Briefcase,
   Award,
+  GripVertical,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
@@ -389,6 +390,12 @@ export default function CoreSharedPage() {
   const [isDepartmentFormOpen, setIsDepartmentFormOpen] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<DepartmentTreeNodeDTO | null>(null);
 
+  // Drag-and-drop reordering for entities with a display_order_no field (currently only "lines")
+  // — the raw display_order_no column is hidden from the table (see the ORDERABLE_ENTITY_IDS
+  // filter below); row position communicates order instead, and dropping a row renumbers and
+  // persists display_order_no for every row in the list.
+  const [draggedRowIndex, setDraggedRowIndex] = useState<number | null>(null);
+
   useEffect(() => {
     fetchProductionLines()
       .then((data) => {
@@ -453,7 +460,13 @@ export default function CoreSharedPage() {
 
     if (formEntity.id === "lines") {
       try {
-        const orderNo = parseInt(recordData.display_order_no || "0", 10) || 0;
+        const isNewLine = !editingRecord || !editingRecord.id || editingRecord.id.startsWith("line_");
+        // Edits keep whatever order the row already has (round-tripped in recordData even though
+        // the field isn't rendered); new lines append to the end of the current order rather than
+        // defaulting to 0, which would otherwise sort them first.
+        const orderNo = isNewLine
+          ? (tableData.lines || []).length + 1
+          : parseInt(recordData.display_order_no || "0", 10) || 0;
         if (editingRecord && editingRecord.id && !editingRecord.id.startsWith("line_")) {
           await updateProductionLine(editingRecord.id, {
             code: recordData.code,
@@ -532,6 +545,37 @@ export default function CoreSharedPage() {
         });
       } else {
         triggerToast(`Failed to delete ${entity.name}: ${msg}`);
+      }
+    }
+  };
+
+  const handleReorderDrop = async (entity: CoreEntity, dropIndex: number) => {
+    const fromIndex = draggedRowIndex;
+    setDraggedRowIndex(null);
+    if (fromIndex === null || fromIndex === dropIndex) return;
+
+    const currentRows: Array<Record<string, string>> = tableData[entity.id] || [];
+    const reordered = [...currentRows];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(dropIndex, 0, moved);
+    const renumbered: Array<Record<string, string>> = reordered.map((row, idx) => ({
+      ...row,
+      display_order_no: String(idx + 1),
+    }));
+
+    setTableData((prev) => ({ ...prev, [entity.id]: renumbered }));
+
+    if (entity.id === "lines") {
+      try {
+        await Promise.all(
+          renumbered
+            .filter((row) => row.id && !row.id.startsWith("line_"))
+            .map((row) => updateProductionLine(row.id, { display_order_no: parseInt(row.display_order_no, 10) }))
+        );
+        triggerToast("Display order updated.");
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to save new order";
+        triggerToast(`Failed to save new order: ${msg}`);
       }
     }
   };
@@ -824,7 +868,11 @@ export default function CoreSharedPage() {
 
             {/* Modal Table Content */}
             <div className="p-4 max-h-[60vh] overflow-y-auto">
-              {activeModalEntity.id === "departments" ? (
+              {(() => {
+                const isOrderableEntity = Boolean(
+                  tableData[activeModalEntity.id]?.[0] && "display_order_no" in tableData[activeModalEntity.id][0]
+                );
+                return activeModalEntity.id === "departments" ? (
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-slate-800">
                     <tr>
@@ -846,12 +894,12 @@ export default function CoreSharedPage() {
                     ) : (
                       departmentRows.map((dept) => (
                         <tr key={dept.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                          <td className="p-3 font-mono text-slate-600 dark:text-slate-400">{dept.code}</td>
-                          <td className="p-3 text-slate-800 dark:text-slate-200 font-medium">
+                          <td className="p-3 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">{dept.code}</td>
+                          <td className="p-3 text-slate-800 dark:text-slate-200 font-medium whitespace-nowrap truncate max-w-[280px]" title={dept.name}>
                             {"— ".repeat(dept.depth)}
                             {dept.name}
                           </td>
-                          <td className="p-3 text-slate-800 dark:text-slate-200">
+                          <td className="p-3 text-slate-800 dark:text-slate-200 whitespace-nowrap truncate max-w-[240px]" title={dept.plant ? `${dept.plant.name} (${dept.plant.code})` : "—"}>
                             {dept.plant ? `${dept.plant.name} (${dept.plant.code})` : "—"}
                           </td>
                           <td className="p-3 font-mono text-slate-600 dark:text-slate-400">{dept.authorized_headcount ?? "—"}</td>
@@ -885,10 +933,11 @@ export default function CoreSharedPage() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-slate-800">
                     <tr>
+                      {isOrderableEntity && <th className="p-3 w-8" aria-label="Reorder" />}
                       {tableData[activeModalEntity.id] &&
                         tableData[activeModalEntity.id].length > 0 &&
                         Object.keys(tableData[activeModalEntity.id][0] ?? {})
-                          .filter((key) => key !== "id")
+                          .filter((key) => key !== "id" && key !== "display_order_no")
                           .map((key) => (
                             <th key={key} className="p-3">
                               {formatLabel(key)}
@@ -899,11 +948,23 @@ export default function CoreSharedPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
                     {(tableData[activeModalEntity.id] ?? []).map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <tr
+                        key={rIdx}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                        draggable={isOrderableEntity}
+                        onDragStart={isOrderableEntity ? () => setDraggedRowIndex(rIdx) : undefined}
+                        onDragOver={isOrderableEntity ? (e) => e.preventDefault() : undefined}
+                        onDrop={isOrderableEntity ? () => handleReorderDrop(activeModalEntity, rIdx) : undefined}
+                      >
+                        {isOrderableEntity && (
+                          <td className="p-3 cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-600">
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </td>
+                        )}
                         {Object.entries(row)
-                          .filter(([k]) => k !== "id")
+                          .filter(([k]) => k !== "id" && k !== "display_order_no")
                           .map(([k, val]) => (
-                          <td key={k} className="p-3 text-slate-800 dark:text-slate-200 font-medium">
+                          <td key={k} className="p-3 text-slate-800 dark:text-slate-200 font-medium whitespace-nowrap truncate max-w-[240px]" title={String(val ?? "")}>
                             {k === "plant_id" ? (
                               <span className="font-semibold text-slate-900 dark:text-slate-100">
                                 {{
@@ -983,7 +1044,8 @@ export default function CoreSharedPage() {
                     ))}
                   </tbody>
                 </table>
-              )}
+                );
+              })()}
             </div>
 
             {/* Modal Footer */}
