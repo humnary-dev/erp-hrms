@@ -472,3 +472,337 @@ func (s *orgStructureService) ProductionLineDelete(ctx context.Context, req *v1.
 
 	return &v1.ProductionLineDeleteRes{ID: req.ID}, nil
 }
+
+func (s *orgStructureService) getSupervisorBrief(ctx context.Context, tenantID, employeeID string) (*v1.OrgChartSupervisorBrief, error) {
+	if employeeID == "" {
+		return nil, nil
+	}
+	emp, err := dbkit.Model(ctx, "employees").
+		Fields("id", "emp_code", "first_name", "last_name", "position_id", "photo_url").
+		Where("id", employeeID).
+		Where("tenant_id", tenantID).
+		One()
+	if err != nil {
+		return nil, fmt.Errorf("get supervisor employee: %w", err)
+	}
+	if emp.IsEmpty() {
+		return nil, nil
+	}
+
+	jobTitle := ""
+	posID := emp["position_id"].String()
+	if posID != "" {
+		pos, _ := dbkit.Model(ctx, "tbl_position").Fields("name").Where("id", posID).Where("tenant_id", tenantID).One()
+		if !pos.IsEmpty() {
+			jobTitle = pos["name"].String()
+		}
+	}
+
+	return &v1.OrgChartSupervisorBrief{
+		ID:        emp["id"].String(),
+		EmpCode:   emp["emp_code"].String(),
+		FirstName: emp["first_name"].String(),
+		LastName:  emp["last_name"].String(),
+		JobTitle:  jobTitle,
+		PhotoURL:  emp["photo_url"].String(),
+	}, nil
+}
+
+func (s *orgStructureService) OrgChart(ctx context.Context, req *v1.OrgChartReq) (*v1.OrgChartRes, error) {
+	tenantID := reqctx.TenantID(ctx)
+
+	// 1. Fetch plants
+	plantRows, err := dbkit.Model(ctx, "plants").
+		Where("tenant_id", tenantID).
+		OrderAsc("code").
+		All()
+	if err != nil {
+		return nil, fmt.Errorf("org chart plants: %w", err)
+	}
+
+	// 2. Fetch departments
+	deptRows, err := dbkit.Model(ctx, "departments").
+		Where("tenant_id", tenantID).
+		OrderAsc("display_order_no").OrderAsc("code").
+		All()
+	if err != nil {
+		return nil, fmt.Errorf("org chart departments: %w", err)
+	}
+
+	// 3. Fetch production lines
+	lineRows, err := dbkit.Model(ctx, "production_lines").
+		Where("tenant_id", tenantID).
+		OrderAsc("display_order_no").OrderAsc("code").
+		All()
+	if err != nil {
+		return nil, fmt.Errorf("org chart lines: %w", err)
+	}
+
+	// 4. Collect all supervisor IDs
+	supervisorIDMap := make(map[string]bool)
+	for _, r := range plantRows {
+		if id := r["supervisor_employee_id"].String(); id != "" {
+			supervisorIDMap[id] = true
+		}
+	}
+	for _, r := range deptRows {
+		if id := r["supervisor_employee_id"].String(); id != "" {
+			supervisorIDMap[id] = true
+		}
+	}
+	for _, r := range lineRows {
+		if id := r["supervisor_employee_id"].String(); id != "" {
+			supervisorIDMap[id] = true
+		}
+	}
+
+	supervisorBriefMap := make(map[string]*v1.OrgChartSupervisorBrief)
+	if len(supervisorIDMap) > 0 {
+		var supIDs []string
+		for id := range supervisorIDMap {
+			supIDs = append(supIDs, id)
+		}
+		supRows, _ := dbkit.Model(ctx, "employees").
+			Fields("id", "emp_code", "first_name", "last_name", "position_id", "photo_url").
+			WhereIn("id", supIDs).
+			Where("tenant_id", tenantID).
+			All()
+
+		posIDMap := make(map[string]string)
+		for _, r := range supRows {
+			if pid := r["position_id"].String(); pid != "" {
+				posIDMap[pid] = ""
+			}
+		}
+		if len(posIDMap) > 0 {
+			var pids []string
+			for pid := range posIDMap {
+				pids = append(pids, pid)
+			}
+			posRows, _ := dbkit.Model(ctx, "tbl_position").
+				Fields("id", "name").
+				WhereIn("id", pids).
+				Where("tenant_id", tenantID).
+				All()
+			for _, pr := range posRows {
+				posIDMap[pr["id"].String()] = pr["name"].String()
+			}
+		}
+
+		for _, r := range supRows {
+			id := r["id"].String()
+			posTitle := posIDMap[r["position_id"].String()]
+			supervisorBriefMap[id] = &v1.OrgChartSupervisorBrief{
+				ID:        id,
+				EmpCode:   r["emp_code"].String(),
+				FirstName: r["first_name"].String(),
+				LastName:  r["last_name"].String(),
+				JobTitle:  posTitle,
+				PhotoURL:  r["photo_url"].String(),
+			}
+		}
+	}
+
+	// 5. Group lines by department ID
+	linesByDept := make(map[string][]v1.OrgChartLineNode)
+	for _, r := range lineRows {
+		deptID := r["department_id"].String()
+		supID := r["supervisor_employee_id"].String()
+		linesByDept[deptID] = append(linesByDept[deptID], v1.OrgChartLineNode{
+			ID:             r["id"].String(),
+			Code:           r["code"].String(),
+			Name:           r["name"].String(),
+			Section:        r["section"].String(),
+			DisplayOrderNo: r["display_order_no"].Int(),
+			IsActive:       r["is_active"].Bool(),
+			Supervisor:     supervisorBriefMap[supID],
+		})
+	}
+
+	// 6. Build department nodes hierarchy per plant
+	type rawDept struct {
+		id                  string
+		code                string
+		name                string
+		plantID             string
+		parentDepartmentID  string
+		authorizedHeadcount int
+		displayOrderNo      int
+		isActive            bool
+		supervisorID        string
+	}
+	var rawDepts []rawDept
+	for _, r := range deptRows {
+		rawDepts = append(rawDepts, rawDept{
+			id:                  r["id"].String(),
+			code:                r["code"].String(),
+			name:                r["name"].String(),
+			plantID:             r["plant_id"].String(),
+			parentDepartmentID:  r["parent_department_id"].String(),
+			authorizedHeadcount: r["authorized_headcount"].Int(),
+			displayOrderNo:      r["display_order_no"].Int(),
+			isActive:            r["is_active"].Bool(),
+			supervisorID:        r["supervisor_employee_id"].String(),
+		})
+	}
+
+	var buildDeptTree func(plantID, parentID string) []v1.OrgChartDepartmentNode
+	buildDeptTree = func(plantID, parentID string) []v1.OrgChartDepartmentNode {
+		var list []v1.OrgChartDepartmentNode
+		for _, d := range rawDepts {
+			if d.plantID == plantID && d.parentDepartmentID == parentID {
+				children := buildDeptTree(plantID, d.id)
+				lines := linesByDept[d.id]
+				if lines == nil {
+					lines = []v1.OrgChartLineNode{}
+				}
+				if children == nil {
+					children = []v1.OrgChartDepartmentNode{}
+				}
+				list = append(list, v1.OrgChartDepartmentNode{
+					ID:                  d.id,
+					Code:                d.code,
+					Name:                d.name,
+					PlantID:             d.plantID,
+					ParentDepartmentID:  d.parentDepartmentID,
+					AuthorizedHeadcount: d.authorizedHeadcount,
+					DisplayOrderNo:      d.displayOrderNo,
+					IsActive:            d.isActive,
+					Supervisor:          supervisorBriefMap[d.supervisorID],
+					Lines:               lines,
+					Children:            children,
+				})
+			}
+		}
+		return list
+	}
+
+	// 7. Assemble plants with their departments
+	var plantNodes []v1.OrgChartPlantNode
+	for _, p := range plantRows {
+		plantID := p["id"].String()
+		supID := p["supervisor_employee_id"].String()
+		depts := buildDeptTree(plantID, "")
+		if depts == nil {
+			depts = []v1.OrgChartDepartmentNode{}
+		}
+		plantNodes = append(plantNodes, v1.OrgChartPlantNode{
+			ID:          plantID,
+			Code:        p["code"].String(),
+			Name:        p["name"].String(),
+			Address:     p["address"].String(),
+			Timezone:    p["timezone"].String(),
+			IsActive:    p["is_active"].Bool(),
+			Supervisor:  supervisorBriefMap[supID],
+			Departments: depts,
+		})
+	}
+
+	return &v1.OrgChartRes{Data: plantNodes}, nil
+}
+
+func (s *orgStructureService) AssignPlantSupervisor(ctx context.Context, req *v1.PlantSupervisorPatchReq) (*v1.PlantSupervisorPatchRes, error) {
+	tenantID := reqctx.TenantID(ctx)
+
+	plantRecord, err := resolvePlant(ctx, tenantID, req.ID)
+	if err != nil {
+		return nil, apierr.NotFound("plant not found")
+	}
+	realPlantID := plantRecord["id"].String()
+
+	var supEmployeeID interface{} = nil
+	if req.EmployeeID != nil && *req.EmployeeID != "" {
+		empID := *req.EmployeeID
+		emp, err := dbkit.Model(ctx, "employees").Where("id", empID).Where("tenant_id", tenantID).One()
+		if err != nil || emp.IsEmpty() {
+			return nil, apierr.NotFound("employee not found")
+		}
+		supEmployeeID = empID
+	}
+
+	_, err = dbkit.Model(ctx, "plants").
+		Where("id", realPlantID).
+		Where("tenant_id", tenantID).
+		Data(g.Map{"supervisor_employee_id": supEmployeeID}).
+		Update()
+	if err != nil {
+		return nil, fmt.Errorf("assign plant supervisor: %w", err)
+	}
+
+	var brief *v1.OrgChartSupervisorBrief
+	if supEmployeeID != nil {
+		brief, _ = s.getSupervisorBrief(ctx, tenantID, supEmployeeID.(string))
+	}
+
+	return &v1.PlantSupervisorPatchRes{ID: realPlantID, Supervisor: brief}, nil
+}
+
+func (s *orgStructureService) AssignDepartmentSupervisor(ctx context.Context, req *v1.DepartmentSupervisorPatchReq) (*v1.DepartmentSupervisorPatchRes, error) {
+	tenantID := reqctx.TenantID(ctx)
+
+	dept, err := dbkit.Model(ctx, "departments").Where("id", req.DepartmentID).Where("tenant_id", tenantID).One()
+	if err != nil || dept.IsEmpty() {
+		return nil, apierr.NotFound("department not found")
+	}
+
+	var supEmployeeID interface{} = nil
+	if req.EmployeeID != nil && *req.EmployeeID != "" {
+		empID := *req.EmployeeID
+		emp, err := dbkit.Model(ctx, "employees").Where("id", empID).Where("tenant_id", tenantID).One()
+		if err != nil || emp.IsEmpty() {
+			return nil, apierr.NotFound("employee not found")
+		}
+		supEmployeeID = empID
+	}
+
+	_, err = dbkit.Model(ctx, "departments").
+		Where("id", req.DepartmentID).
+		Where("tenant_id", tenantID).
+		Data(g.Map{"supervisor_employee_id": supEmployeeID}).
+		Update()
+	if err != nil {
+		return nil, fmt.Errorf("assign department supervisor: %w", err)
+	}
+
+	var brief *v1.OrgChartSupervisorBrief
+	if supEmployeeID != nil {
+		brief, _ = s.getSupervisorBrief(ctx, tenantID, supEmployeeID.(string))
+	}
+
+	return &v1.DepartmentSupervisorPatchRes{ID: req.DepartmentID, Supervisor: brief}, nil
+}
+
+func (s *orgStructureService) AssignLineSupervisor(ctx context.Context, req *v1.ProductionLineSupervisorPatchReq) (*v1.ProductionLineSupervisorPatchRes, error) {
+	tenantID := reqctx.TenantID(ctx)
+
+	line, err := dbkit.Model(ctx, "production_lines").Where("id", req.LineID).Where("tenant_id", tenantID).One()
+	if err != nil || line.IsEmpty() {
+		return nil, apierr.NotFound("production line not found")
+	}
+
+	var supEmployeeID interface{} = nil
+	if req.EmployeeID != nil && *req.EmployeeID != "" {
+		empID := *req.EmployeeID
+		emp, err := dbkit.Model(ctx, "employees").Where("id", empID).Where("tenant_id", tenantID).One()
+		if err != nil || emp.IsEmpty() {
+			return nil, apierr.NotFound("employee not found")
+		}
+		supEmployeeID = empID
+	}
+
+	_, err = dbkit.Model(ctx, "production_lines").
+		Where("id", req.LineID).
+		Where("tenant_id", tenantID).
+		Data(g.Map{"supervisor_employee_id": supEmployeeID}).
+		Update()
+	if err != nil {
+		return nil, fmt.Errorf("assign production line supervisor: %w", err)
+	}
+
+	var brief *v1.OrgChartSupervisorBrief
+	if supEmployeeID != nil {
+		brief, _ = s.getSupervisorBrief(ctx, tenantID, supEmployeeID.(string))
+	}
+
+	return &v1.ProductionLineSupervisorPatchRes{ID: req.LineID, Supervisor: brief}, nil
+}

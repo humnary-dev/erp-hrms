@@ -1,0 +1,688 @@
+/**
+ * Backend DTO shapes — mirrored directly from the real Go request/response structs in
+ * backend/api/v1/workforce/*.go (Phase 4, landed) rather than modules/MOD-01_HRM_Workforce.md §4.4
+ * alone, since the live controllers are now the source of truth and drifted from the doc in a few
+ * places (see todos/MOD-01_HRM_Workforce_frontend.md Phase 7's "Contract drift check" note):
+ *  - `employee_type` (string) on the list/detail response was renamed to `employment_contract`
+ *    (a RefBrief) — confirmed against api/v1/workforce/employees.go's EmployeeListItem.
+ *  - There is no `audit_status` field anywhere in the real employees schema/API — it was a Phase 6
+ *    frontend invention with no backend column or endpoint support. Left out entirely here.
+ *  - `GET /employees/:id` does NOT return nested `contracts`/`position_history`/`bank_accounts`/
+ *    `documents`/`disciplinary_records`/`audit_logs`/`code_history` arrays the way the old mock did —
+ *    each of those is its own endpoint (`/employees/:id/contracts`, `/positions`, `/bank-accounts`,
+ *    `/documents`, `/disciplinary-records`, `/audit-log`, `/code-history`). EmployeeDetailDTO below
+ *    is flat, matching the real `EmployeeDetail` Go struct; the sub-resources have their own DTOs
+ *    and are fetched via their own hooks (src/hooks/useEmployeeSubResources.ts).
+ */
+
+export interface RefDTO {
+  id: string;
+  name: string;
+  code?: string;
+}
+
+export interface EmployeeListItemDTO {
+  id: string;
+  emp_code: string;
+  badge_no: string;
+  full_name: string;
+  department?: RefDTO;
+  plant?: RefDTO;
+  line?: RefDTO;
+  shift?: RefDTO;
+  grade?: RefDTO;
+  position?: RefDTO;
+  employment_contract?: RefDTO;
+  employee_status: string;
+  join_date: string;
+  biometric_enrolled: boolean;
+  photo_url?: string;
+  mobile_primary?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeDetailDTO extends EmployeeListItemDTO {
+  preferred_name?: string;
+  date_of_birth: string;
+  gender?: string;
+  blood_type?: string;
+  national_id: string;
+  mobile_secondary?: string;
+  emergency_contact_name?: string;
+  emergency_contact_mobile?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  nationality?: RefDTO;
+  basic_wage_monthly: number;
+  overtime_basic_wage_monthly: number;
+  probation_end_date?: string;
+  labor_book_no?: string;
+  pay_frequency: string;
+  currency: string;
+  reports_to?: RefDTO;
+  hazardous_duty_flag: boolean;
+  biometric_method?: string;
+  is_archived: boolean;
+}
+
+export interface PaginatedDTO<T> {
+  data: T[];
+  meta: {
+    page: number;
+    page_size: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+// --- Position & Contract history (GET /employees/:id/positions, /contracts) ---
+
+export interface PositionHistoryItemDTO {
+  id: string;
+  valid_from: string;
+  valid_to?: string;
+  plant?: RefDTO;
+  department?: RefDTO;
+  line?: RefDTO;
+  shift?: RefDTO;
+  grade?: RefDTO;
+  position?: RefDTO;
+  reports_to?: RefDTO;
+  basic_wage_monthly: number;
+  overtime_basic_wage_monthly: number;
+  currency?: string;
+  change_reason: string;
+}
+
+export interface ContractHistoryItemDTO {
+  id: string;
+  employment_contract?: RefDTO;
+  contract_from?: string;
+  contract_to?: string;
+  duration?: number;
+  status: string;
+  basic_salary?: number;
+  created_at: string;
+}
+
+// --- Bank accounts (GET /employees/:id/bank-accounts?unmask=) ---
+
+export interface BankAccountItemDTO {
+  id: string;
+  account_holder: string;
+  bank_name: string;
+  account_no: string; // masked unless ?unmask=true and caller is PAYROLL_MANAGER
+  ifsc_code?: string;
+  swift_code?: string;
+  account_type: string;
+  split_pct: number;
+  is_primary: boolean;
+  is_active: boolean;
+  hold_until?: string;
+}
+
+// --- Documents (GET /employees/:id/documents) ---
+
+export interface DocumentItemDTO {
+  id: string;
+  doc_type: string;
+  doc_label: string;
+  file_hash?: string;
+  mime_type?: string;
+  expiry_date?: string;
+  is_verified: boolean;
+  verified_at?: string;
+  uploaded_at: string;
+  is_current: boolean;
+}
+
+// --- Disciplinary records (GET/POST /employees/:id/disciplinary-records) ---
+
+export interface DisciplinaryListItemDTO {
+  id: string;
+  record_type: string;
+  severity: string;
+  reference_no: string;
+  incident_date: string;
+  violation_summary: string;
+  status: string;
+}
+
+export interface DisciplinaryScanItemDTO {
+  doc_id: string;
+  doc_label: string;
+  uploaded_at: string;
+}
+
+export interface DisciplinaryDetailDTO extends DisciplinaryListItemDTO {
+  description?: string;
+  issued_by?: string;
+  issued_at: string;
+  acknowledged_by_employee: boolean;
+  acknowledged_at?: string;
+  resolution_notes?: string;
+  resolved_by?: string;
+  resolved_at?: string;
+  scans: DisciplinaryScanItemDTO[];
+}
+
+// --- Code history (GET /employees/:id/code-history) ---
+
+export interface CodeHistoryItemDTO {
+  emp_code: string;
+  line?: RefDTO;
+  valid_from: string;
+  valid_to?: string;
+  change_reason: string;
+}
+
+// --- Audit log (GET /employees/:id/audit-log, GET /audit-log) ---
+
+export interface AuditLogItemDTO {
+  id: string;
+  employee_id: string;
+  action: string;
+  field_name?: string;
+  old_value?: string;
+  new_value?: string;
+  changed_by: string;
+  changed_at: string;
+  change_reason?: string;
+  ip_address?: string;
+  user_agent?: string;
+}
+
+// --- Employee code settings ---
+
+export interface EmployeeCodeConfigDTO {
+  scheme: "NUMBER_ONLY" | "PREFIX_GLOBAL_NUMBER" | "PREFIX_LINE_SCOPED_NUMBER";
+  static_prefix?: string;
+  number_digit_length: number;
+  separator: string;
+  transfer_line_change_emp_code: boolean;
+  updated_at?: string;
+}
+
+// --- Payment settings catalog (GET/POST /payment-settings) ---
+
+export interface PaymentSettingCatalogItemDTO {
+  id: string;
+  code: string;
+  name: string;
+  category: "BENEFIT" | "LOSS" | "TOTAL";
+  calc_type: "FIXED_AMOUNT" | "FORMULA";
+  is_required: boolean;
+  formula_version?: number;
+  is_active: boolean;
+}
+
+export interface FormulaTestCaseDTO {
+  context: Record<string, unknown>;
+  base_value: number;
+  expected: number;
+}
+
+export interface PaymentSettingCreateRequest {
+  code: string;
+  name: string;
+  category: "BENEFIT" | "LOSS" | "TOTAL";
+  calc_type: "FIXED_AMOUNT" | "FORMULA";
+  is_required: boolean;
+  formula?: string;
+  formula_test_cases?: FormulaTestCaseDTO[];
+  approved_by?: string;
+  display_order?: number;
+}
+
+// --- Employee payment-setting assignment (GET/POST /employees/:id/payment-settings) ---
+
+export interface EmployeePaymentSettingItemDTO {
+  id: string;
+  payment_setting?: RefDTO;
+  value: number;
+  valid_from: string;
+  valid_to?: string;
+  approved_by?: string;
+}
+
+export interface AssignPaymentSettingRequest {
+  payment_setting_id: string;
+  value: number;
+  valid_from: string;
+  change_reason?: string;
+  approved_by: string;
+}
+
+// --- Duplicate queue (GET/POST /employees/duplicates) ---
+
+export interface DuplicateListItemDTO {
+  id: string;
+  new_employee: RefDTO;
+  matched_employee: RefDTO;
+  match_type: string;
+  status: string;
+  created_at: string;
+}
+
+// --- Bulk import (POST /employees/bulk-import, GET /employees/bulk-import/:jobId) ---
+
+export interface BulkImportStatusDTO {
+  job_id: string;
+  status: string;
+  total_rows: number;
+  processed_rows: number;
+  success_count: number;
+  error_count: number;
+  error_report?: string; // raw JSON array, passed through as-is
+  created_at: string;
+  completed_at?: string;
+}
+
+// --- Org structure dropdowns ---
+
+export interface PlantListItemDTO {
+  id: string;
+  name: string;
+  code: string;
+  headcount: number;
+}
+
+export interface DepartmentTreeNodeDTO {
+  id: string;
+  name: string;
+  code: string;
+  plant_id: string;
+  plant?: RefDTO;
+  parent_department_id?: string;
+  authorized_headcount?: number;
+  display_order_no?: number;
+  is_active: boolean;
+  children?: DepartmentTreeNodeDTO[];
+}
+
+// plant_id is the department-plant relationship — an existing plants.id, never a plant name. The
+// backend (org_structure.go) rejects any plant_id that doesn't resolve to a real plants row for the
+// tenant; it never accepts or matches on a display name.
+export interface DepartmentCreateRequest {
+  code: string;
+  name: string;
+  plant_id: string;
+  parent_department_id?: string;
+  authorized_headcount?: number;
+  display_order_no?: number;
+  is_active: boolean;
+}
+
+export type DepartmentUpdateRequest = DepartmentCreateRequest;
+
+export type EmployeeListQuery = {
+  page?: number;
+  page_size?: number;
+  sort?: string;
+  search?: string;
+  fields?: string;
+  plant_id?: string;
+  department_id?: string;
+  employee_type?: string; // alias, resolved server-side against tbl_employment_contract.code
+  employee_status?: string;
+  shift_id?: string;
+  grade_id?: string;
+  union_id?: string;
+};
+
+/** POST /employees — api/v1/workforce/employees.go's EmployeeCreateReq. */
+export interface CreateEmployeeRequest {
+  badge_no: string;
+  full_name: string;
+  preferred_name?: string;
+  date_of_birth: string;
+  gender?: string;
+  blood_type?: string;
+  national_id: string;
+  mobile_primary: string;
+  mobile_secondary?: string;
+  emergency_contact_name?: string;
+  emergency_contact_mobile?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  nationality_id?: string;
+  employment_contract_id: string;
+  basic_wage_monthly: number;
+  overtime_basic_wage_monthly?: number;
+  join_date: string;
+  probation_end_date?: string;
+  pay_frequency?: string;
+  currency?: string;
+  plant_id: string;
+  department_id: string;
+  line_id?: string;
+  shift_id?: string;
+  grade_id?: string;
+  reports_to_id?: string;
+  hazardous_duty_flag?: boolean;
+  acknowledge_duplicate_warning?: boolean;
+}
+
+/** POST /employees/:id/disciplinary-records — api/v1/workforce/disciplinary.go's DisciplinaryCreateReq. */
+export interface CreateDisciplinaryRecordRequest {
+  department_id: string;
+  record_type: "VERBAL_WARNING" | "WRITTEN_WARNING" | "SHOW_CAUSE_NOTICE" | "SUSPENSION" | "TERMINATION_NOTICE";
+  severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  incident_date: string;
+  violation_summary: string;
+  description?: string;
+}
+
+/** POST /employees/:id/terminate — api/v1/workforce/employees.go's EmployeeTerminateReq. */
+export interface TerminateEmployeeRequest {
+  notice_date?: string;
+  termination_date: string;
+  termination_type: "RESIGNED" | "TERMINATED" | "ABANDONMENT";
+  termination_reason: string; // min 20 chars, enforced client + server side
+}
+
+export interface ReinstateEmployeeRequest {
+  reason: string;
+}
+
+/** PATCH /employees/:id — api/v1/workforce/employees.go's EmployeePatchReq. Every field but
+ *  change_reason is optional; only fields present in the payload get updated (setIfPresent). */
+export interface EmployeePatchRequest {
+  full_name?: string;
+  preferred_name?: string;
+  mobile_primary?: string;
+  mobile_secondary?: string;
+  emergency_contact_name?: string;
+  emergency_contact_mobile?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  labor_book_no?: string;
+  pay_frequency?: "MONTHLY" | "WEEKLY" | "BIWEEKLY";
+  currency?: string;
+  reports_to_id?: string;
+  hazardous_duty_flag?: boolean;
+  change_reason: string;
+}
+
+/** POST /employees/:id/photo (multipart) — api/v1/workforce/employee_photo.go's
+ *  EmployeePhotoUploadReq. Stores the uploaded image's object key as employees.photo_url. */
+export interface EmployeePhotoUploadResponse {
+  id: string;
+}
+
+/** GET /employees/:id/photo — api/v1/workforce/employee_photo.go's EmployeePhotoRes. A presigned
+ *  URL capped at 30s (§8) — must be refetched to stay usable, never cached long-term. */
+export interface EmployeePhotoResponse {
+  url: string;
+  expires_in: number;
+}
+
+/** POST /employees/:id/positions — api/v1/workforce/position_compensation.go's PositionHistoryCreateReq. */
+export interface CreatePositionChangeRequest {
+  valid_from: string;
+  plant_id: string;
+  department_id: string;
+  line_id?: string;
+  shift_id?: string;
+  grade_id?: string;
+  position_id?: string;
+  reports_to_id?: string;
+  basic_wage_monthly?: number;
+  overtime_basic_wage_monthly?: number;
+  change_reason: string;
+}
+
+export interface CreateBankAccountRequest {
+  account_holder: string;
+  bank_name: string;
+  account_no: string;
+  ifsc_code?: string;
+  swift_code?: string;
+  account_type?: string;
+  split_pct: number;
+  is_primary: boolean;
+}
+
+export interface PatchBankAccountRequest {
+  split_pct?: number;
+  is_primary?: boolean;
+  is_active?: boolean;
+}
+
+/**
+ * §4.2 has no `GET /settings/profile-settings` (tenant national-id-length/age/wage-ceiling/
+ * contract-end-pattern policy) and no `POST /employees/:id/erase-pii` route — both were built in
+ * Phase 6 against mocks with no backend counterpart at all (not just an unbuilt stub — the real
+ * §4.2 route table and backend/internal/consts/rbac.go's RoutePermissions simply have no entry for
+ * either). Kept as a typed shape here so the UI that reads it (with graceful `?? fallback` defaults)
+ * keeps compiling; the fetch functions in employees.ts short-circuit with a clear error instead of
+ * making a network call. Flagged as a genuine backend contract gap, not a frontend bug — see the
+ * Phase 7 todo notes.
+ */
+export interface TenantSettingsDTO {
+  national_id_length_restriction: number;
+  age_restriction: number;
+  max_basic_wage_monthly: number;
+  contract_end_pattern: "NORMAL" | "ROUND_DOWN_MONTH_END" | "DAY_THRESHOLD_SPLIT";
+}
+
+/**
+ * POST /api/v1/auth/login|refresh|logout — api/v1/auth/auth.go. A sibling route group to
+ * /api/v1/workforce, not part of it (see that package's doc comment for why it exists outside
+ * MOD-01's own §4 contract) — src/lib/api/auth.ts calls these with an explicit baseUrl override
+ * rather than the workforce-prefixed apiFetch default.
+ */
+export interface LoginRequest {
+  tenant_slug: string;
+  email: string;
+  password: string;
+}
+
+/** POST /api/v1/auth/orgs — the pre-auth "which org(s) does this email belong to" lookup the
+ *  login form uses to auto-fill tenant_slug (single match) or prompt a choice (multiple), instead
+ *  of asking the user to type it. */
+export interface ResolveOrgsRequest {
+  email: string;
+}
+
+export interface OrgSummary {
+  slug: string;
+  name: string;
+}
+
+export interface ResolveOrgsResponse {
+  orgs: OrgSummary[];
+}
+
+export interface LoginResponseUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  tenant_id: string;
+  employee_id?: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user: LoginResponseUser;
+}
+
+export interface RefreshResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
+/**
+ * Settings Module payroll-policy DTOs — mirrored 1:1 from the real Go structs in
+ * backend/api/v1/settings/settings.go (landed, todos/Settings_Module_backend.md).
+ */
+
+export interface AnnualLeavePaymentSettingDTO {
+  policy_type: "NONE" | "WITH_CONTRACT_SEVERANCE" | "ANNIVERSARY" | "FIXED_MONTH";
+  fixed_month?: number | null;
+  anniversary_interval_months?: number | null;
+  payout_rate_basis: "BASIC_WAGE" | "AVERAGE_SEVERANCE_BASE" | "AVERAGE_12M_PAYROLL";
+  used_leave_rate_basis: "BASIC_WAGE" | "AVERAGE_SEVERANCE_BASE" | "AVERAGE_12M_PAYROLL";
+  termination_rate_basis: "BASIC_WAGE" | "AVERAGE_SEVERANCE_BASE" | "AVERAGE_12M_PAYROLL";
+  avg12m_include_meal_allowance: boolean;
+  avg12m_include_contract_severance: boolean;
+  avg12m_include_maternity_payment: boolean;
+  updated_at?: string;
+}
+
+export interface AnnualLeaveEntitleTierDTO {
+  id: string;
+  start_year: number;
+  annual_leave_amount_per_year: number;
+  created_at: string;
+}
+
+export interface SeniorityBonusTierDTO {
+  id: string;
+  seniority_start_year: number;
+  seniority_bonus_per_month: number;
+  created_at: string;
+}
+
+export interface SalaryTaxBracketDTO {
+  id: string;
+  start_amount: number;
+  rate_by_percentage: number;
+  deduction_allowance: number;
+  created_at: string;
+}
+
+export interface MaternityLeavePaymentSettingDTO {
+  is_separated: boolean;
+  min_seniority_years: number;
+  payment_multiplier: number;
+  avg12m_include_meal_allowance: boolean;
+  avg12m_include_lunch_allowance: boolean;
+  avg12m_include_annual_leave_payment: boolean;
+  avg12m_include_contract_severance: boolean;
+  avg12m_include_seniority_payment: boolean;
+  updated_at?: string;
+}
+
+export interface ContractSeveranceSettingDTO {
+  is_separate: boolean;
+  last_salary_included: boolean;
+  probation_severance_enabled: boolean;
+  contract_severance_enabled: boolean;
+  include_termination_payment: boolean;
+  separated_meal_allowance_included: boolean;
+  separated_lunch_allowance_included: boolean;
+  separated_annual_leave_included: boolean;
+  separated_maternity_leave_included: boolean;
+  updated_at?: string;
+}
+
+export interface SeniorityPaymentSettingDTO {
+  seniority_payment_day_per_semester: number;
+  minimum_working_days_threshold: number;
+  is_separated: boolean;
+  separated_seniority_included: boolean;
+  separated_wage_included: boolean;
+  separated_bonus_included: boolean;
+  separated_allowance_included: boolean;
+  updated_at?: string;
+}
+
+export interface ProfileSettingDTO {
+  age_restriction?: number;
+  national_id_length_restriction?: number;
+  nssf_id_length_restriction?: number;
+  max_basic_wage_monthly?: number;
+  contract_end_pattern?: "NORMAL" | "ROUND_DOWN_MONTH_END" | "DAY_THRESHOLD_SPLIT";
+  contract_end_day_threshold?: number;
+  updated_at?: string;
+}
+
+export interface AttendanceSettingDTO {
+  flexible_shift?: boolean;
+  compliance_flag_normal_day?: boolean;
+  compliance_flag_sunday?: boolean;
+  compliance_flag_holiday?: boolean;
+  employee_accommodations_can_calculate_overtime?: boolean;
+  second_day_becomes_first_if_month_starts_on_day_off_or_holiday?: boolean;
+  auto_clear_attendance_log_after_download?: boolean;
+  allowance_employee_used_annual_leave_over_annual_leave_balance?: boolean;
+  updated_at?: string;
+}
+
+export interface MealAllowancePaymentSettingDTO {
+  is_separated: boolean;
+  ot_meal_included: boolean;
+  updated_at?: string;
+}
+
+export interface LunchAllowancePaymentSettingDTO {
+  is_separated: boolean;
+  eligibility_basis: "ALWAYS" | "NORMAL_HOURS_MIN" | "FULL_SHIFT_ONLY";
+  minimum_normal_hours?: number | null;
+  updated_at?: string;
+}
+
+export interface ExceedOvertimePaymentSettingDTO {
+  is_separated: boolean;
+  ot_meal_allowance_per_hour_riel: number;
+  updated_at?: string;
+}
+
+export interface OrgChartSupervisorDTO {
+  id: string;
+  emp_code: string;
+  first_name: string;
+  last_name: string;
+  job_title?: string;
+  photo_url?: string;
+}
+
+export interface OrgChartLineDTO {
+  id: string;
+  code: string;
+  name: string;
+  section?: string;
+  display_order_no: number;
+  is_active: boolean;
+  supervisor?: OrgChartSupervisorDTO | null;
+}
+
+export interface OrgChartDepartmentDTO {
+  id: string;
+  code: string;
+  name: string;
+  plant_id: string;
+  parent_department_id?: string;
+  authorized_headcount?: number;
+  display_order_no: number;
+  is_active: boolean;
+  supervisor?: OrgChartSupervisorDTO | null;
+  lines?: OrgChartLineDTO[];
+  children?: OrgChartDepartmentDTO[];
+}
+
+export interface OrgChartPlantDTO {
+  id: string;
+  code: string;
+  name: string;
+  address?: string;
+  timezone?: string;
+  is_active: boolean;
+  supervisor?: OrgChartSupervisorDTO | null;
+  departments: OrgChartDepartmentDTO[];
+}

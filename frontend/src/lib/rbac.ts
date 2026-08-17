@@ -170,6 +170,9 @@ export const ACTION_PERMISSIONS: Record<string, Role[]> = {
   "departments:create": ["HR_ADMIN", "SYSTEM_ADMIN"],
   "departments:edit": ["HR_ADMIN", "SYSTEM_ADMIN"],
   "departments:delete": ["HR_ADMIN", "SYSTEM_ADMIN"],
+  // Org Chart
+  "org_chart:view": ["HR_ADMIN", "SYSTEM_ADMIN", "PLANT_MANAGER", "HR_OFFICER"],
+  "org_chart:assign": ["HR_ADMIN", "SYSTEM_ADMIN"],
 };
 
 export function hasPermission(role: Role, action: keyof typeof ACTION_PERMISSIONS): boolean {

@@ -56,3 +56,19 @@ func (c *OrgStructureController) ProductionLinePatch(ctx context.Context, req *v
 func (c *OrgStructureController) ProductionLineDelete(ctx context.Context, req *v1.ProductionLineDeleteReq) (*v1.ProductionLineDeleteRes, error) {
 	return service.OrgStructure().ProductionLineDelete(ctx, req)
 }
+
+func (c *OrgStructureController) OrgChart(ctx context.Context, req *v1.OrgChartReq) (*v1.OrgChartRes, error) {
+	return service.OrgStructure().OrgChart(ctx, req)
+}
+
+func (c *OrgStructureController) AssignPlantSupervisor(ctx context.Context, req *v1.PlantSupervisorPatchReq) (*v1.PlantSupervisorPatchRes, error) {
+	return service.OrgStructure().AssignPlantSupervisor(ctx, req)
+}
+
+func (c *OrgStructureController) AssignDepartmentSupervisor(ctx context.Context, req *v1.DepartmentSupervisorPatchReq) (*v1.DepartmentSupervisorPatchRes, error) {
+	return service.OrgStructure().AssignDepartmentSupervisor(ctx, req)
+}
+
+func (c *OrgStructureController) AssignLineSupervisor(ctx context.Context, req *v1.ProductionLineSupervisorPatchReq) (*v1.ProductionLineSupervisorPatchRes, error) {
+	return service.OrgStructure().AssignLineSupervisor(ctx, req)
+}

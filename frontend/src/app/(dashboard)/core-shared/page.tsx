@@ -27,6 +27,7 @@ import {
   Briefcase,
   Award,
   GripVertical,
+  Network,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
@@ -833,6 +834,17 @@ export default function CoreSharedPage() {
                         </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400">{group.description}</p>
                       </div>
+                      {group.domain === "Organization" && (
+                        <button
+                          onClick={() => router.push("/core-shared/org-chart")}
+                          title="Organization Chart"
+                          aria-label="Organization Chart"
+                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+                        >
+                          <Network className="w-4 h-4 text-emerald-500" />
+                          <span className="hidden sm:inline">Org Chart</span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Entity Cards Grid */}

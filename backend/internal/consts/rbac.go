@@ -17,7 +17,7 @@ package consts
 // (middleware.RBAC's default-deny), which is what "no accidental open endpoint" (§8) requires.
 var RoutePermissions = map[string][]string{
 	// Employee Registry
-	"GET:/api/v1/workforce/employees":                           {RoleHRAdmin, RoleHROfficer, RolePayrollManager},
+	"GET:/api/v1/workforce/employees":                           {RoleHRAdmin, RoleHROfficer, RolePayrollManager, RoleSystemAdmin},
 	"POST:/api/v1/workforce/employees":                          {RoleHRAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employees/:id":                       {RoleHRAdmin, RoleHROfficer, RoleSupervisor},
 	"PATCH:/api/v1/workforce/employees/:id":                     {RoleHRAdmin, RoleHROfficer},
@@ -90,10 +90,14 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/org/plants":            {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
 	"GET:/api/v1/workforce/org/cost-centers":      {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager, RolePlantManager, RoleHROfficer},
 	"GET:/api/v1/workforce/org/headcount":         {RoleHRAdmin, RolePlantManager},
-	"GET:/api/v1/workforce/org/lines":             {RoleHRAdmin, RolePlantManager, RoleHROfficer},
-	"POST:/api/v1/workforce/org/lines":            {RoleHRAdmin, RoleSystemAdmin},
-	"PATCH:/api/v1/workforce/org/lines/:id":       {RoleHRAdmin, RoleSystemAdmin},
-	"DELETE:/api/v1/workforce/org/lines/:id":      {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/org/lines":                      {RoleHRAdmin, RolePlantManager, RoleHROfficer},
+	"POST:/api/v1/workforce/org/lines":                     {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/org/lines/:id":                {RoleHRAdmin, RoleSystemAdmin},
+	"DELETE:/api/v1/workforce/org/lines/:id":               {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/org/chart":                      {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
+	"PATCH:/api/v1/workforce/org/plants/:id/supervisor":      {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/org/departments/:id/supervisor": {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/org/lines/:id/supervisor":       {RoleHRAdmin, RoleSystemAdmin},
 
 	// Audit
 	"GET:/api/v1/workforce/employees/:id/audit-log": {RoleHRAdmin, RoleSystemAdmin},

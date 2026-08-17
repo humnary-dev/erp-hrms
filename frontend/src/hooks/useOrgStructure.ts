@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchDepartmentTree, fetchGrades, fetchPlants, deleteDepartment } from "@/lib/api/employees";
+import {
+  fetchDepartmentTree,
+  fetchGrades,
+  fetchPlants,
+  deleteDepartment,
+  fetchOrgChart,
+  assignPlantSupervisor,
+  assignDepartmentSupervisor,
+  assignLineSupervisor,
+} from "@/lib/api/employees";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 
@@ -11,12 +20,50 @@ export function useDepartmentTreeQuery() {
   return useQuery({ queryKey: workforceKeys.departmentTree(), queryFn: fetchDepartmentTree, staleTime: 5 * 60 * 1000 });
 }
 
+export function useOrgChartQuery() {
+  return useQuery({ queryKey: workforceKeys.orgChart(), queryFn: fetchOrgChart, staleTime: 5 * 60 * 1000 });
+}
+
+export function useAssignPlantSupervisorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ plantId, employeeId }: { plantId: string; employeeId: string | null }) =>
+      assignPlantSupervisor(plantId, employeeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.orgChart() });
+    },
+  });
+}
+
+export function useAssignDepartmentSupervisorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ departmentId, employeeId }: { departmentId: string; employeeId: string | null }) =>
+      assignDepartmentSupervisor(departmentId, employeeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.orgChart() });
+    },
+  });
+}
+
+export function useAssignLineSupervisorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ lineId, employeeId }: { lineId: string; employeeId: string | null }) =>
+      assignLineSupervisor(lineId, employeeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.orgChart() });
+    },
+  });
+}
+
 export function useDeleteDepartmentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteDepartment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.departmentTree() });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.orgChart() });
     },
   });
 }

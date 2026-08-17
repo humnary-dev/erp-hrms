@@ -184,3 +184,94 @@ type ProductionLineDeleteRes struct {
 	g.Meta `mime:"application/json"`
 	ID     string `json:"id"`
 }
+
+// --- Org Chart & Unit Supervisor Assignment ---
+
+type OrgChartSupervisorBrief struct {
+	ID        string `json:"id"`
+	EmpCode   string `json:"emp_code"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	JobTitle  string `json:"job_title,omitempty"`
+	PhotoURL  string `json:"photo_url,omitempty"`
+}
+
+type OrgChartLineNode struct {
+	ID             string                   `json:"id"`
+	Code           string                   `json:"code"`
+	Name           string                   `json:"name"`
+	Section        string                   `json:"section,omitempty"`
+	DisplayOrderNo int                      `json:"display_order_no"`
+	IsActive       bool                     `json:"is_active"`
+	Supervisor     *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+}
+
+type OrgChartDepartmentNode struct {
+	ID                  string                   `json:"id"`
+	Code                string                   `json:"code"`
+	Name                string                   `json:"name"`
+	PlantID             string                   `json:"plant_id"`
+	ParentDepartmentID  string                   `json:"parent_department_id,omitempty"`
+	AuthorizedHeadcount int                      `json:"authorized_headcount,omitempty"`
+	DisplayOrderNo      int                      `json:"display_order_no"`
+	IsActive            bool                     `json:"is_active"`
+	Supervisor          *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+	Lines               []OrgChartLineNode       `json:"lines,omitempty"`
+	Children            []OrgChartDepartmentNode `json:"children,omitempty"`
+}
+
+type OrgChartPlantNode struct {
+	ID          string                   `json:"id"`
+	Code        string                   `json:"code"`
+	Name        string                   `json:"name"`
+	Address     string                   `json:"address,omitempty"`
+	Timezone    string                   `json:"timezone,omitempty"`
+	IsActive    bool                     `json:"is_active"`
+	Supervisor  *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+	Departments []OrgChartDepartmentNode `json:"departments,omitempty"`
+}
+
+type OrgChartReq struct {
+	g.Meta `path:"/org/chart" method:"get" tags:"Org Structure" summary:"Nested organization chart hierarchy with supervisors"`
+}
+
+type OrgChartRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []OrgChartPlantNode `json:"data"`
+}
+
+type PlantSupervisorPatchReq struct {
+	g.Meta     `path:"/org/plants/:id/supervisor" method:"patch" tags:"Org Structure" summary:"Assign or clear plant supervisor"`
+	ID         string  `json:"id" v:"required"`
+	EmployeeID *string `json:"employee_id"`
+}
+
+type PlantSupervisorPatchRes struct {
+	g.Meta     `mime:"application/json"`
+	ID         string                   `json:"id"`
+	Supervisor *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+}
+
+type DepartmentSupervisorPatchReq struct {
+	g.Meta       `path:"/org/departments/:id/supervisor" method:"patch" tags:"Org Structure" summary:"Assign or clear department supervisor"`
+	DepartmentID string  `json:"id" v:"required"`
+	EmployeeID   *string `json:"employee_id"`
+}
+
+type DepartmentSupervisorPatchRes struct {
+	g.Meta     `mime:"application/json"`
+	ID         string                   `json:"id"`
+	Supervisor *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+}
+
+type ProductionLineSupervisorPatchReq struct {
+	g.Meta     `path:"/org/lines/:id/supervisor" method:"patch" tags:"Org Structure" summary:"Assign or clear production line supervisor"`
+	LineID     string  `json:"id" v:"required"`
+	EmployeeID *string `json:"employee_id"`
+}
+
+type ProductionLineSupervisorPatchRes struct {
+	g.Meta     `mime:"application/json"`
+	ID         string                   `json:"id"`
+	Supervisor *OrgChartSupervisorBrief `json:"supervisor,omitempty"`
+}

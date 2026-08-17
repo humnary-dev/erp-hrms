@@ -153,6 +153,10 @@ type IOrgStructure interface {
 	ProductionLineCreate(ctx context.Context, req *v1.ProductionLineCreateReq) (*v1.ProductionLineCreateRes, error)
 	ProductionLinePatch(ctx context.Context, req *v1.ProductionLinePatchReq) (*v1.ProductionLinePatchRes, error)
 	ProductionLineDelete(ctx context.Context, req *v1.ProductionLineDeleteReq) (*v1.ProductionLineDeleteRes, error)
+	OrgChart(ctx context.Context, req *v1.OrgChartReq) (*v1.OrgChartRes, error)
+	AssignPlantSupervisor(ctx context.Context, req *v1.PlantSupervisorPatchReq) (*v1.PlantSupervisorPatchRes, error)
+	AssignDepartmentSupervisor(ctx context.Context, req *v1.DepartmentSupervisorPatchReq) (*v1.DepartmentSupervisorPatchRes, error)
+	AssignLineSupervisor(ctx context.Context, req *v1.ProductionLineSupervisorPatchReq) (*v1.ProductionLineSupervisorPatchRes, error)
 }
 
 var localOrgStructure IOrgStructure

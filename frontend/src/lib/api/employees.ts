@@ -19,6 +19,7 @@ import {
   BulkImportStatusDTO,
   CodeHistoryItemDTO,
   ContractHistoryItemDTO,
+  CreateBankAccountRequest,
   CreateDisciplinaryRecordRequest,
   CreateEmployeeRequest,
   CreatePositionChangeRequest,
@@ -37,7 +38,10 @@ import {
   EmployeePaymentSettingItemDTO,
   EmployeePhotoResponse,
   EmployeePhotoUploadResponse,
+  OrgChartPlantDTO,
+  OrgChartSupervisorDTO,
   PaginatedDTO,
+  PatchBankAccountRequest,
   PaymentSettingCatalogItemDTO,
   PaymentSettingCreateRequest,
   PlantListItemDTO,
@@ -163,6 +167,17 @@ export async function fetchBankAccounts(employeeId: string, unmask = false) {
   return res.data.map(mapBankAccount);
 }
 
+export async function createBankAccount(employeeId: string, payload: CreateBankAccountRequest): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/bank-accounts`, { method: "POST", body: payload });
+}
+
+// account_holder/bank_name/account_no are immutable once created (PATCH only accepts split_pct/is_primary/is_active
+// per BankAccountPatchReq — position_compensation.go) — changing bank details means adding a new account and
+// deactivating the old one, not editing one in place.
+export async function patchBankAccount(employeeId: string, accountId: string, payload: PatchBankAccountRequest): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/bank-accounts/${accountId}`, { method: "PATCH", body: payload });
+}
+
 export async function fetchDocuments(employeeId: string) {
   const res = await apiFetch<{ data: DocumentItemDTO[] }>(`/employees/${employeeId}/documents`);
   return res.data.map(mapDocument);
@@ -254,6 +269,32 @@ export async function updateDepartment(id: string, data: DepartmentUpdateRequest
 export async function deleteDepartment(id: string): Promise<{ id: string }> {
   return apiFetch<{ id: string }>(`/org/departments/${id}`, {
     method: "DELETE",
+  });
+}
+
+export async function fetchOrgChart(): Promise<OrgChartPlantDTO[]> {
+  const res = await apiFetch<{ data: OrgChartPlantDTO[] }>("/org/chart");
+  return res.data;
+}
+
+export async function assignPlantSupervisor(plantId: string, employeeId: string | null): Promise<{ id: string; supervisor?: OrgChartSupervisorDTO | null }> {
+  return apiFetch<{ id: string; supervisor?: OrgChartSupervisorDTO | null }>(`/org/plants/${plantId}/supervisor`, {
+    method: "PATCH",
+    body: { employee_id: employeeId },
+  });
+}
+
+export async function assignDepartmentSupervisor(departmentId: string, employeeId: string | null): Promise<{ id: string; supervisor?: OrgChartSupervisorDTO | null }> {
+  return apiFetch<{ id: string; supervisor?: OrgChartSupervisorDTO | null }>(`/org/departments/${departmentId}/supervisor`, {
+    method: "PATCH",
+    body: { employee_id: employeeId },
+  });
+}
+
+export async function assignLineSupervisor(lineId: string, employeeId: string | null): Promise<{ id: string; supervisor?: OrgChartSupervisorDTO | null }> {
+  return apiFetch<{ id: string; supervisor?: OrgChartSupervisorDTO | null }>(`/org/lines/${lineId}/supervisor`, {
+    method: "PATCH",
+    body: { employee_id: employeeId },
   });
 }
 
