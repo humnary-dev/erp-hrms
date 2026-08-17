@@ -44,6 +44,9 @@ import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 import { fetchProductionLines, createProductionLine, updateProductionLine, deleteProductionLine } from "@/lib/api/lines";
 import { fetchPlants } from "@/lib/api/plants";
+import { updateDepartment } from "@/lib/api/employees";
+import { workforceKeys } from "@/lib/api/queryKeys";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface CoreEntity {
   id: string;
@@ -367,6 +370,7 @@ export default function CoreSharedPage() {
   const departmentRows = React.useMemo(() => flattenDepartmentRows(departmentTree ?? []), [departmentTree]);
   const confirm = useConfirm();
   const { showDependencyBlocked } = useDependencyBlockedDialog();
+  const queryClient = useQueryClient();
 
   const [tableData, setTableData] = useState<Record<string, Array<Record<string, string>>>>(
     INITIAL_MOCK_TABLE_DATA
@@ -597,6 +601,52 @@ export default function CoreSharedPage() {
     }
   };
 
+  // Departments come from the real tree API (departmentRows), not tableData, and can be nested —
+  // reordering only makes sense within the same parent (siblings), so a drop onto a row with a
+  // different parent_department_id is a no-op rather than reparenting the dragged department.
+  const handleDepartmentReorderDrop = async (dropIndex: number) => {
+    const fromIndex = draggedRowIndex;
+    setDraggedRowIndex(null);
+    if (fromIndex === null || fromIndex === dropIndex) return;
+
+    const dragged = departmentRows[fromIndex];
+    const target = departmentRows[dropIndex];
+    if (!dragged || !target || dragged.parent_department_id !== target.parent_department_id) return;
+
+    const siblingIndices = departmentRows
+      .map((d, idx) => ({ d, idx }))
+      .filter(({ d }) => d.parent_department_id === dragged.parent_department_id)
+      .map(({ idx }) => idx);
+
+    const siblingRows = siblingIndices.map((idx) => departmentRows[idx]);
+    const fromSiblingPos = siblingRows.findIndex((d) => d.id === dragged.id);
+    const toSiblingPos = siblingRows.findIndex((d) => d.id === target.id);
+    const reorderedSiblings = [...siblingRows];
+    const [moved] = reorderedSiblings.splice(fromSiblingPos, 1);
+    reorderedSiblings.splice(toSiblingPos, 0, moved);
+
+    try {
+      await Promise.all(
+        reorderedSiblings.map((dept, idx) =>
+          updateDepartment(dept.id, {
+            code: dept.code,
+            name: dept.name,
+            plant_id: dept.plant_id,
+            parent_department_id: dept.parent_department_id || undefined,
+            authorized_headcount: dept.authorized_headcount ?? 0,
+            display_order_no: idx + 1,
+            is_active: dept.is_active,
+          })
+        )
+      );
+      queryClient.invalidateQueries({ queryKey: workforceKeys.departmentTree() });
+      triggerToast("Display order updated.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to save new order";
+      triggerToast(`Failed to save new order: ${msg}`);
+    }
+  };
+
   const filteredEntities = CORE_ENTITIES.filter((entity) => {
     const matchesDomain = selectedDomain === "ALL" || entity.domain === selectedDomain;
     const matchesSearch =
@@ -791,7 +841,7 @@ export default function CoreSharedPage() {
                                     key={tIdx}
                                     className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
                                   >
-                                    {formatLabel(tag)}
+                                    {tag}
                                   </span>
                                 ))}
                               </div>
@@ -893,6 +943,7 @@ export default function CoreSharedPage() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-slate-800">
                     <tr>
+                      <th className="p-3 w-8" aria-label="Reorder" />
                       <th className="p-3">Code</th>
                       <th className="p-3">Name</th>
                       <th className="p-3">Plant</th>
@@ -904,13 +955,23 @@ export default function CoreSharedPage() {
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
                     {departmentRows.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="p-4 text-center text-slate-400 font-mono text-xs">
+                        <td colSpan={7} className="p-4 text-center text-slate-400 font-mono text-xs">
                           No departments found.
                         </td>
                       </tr>
                     ) : (
-                      departmentRows.map((dept) => (
-                        <tr key={dept.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      departmentRows.map((dept, deptIdx) => (
+                        <tr
+                          key={dept.id}
+                          className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                          draggable
+                          onDragStart={() => setDraggedRowIndex(deptIdx)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => handleDepartmentReorderDrop(deptIdx)}
+                        >
+                          <td className="p-3 cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-600">
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </td>
                           <td className="p-3 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">{dept.code}</td>
                           <td className="p-3 text-slate-800 dark:text-slate-200 font-medium whitespace-nowrap truncate max-w-[280px]" title={dept.name}>
                             {"— ".repeat(dept.depth)}
@@ -1007,7 +1068,11 @@ export default function CoreSharedPage() {
                               </span>
                             ) : isTrueValue(val) || isFalseValue(val) ? (
                               renderBooleanCheckVector(val)
-                            ) : k === "role" || k === "status" || k === "code" || k === "is_active" ? (
+                            ) : k === "code" ? (
+                              <span className="font-mono text-[10px] px-2 py-0.5 rounded font-semibold border bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700">
+                                {String(val)}
+                              </span>
+                            ) : k === "role" || k === "status" || k === "is_active" ? (
                               <span className={`font-mono text-[10px] px-2 py-0.5 rounded font-semibold border ${
                                 val === "ACTIVE" || val === "ONLINE" || val === "TRUE"
                                   ? `${themeConfig.badgeBg} ${themeConfig.badgeText} ${themeConfig.badgeBorder}`
@@ -1016,7 +1081,7 @@ export default function CoreSharedPage() {
                                 {formatLabel(String(val))}
                               </span>
                             ) : (
-                              formatLabel(String(val ?? ""))
+                              String(val ?? "—")
                             )}
                           </td>
                         ))}
@@ -1112,6 +1177,7 @@ export default function CoreSharedPage() {
         }}
         onSaved={triggerToast}
         editingDepartment={editingDepartment}
+        nextDisplayOrderNo={departmentRows.filter((d) => !d.parent_department_id).length + 1}
       />
     </div>
   );
