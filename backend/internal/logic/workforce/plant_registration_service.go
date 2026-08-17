@@ -171,14 +171,14 @@ func (s *plantRegistrationService) Put(ctx context.Context, req *v1.PlantRegistr
 
 	var regID string
 	if existing.IsEmpty() {
+		regID = uuid.NewString()
+		data["id"] = regID
 		data["created_by"] = userID
 		data["created_at"] = nowSQL()
-		res, err := dbkit.Model(ctx, "plant_registration").Data(data).Insert()
+		_, err := dbkit.Model(ctx, "plant_registration").Data(data).Insert()
 		if err != nil {
 			return nil, fmt.Errorf("create plant registration: %w", err)
 		}
-		lastID, _ := res.LastInsertId()
-		regID = fmt.Sprintf("%v", lastID)
 	} else {
 		regID = existing["id"].String()
 		_, err = dbkit.Model(ctx, "plant_registration").Where("plant_id", realPlantID).Where("tenant_id", tenantID).Data(data).Update()

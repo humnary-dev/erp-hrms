@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/google/uuid"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
@@ -22,7 +23,7 @@ func init() {
 func (s *orgStructureService) DepartmentTree(ctx context.Context, req *v1.DepartmentTreeReq) (*v1.DepartmentTreeRes, error) {
 	var tree []v1.DepartmentTreeNode
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		rows, err := dbkit.Model(ctx, "departments").Where("is_active", true).All()
+		rows, err := dbkit.Model(ctx, "departments").Where("is_active", true).OrderAsc("display_order_no").OrderAsc("code").All()
 		if err != nil {
 			return fmt.Errorf("department tree: %w", err)
 		}
@@ -48,6 +49,7 @@ func (s *orgStructureService) DepartmentTree(ctx context.Context, req *v1.Depart
 				PlantID:             plantID,
 				ParentDepartmentID:  row["parent_department_id"].String(),
 				AuthorizedHeadcount: row["authorized_headcount"].Int(),
+				DisplayOrderNo:      row["display_order_no"].Int(),
 				IsActive:            row["is_active"].Bool(),
 			}
 			if r, ok := plantRefs[plantID]; ok {
@@ -137,23 +139,21 @@ func (s *orgStructureService) CreateDepartment(ctx context.Context, req *v1.Depa
 			return apierr.Conflict("a department with this code already exists")
 		}
 
-		res, err := dbkit.Model(ctx, "departments").Data(g.Map{
+		deptID = uuid.NewString()
+		_, err = dbkit.Model(ctx, "departments").Data(g.Map{
+			"id":                   deptID,
 			"tenant_id":            tenantID,
 			"plant_id":             realPlantID,
 			"parent_department_id": parentID,
 			"code":                 req.Code,
 			"name":                 req.Name,
 			"authorized_headcount": req.AuthorizedHeadcount,
+			"display_order_no":     req.DisplayOrderNo,
 			"is_active":            req.IsActive,
 		}).Insert()
 		if err != nil {
 			return fmt.Errorf("create department: %w", err)
 		}
-		lastID, err := res.LastInsertId()
-		if err != nil {
-			return fmt.Errorf("create department: %w", err)
-		}
-		deptID = fmt.Sprintf("%v", lastID)
 		return nil
 	})
 	if err != nil {
@@ -201,6 +201,7 @@ func (s *orgStructureService) UpdateDepartment(ctx context.Context, req *v1.Depa
 			"code":                 req.Code,
 			"name":                 req.Name,
 			"authorized_headcount": req.AuthorizedHeadcount,
+			"display_order_no":     req.DisplayOrderNo,
 			"is_active":            req.IsActive,
 		}).Update()
 		if err != nil {
@@ -373,7 +374,9 @@ func (s *orgStructureService) ProductionLineCreate(ctx context.Context, req *v1.
 		return nil, err
 	}
 
-	res, err := dbkit.Model(ctx, "production_lines").Data(g.Map{
+	lineID := uuid.NewString()
+	_, err := dbkit.Model(ctx, "production_lines").Data(g.Map{
+		"id":               lineID,
 		"tenant_id":        tenantID,
 		"plant_id":         req.PlantID,
 		"department_id":    req.DepartmentID,
@@ -386,8 +389,7 @@ func (s *orgStructureService) ProductionLineCreate(ctx context.Context, req *v1.
 	if err != nil {
 		return nil, fmt.Errorf("create production line: %w", err)
 	}
-	lastID, _ := res.LastInsertId()
-	return &v1.ProductionLineCreateRes{ID: fmt.Sprintf("%v", lastID)}, nil
+	return &v1.ProductionLineCreateRes{ID: lineID}, nil
 }
 
 func (s *orgStructureService) ProductionLinePatch(ctx context.Context, req *v1.ProductionLinePatchReq) (*v1.ProductionLinePatchRes, error) {

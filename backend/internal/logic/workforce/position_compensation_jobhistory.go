@@ -115,8 +115,8 @@ func (s *positionCompensationService) PositionDropdownList(ctx context.Context, 
 	out := []v1.PositionItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_position").
-			Fields("id", "name", "other_name", "default_basic_wage_monthly", "default_position_bonus", "evaluation_score_standard").
-			OrderAsc("name").All()
+			Fields("id", "name", "other_name", "default_basic_wage_monthly", "default_position_bonus", "evaluation_score_standard", "display_order_no").
+			OrderAsc("display_order_no").OrderAsc("name").All()
 		if err != nil {
 			return fmt.Errorf("tbl_position list: %w", err)
 		}
@@ -128,6 +128,7 @@ func (s *positionCompensationService) PositionDropdownList(ctx context.Context, 
 				DefaultBasicWageMonthly: row["default_basic_wage_monthly"].Float64(),
 				DefaultPositionBonus:    row["default_position_bonus"].Float64(),
 				EvaluationScoreStandard: row["evaluation_score_standard"].Float64(),
+				DisplayOrderNo:          row["display_order_no"].Int(),
 			})
 		}
 		return nil
@@ -142,8 +143,8 @@ func (s *positionCompensationService) SkillList(ctx context.Context, req *v1.Ski
 	out := []v1.SkillItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_skill").
-			Fields("id", "name", "other_name", "default_skill_bonus").
-			OrderAsc("name").All()
+			Fields("id", "name", "other_name", "default_skill_bonus", "display_order_no").
+			OrderAsc("display_order_no").OrderAsc("name").All()
 		if err != nil {
 			return fmt.Errorf("tbl_skill list: %w", err)
 		}
@@ -153,6 +154,7 @@ func (s *positionCompensationService) SkillList(ctx context.Context, req *v1.Ski
 				Name:              row["name"].String(),
 				OtherName:         row["other_name"].String(),
 				DefaultSkillBonus: row["default_skill_bonus"].Float64(),
+				DisplayOrderNo:    row["display_order_no"].Int(),
 			})
 		}
 		return nil
@@ -163,45 +165,53 @@ func (s *positionCompensationService) SkillList(ctx context.Context, req *v1.Ski
 	return &v1.SkillListRes{Data: out}, nil
 }
 
+// GradeList used to go through the generic listRefBriefs helper ({id, name} only), which meant
+// point (the grade's existing ranking weight) and other_name were never returned even though
+// GradeCreate/GradePatch already accept them — now has its own query, matching SkillList's shape,
+// so the frontend catalog table can actually show the fields it lets you set.
 func (s *positionCompensationService) GradeList(ctx context.Context, req *v1.GradeListReq) (*v1.GradeListRes, error) {
-	return listRefBriefs(ctx, "tbl_grade", func(d []v1.RefBrief) *v1.GradeListRes { return &v1.GradeListRes{Data: d} })
-}
-
-// listRefBriefs is the shared body of GradeList — tenant master list ({id, name})
-func listRefBriefs[T any](ctx context.Context, table string, wrap func([]v1.RefBrief) T) (T, error) {
-	var zero T
-	out := []v1.RefBrief{}
+	out := []v1.GradeItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		rows, err := dbkit.Model(ctx, table).Fields("id", "name").OrderAsc("name").All()
+		rows, err := dbkit.Model(ctx, "tbl_grade").
+			Fields("id", "name", "other_name", "point", "display_order_no").
+			OrderAsc("display_order_no").OrderAsc("name").All()
 		if err != nil {
-			return fmt.Errorf("%s dropdown: %w", table, err)
+			return fmt.Errorf("tbl_grade list: %w", err)
 		}
 		for _, row := range rows {
-			out = append(out, v1.RefBrief{ID: row["id"].String(), Name: row["name"].String()})
+			out = append(out, v1.GradeItem{
+				ID:             row["id"].String(),
+				Name:           row["name"].String(),
+				OtherName:      row["other_name"].String(),
+				Point:          row["point"].Int(),
+				DisplayOrderNo: row["display_order_no"].Int(),
+			})
 		}
 		return nil
 	})
 	if err != nil {
-		return zero, err
+		return nil, err
 	}
-	return wrap(out), nil
+	return &v1.GradeListRes{Data: out}, nil
 }
 
 func (s *positionCompensationService) PositionMasterCreate(ctx context.Context, req *v1.PositionMasterCreateReq) (*v1.PositionMasterCreateRes, error) {
 	tenantID := reqctx.TenantID(ctx)
-	res, err := dbkit.Model(ctx, "tbl_position").Data(g.Map{
+	posID := uuid.NewString()
+	_, err := dbkit.Model(ctx, "tbl_position").Data(g.Map{
+		"id":                         posID,
 		"tenant_id":                  tenantID,
 		"name":                       req.Name,
 		"other_name":                 nullableString(req.OtherName),
 		"default_basic_wage_monthly": req.DefaultBasicWageMonthly,
 		"default_position_bonus":     req.DefaultPositionBonus,
 		"evaluation_score_standard":  req.EvaluationScoreStandard,
+		"display_order_no":           req.DisplayOrderNo,
 	}).Insert()
 	if err != nil {
 		return nil, fmt.Errorf("create position: %w", err)
 	}
-	lastID, _ := res.LastInsertId()
-	return &v1.PositionMasterCreateRes{ID: fmt.Sprintf("%v", lastID)}, nil
+	return &v1.PositionMasterCreateRes{ID: posID}, nil
 }
 
 func (s *positionCompensationService) PositionMasterPatch(ctx context.Context, req *v1.PositionMasterPatchReq) (*v1.PositionMasterPatchRes, error) {
@@ -221,6 +231,9 @@ func (s *positionCompensationService) PositionMasterPatch(ctx context.Context, r
 	}
 	if req.EvaluationScoreStandard != nil {
 		data["evaluation_score_standard"] = *req.EvaluationScoreStandard
+	}
+	if req.DisplayOrderNo != nil {
+		data["display_order_no"] = *req.DisplayOrderNo
 	}
 
 	_, err := dbkit.Model(ctx, "tbl_position").Where("id", req.ID).Where("tenant_id", tenantID).Data(data).Update()
@@ -247,17 +260,19 @@ func (s *positionCompensationService) PositionMasterDelete(ctx context.Context, 
 
 func (s *positionCompensationService) SkillCreate(ctx context.Context, req *v1.SkillCreateReq) (*v1.SkillCreateRes, error) {
 	tenantID := reqctx.TenantID(ctx)
-	res, err := dbkit.Model(ctx, "tbl_skill").Data(g.Map{
+	skillID := uuid.NewString()
+	_, err := dbkit.Model(ctx, "tbl_skill").Data(g.Map{
+		"id":                  skillID,
 		"tenant_id":           tenantID,
 		"name":                req.Name,
 		"other_name":          nullableString(req.OtherName),
 		"default_skill_bonus": req.DefaultSkillBonus,
+		"display_order_no":    req.DisplayOrderNo,
 	}).Insert()
 	if err != nil {
 		return nil, fmt.Errorf("create skill: %w", err)
 	}
-	lastID, _ := res.LastInsertId()
-	return &v1.SkillCreateRes{ID: fmt.Sprintf("%v", lastID)}, nil
+	return &v1.SkillCreateRes{ID: skillID}, nil
 }
 
 func (s *positionCompensationService) SkillPatch(ctx context.Context, req *v1.SkillPatchReq) (*v1.SkillPatchRes, error) {
@@ -271,6 +286,9 @@ func (s *positionCompensationService) SkillPatch(ctx context.Context, req *v1.Sk
 	}
 	if req.DefaultSkillBonus != nil {
 		data["default_skill_bonus"] = *req.DefaultSkillBonus
+	}
+	if req.DisplayOrderNo != nil {
+		data["display_order_no"] = *req.DisplayOrderNo
 	}
 
 	_, err := dbkit.Model(ctx, "tbl_skill").Where("id", req.ID).Where("tenant_id", tenantID).Data(data).Update()
@@ -297,17 +315,19 @@ func (s *positionCompensationService) SkillDelete(ctx context.Context, req *v1.S
 
 func (s *positionCompensationService) GradeCreate(ctx context.Context, req *v1.GradeCreateReq) (*v1.GradeCreateRes, error) {
 	tenantID := reqctx.TenantID(ctx)
-	res, err := dbkit.Model(ctx, "tbl_grade").Data(g.Map{
-		"tenant_id":  tenantID,
-		"name":       req.Name,
-		"other_name": nullableString(req.OtherName),
-		"point":      req.Point,
+	gradeID := uuid.NewString()
+	_, err := dbkit.Model(ctx, "tbl_grade").Data(g.Map{
+		"id":               gradeID,
+		"tenant_id":        tenantID,
+		"name":             req.Name,
+		"other_name":       nullableString(req.OtherName),
+		"point":            req.Point,
+		"display_order_no": req.DisplayOrderNo,
 	}).Insert()
 	if err != nil {
 		return nil, fmt.Errorf("create grade: %w", err)
 	}
-	lastID, _ := res.LastInsertId()
-	return &v1.GradeCreateRes{ID: fmt.Sprintf("%v", lastID)}, nil
+	return &v1.GradeCreateRes{ID: gradeID}, nil
 }
 
 func (s *positionCompensationService) GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error) {
@@ -321,6 +341,9 @@ func (s *positionCompensationService) GradePatch(ctx context.Context, req *v1.Gr
 	}
 	if req.Point != nil {
 		data["point"] = *req.Point
+	}
+	if req.DisplayOrderNo != nil {
+		data["display_order_no"] = *req.DisplayOrderNo
 	}
 
 	_, err := dbkit.Model(ctx, "tbl_grade").Where("id", req.ID).Where("tenant_id", tenantID).Data(data).Update()
