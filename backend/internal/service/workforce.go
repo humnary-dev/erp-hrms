@@ -145,6 +145,7 @@ type IOrgStructure interface {
 	DepartmentTree(ctx context.Context, req *v1.DepartmentTreeReq) (*v1.DepartmentTreeRes, error)
 	CreateDepartment(ctx context.Context, req *v1.DepartmentCreateReq) (*v1.DepartmentCreateRes, error)
 	UpdateDepartment(ctx context.Context, req *v1.DepartmentUpdateReq) (*v1.DepartmentUpdateRes, error)
+	DeleteDepartment(ctx context.Context, req *v1.DepartmentDeleteReq) (*v1.DepartmentDeleteRes, error)
 	PlantList(ctx context.Context, req *v1.PlantListReq) (*v1.PlantListRes, error)
 	CostCenterList(ctx context.Context, req *v1.CostCenterListReq) (*v1.CostCenterListRes, error)
 	Headcount(ctx context.Context, req *v1.HeadcountReq) (*v1.HeadcountRes, error)

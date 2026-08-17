@@ -25,6 +25,10 @@ func (c *OrgStructureController) UpdateDepartment(ctx context.Context, req *v1.D
 	return service.OrgStructure().UpdateDepartment(ctx, req)
 }
 
+func (c *OrgStructureController) DeleteDepartment(ctx context.Context, req *v1.DepartmentDeleteReq) (*v1.DepartmentDeleteRes, error) {
+	return service.OrgStructure().DeleteDepartment(ctx, req)
+}
+
 func (c *OrgStructureController) PlantList(ctx context.Context, req *v1.PlantListReq) (*v1.PlantListRes, error) {
 	return service.OrgStructure().PlantList(ctx, req)
 }

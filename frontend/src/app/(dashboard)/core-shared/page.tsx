@@ -42,9 +42,10 @@ import { hasPermission } from "@/lib/rbac";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
-import { fetchProductionLines, createProductionLine, updateProductionLine, deleteProductionLine } from "@/lib/api/lines";
+import { fetchProductionLines, updateProductionLine, deleteProductionLine, ProductionLineDTO } from "@/lib/api/lines";
+import ProductionLineFormModal from "@/components/admin/ProductionLineFormModal";
 import { fetchPlants } from "@/lib/api/plants";
-import { updateDepartment } from "@/lib/api/employees";
+import { updateDepartment, deleteDepartment } from "@/lib/api/employees";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -365,6 +366,7 @@ export default function CoreSharedPage() {
   const role = useUserRole();
   const canCreateDepartment = hasPermission(role, "departments:create");
   const canEditDepartment = hasPermission(role, "departments:edit");
+  const canDeleteDepartment = hasPermission(role, "departments:delete");
 
   const { data: departmentTree } = useDepartmentTreeQuery();
   const departmentRows = React.useMemo(() => flattenDepartmentRows(departmentTree ?? []), [departmentTree]);
@@ -395,11 +397,47 @@ export default function CoreSharedPage() {
   const [isDepartmentFormOpen, setIsDepartmentFormOpen] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<DepartmentTreeNodeDTO | null>(null);
 
+  // Production Lines Add/Edit is likewise wired to real GET/POST/PATCH/DELETE /org/lines endpoints
+  // (via ProductionLineFormModal), not the generic mock form — its Plant/Department fields must be
+  // real plant_id/department_id references. productionLines holds the raw API rows (real UUIDs) for
+  // the edit modal; tableData.lines (below) holds the display-mapped version (resolved names) for
+  // the read-only table view.
+  const [isLineFormOpen, setIsLineFormOpen] = useState(false);
+  const [editingLine, setEditingLine] = useState<ProductionLineDTO | null>(null);
+  const [productionLines, setProductionLines] = useState<ProductionLineDTO[]>([]);
+
   // Drag-and-drop reordering for entities with a display_order_no field (currently only "lines")
   // — the raw display_order_no column is hidden from the table (see the ORDERABLE_ENTITY_IDS
   // filter below); row position communicates order instead, and dropping a row renumbers and
   // persists display_order_no for every row in the list.
   const [draggedRowIndex, setDraggedRowIndex] = useState<number | null>(null);
+
+  // Reloads production lines from the real API and refreshes both the raw list (productionLines,
+  // used by the edit form which needs real plant_id/department_id) and the display-mapped table
+  // rows (tableData.lines, used by the read-only table). Called on mount and after every
+  // create/update/delete/reorder so tableData.lines always reflects complete, real rows —
+  // never a hand-constructed local record missing fields like display_order_no.
+  const reloadProductionLines = React.useCallback(async () => {
+    try {
+      const data = await fetchProductionLines();
+      setProductionLines(data ?? []);
+      setTableData((prev) => ({
+        ...prev,
+        lines: (data ?? []).map((l) => ({
+          id: l.id,
+          code: l.code,
+          name: l.name,
+          section: l.section || "-",
+          plant_id: l.plant?.name || l.plant_id,
+          department_id: l.department?.name || l.department_id,
+          display_order_no: String(l.display_order_no),
+          is_active: l.is_active ? "ACTIVE" : "INACTIVE",
+        })),
+      }));
+    } catch {
+      // Leave existing tableData.lines (mock fallback) in place if the real API isn't reachable.
+    }
+  }, []);
 
   useEffect(() => {
     fetchPlants()
@@ -418,25 +456,9 @@ export default function CoreSharedPage() {
       })
       .catch(() => {});
 
-    fetchProductionLines()
-      .then((data) => {
-        if (!data || data.length === 0) return;
-        setTableData((prev) => ({
-          ...prev,
-          lines: data.map((l) => ({
-            id: l.id,
-            code: l.code,
-            name: l.name,
-            section: l.section || "-",
-            plant_id: l.plant?.name || l.plant_id,
-            department_id: l.department?.name || l.department_id,
-            display_order_no: String(l.display_order_no),
-            is_active: l.is_active ? "ACTIVE" : "INACTIVE",
-          })),
-        }));
-      })
-      .catch(() => {});
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reloadProductionLines();
+  }, [reloadProductionLines]);
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -455,6 +477,11 @@ export default function CoreSharedPage() {
       setIsDepartmentFormOpen(true);
       return;
     }
+    if (entity.id === "lines") {
+      setEditingLine(null);
+      setIsLineFormOpen(true);
+      return;
+    }
     setFormEntity(entity);
     setEditingRecord(null);
     setIsFormOpen(true);
@@ -466,9 +493,50 @@ export default function CoreSharedPage() {
     setIsDepartmentFormOpen(true);
   };
 
+  const handleDeleteDepartment = async (dept: DepartmentTreeNodeDTO) => {
+    if (!canDeleteDepartment) return;
+
+    const ok = await confirm({
+      title: `Delete Department: ${dept.name}`,
+      message: `Are you sure you want to delete "${dept.name}" (${dept.code})? This action cannot be undone.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+
+    try {
+      await deleteDepartment(dept.id);
+      queryClient.invalidateQueries({ queryKey: workforceKeys.departmentTree() });
+      triggerToast(`Deleted department "${dept.name}".`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      if (
+        msg.toLowerCase().includes("cannot delete") ||
+        msg.toLowerCase().includes("referenced") ||
+        msg.toLowerCase().includes("assigned") ||
+        msg.toLowerCase().includes("dependency") ||
+        msg.toLowerCase().includes("linked")
+      ) {
+        showDependencyBlocked({
+          title: `Cannot Delete Department: ${dept.name}`,
+          message: msg,
+        });
+      } else {
+        triggerToast(`Failed to delete department: ${msg}`);
+      }
+    }
+  };
+
   const handleOpenEdit = (entity: CoreEntity, record: Record<string, string>) => {
     if (entity.id === "plants") {
       router.push(`/core-shared/plants/${record.id || "plant-1"}`);
+      return;
+    }
+    if (entity.id === "lines") {
+      const raw = productionLines.find((l) => l.id === record.id);
+      if (!raw) return;
+      setEditingLine(raw);
+      setIsLineFormOpen(true);
       return;
     }
     setFormEntity(entity);
@@ -478,38 +546,6 @@ export default function CoreSharedPage() {
 
   const handleSaveRecord = async (recordData: Record<string, string>) => {
     if (!formEntity) return;
-
-    if (formEntity.id === "lines") {
-      try {
-        const isNewLine = !editingRecord || !editingRecord.id || editingRecord.id.startsWith("line_");
-        // Edits keep whatever order the row already has (round-tripped in recordData even though
-        // the field isn't rendered); new lines append to the end of the current order rather than
-        // defaulting to 0, which would otherwise sort them first.
-        const orderNo = isNewLine
-          ? (tableData.lines || []).length + 1
-          : parseInt(recordData.display_order_no || "0", 10) || 0;
-        if (editingRecord && editingRecord.id && !editingRecord.id.startsWith("line_")) {
-          await updateProductionLine(editingRecord.id, {
-            code: recordData.code,
-            name: recordData.name,
-            section: recordData.section,
-            display_order_no: orderNo,
-          });
-        } else if (recordData.code && recordData.name) {
-          await createProductionLine({
-            code: recordData.code,
-            name: recordData.name,
-            plant_id: recordData.plant_id || "00000000-0000-0000-0000-000000000201",
-            department_id: recordData.department_id || "00000000-0000-0000-0000-000000000301",
-            section: recordData.section,
-            display_order_no: orderNo,
-            is_active: true,
-          });
-        }
-      } catch {
-        // Fallback to local state
-      }
-    }
 
     setTableData((prev) => {
       const currentList = prev[formEntity.id] || [];
@@ -551,11 +587,13 @@ export default function CoreSharedPage() {
     try {
       if (entity.id === "lines" && record.id && !record.id.startsWith("line_")) {
         await deleteProductionLine(record.id);
+        await reloadProductionLines();
+      } else {
+        setTableData((prev) => ({
+          ...prev,
+          [entity.id]: (prev[entity.id] || []).filter((r) => r.id !== record.id),
+        }));
       }
-      setTableData((prev) => ({
-        ...prev,
-        [entity.id]: (prev[entity.id] || []).filter((r) => r.id !== record.id),
-      }));
       triggerToast(`Deleted ${entity.name} entry.`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Delete failed";
@@ -593,6 +631,7 @@ export default function CoreSharedPage() {
             .filter((row) => row.id && !row.id.startsWith("line_"))
             .map((row) => updateProductionLine(row.id, { display_order_no: parseInt(row.display_order_no, 10) }))
         );
+        await reloadProductionLines();
         triggerToast("Display order updated.");
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to save new order";
@@ -993,14 +1032,26 @@ export default function CoreSharedPage() {
                             </span>
                           </td>
                           <td className="p-3 text-right">
-                            {canEditDepartment && (
-                              <button
-                                onClick={() => handleOpenEditDepartment(dept)}
-                                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px] border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1 ml-auto"
-                              >
-                                <Edit2 className="w-3 h-3 text-blue-500" /> Edit Entry
-                              </button>
-                            )}
+                            <div className="flex items-center justify-end gap-1.5">
+                              {canEditDepartment && (
+                                <button
+                                  onClick={() => handleOpenEditDepartment(dept)}
+                                  title="Edit Department"
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-blue-500" />
+                                </button>
+                              )}
+                              {canDeleteDepartment && (
+                                <button
+                                  onClick={() => handleDeleteDepartment(dept)}
+                                  title="Delete Department"
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -1178,6 +1229,22 @@ export default function CoreSharedPage() {
         onSaved={triggerToast}
         editingDepartment={editingDepartment}
         nextDisplayOrderNo={departmentRows.filter((d) => !d.parent_department_id).length + 1}
+      />
+
+      {/* Production Line Add / Edit Form Modal — real POST/PATCH /org/lines, Plant and Department
+          are searchable selections bound to real ids, never free text. */}
+      <ProductionLineFormModal
+        isOpen={isLineFormOpen}
+        onClose={() => {
+          setIsLineFormOpen(false);
+          setEditingLine(null);
+        }}
+        onSaved={(msg) => {
+          triggerToast(msg);
+          void reloadProductionLines();
+        }}
+        editingLine={editingLine}
+        nextDisplayOrderNo={productionLines.length + 1}
       />
     </div>
   );

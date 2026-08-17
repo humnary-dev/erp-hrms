@@ -215,6 +215,27 @@ func (s *orgStructureService) UpdateDepartment(ctx context.Context, req *v1.Depa
 	return &v1.DepartmentUpdateRes{ID: req.DepartmentID}, nil
 }
 
+func (s *orgStructureService) DeleteDepartment(ctx context.Context, req *v1.DepartmentDeleteReq) (*v1.DepartmentDeleteRes, error) {
+	if err := CheckMasterDependencies(ctx, req.ID, []DependencyCheckSpec{
+		{Table: "employees", FKColumn: "department_id", Label: "employee", FilterArchived: true},
+		{Table: "departments", FKColumn: "parent_department_id", Label: "sub-department", FilterArchived: false},
+		{Table: "production_lines", FKColumn: "department_id", Label: "production line", FilterArchived: false},
+	}); err != nil {
+		return nil, err
+	}
+
+	tenantID := reqctx.TenantID(ctx)
+	_, err := dbkit.Model(ctx, "departments").
+		Where("id", req.ID).
+		Where("tenant_id", tenantID).
+		Delete()
+	if err != nil {
+		return nil, fmt.Errorf("delete department: %w", err)
+	}
+
+	return &v1.DepartmentDeleteRes{ID: req.ID}, nil
+}
+
 func (s *orgStructureService) PlantList(ctx context.Context, req *v1.PlantListReq) (*v1.PlantListRes, error) {
 	var items []v1.PlantListItem
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {

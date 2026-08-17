@@ -14,6 +14,7 @@ type DepartmentTreeNode struct {
 	Plant               *RefBrief            `json:"plant,omitempty"`
 	ParentDepartmentID  string               `json:"parent_department_id,omitempty"`
 	AuthorizedHeadcount int                  `json:"authorized_headcount,omitempty"`
+	DisplayOrderNo      int                  `json:"display_order_no"`
 	IsActive            bool                 `json:"is_active"`
 	Children            []DepartmentTreeNode `json:"children,omitempty"`
 }
@@ -34,6 +35,7 @@ type DepartmentCreateReq struct {
 	PlantID             string `json:"plant_id" v:"required"`
 	ParentDepartmentID  string `json:"parent_department_id"`
 	AuthorizedHeadcount int    `json:"authorized_headcount"`
+	DisplayOrderNo      int    `json:"display_order_no"`
 	IsActive            bool   `json:"is_active"`
 }
 
@@ -50,10 +52,21 @@ type DepartmentUpdateReq struct {
 	PlantID             string `json:"plant_id" v:"required"`
 	ParentDepartmentID  string `json:"parent_department_id"`
 	AuthorizedHeadcount int    `json:"authorized_headcount"`
+	DisplayOrderNo      int    `json:"display_order_no"`
 	IsActive            bool   `json:"is_active"`
 }
 
 type DepartmentUpdateRes struct {
+	g.Meta `mime:"application/json"`
+	ID     string `json:"id"`
+}
+
+type DepartmentDeleteReq struct {
+	g.Meta `path:"/org/departments/:id" method:"delete" tags:"Org Structure" summary:"Delete department"`
+	ID     string `json:"id" v:"required"`
+}
+
+type DepartmentDeleteRes struct {
 	g.Meta `mime:"application/json"`
 	ID     string `json:"id"`
 }
