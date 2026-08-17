@@ -944,18 +944,39 @@ export default function CoreSharedPage() {
                         ))}
                         <td className="p-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handleOpenEdit(activeModalEntity, row)}
-                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px] border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
-                            >
-                              <Edit2 className="w-3 h-3 text-blue-500" /> Edit Entry
-                            </button>
-                            <button
-                              onClick={() => handleDeleteRecord(activeModalEntity, row)}
-                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 font-medium text-[11px] border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
-                            >
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </button>
+                            {activeModalEntity.id === "lines" ? (
+                              <>
+                                <button
+                                  onClick={() => handleOpenEdit(activeModalEntity, row)}
+                                  title="Edit Entry"
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-blue-500" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteRecord(activeModalEntity, row)}
+                                  title="Delete Entry"
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  onClick={() => handleOpenEdit(activeModalEntity, row)}
+                                  className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px] border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
+                                >
+                                  <Edit2 className="w-3 h-3 text-blue-500" /> Edit Entry
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteRecord(activeModalEntity, row)}
+                                  className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 font-medium text-[11px] border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3 h-3" /> Delete
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
