@@ -1,0 +1,259 @@
+// Package service defines the interfaces internal/controller/workforce depends on — one interface
+// per §4.2 endpoint group, each implemented by internal/logic/workforce and registered from an
+// init() there, same pattern as ISystem/System() in system.go.
+package service
+
+import (
+	"context"
+
+	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+)
+
+type IEmployeeRegistry interface {
+	List(ctx context.Context, req *v1.EmployeeListReq) (*v1.EmployeeListRes, error)
+	Create(ctx context.Context, req *v1.EmployeeCreateReq) (*v1.EmployeeCreateRes, error)
+	Get(ctx context.Context, req *v1.EmployeeGetReq) (*v1.EmployeeGetRes, error)
+	Patch(ctx context.Context, req *v1.EmployeePatchReq) (*v1.EmployeePatchRes, error)
+	Terminate(ctx context.Context, req *v1.EmployeeTerminateReq) (*v1.EmployeeTerminateRes, error)
+	Reinstate(ctx context.Context, req *v1.EmployeeReinstateReq) (*v1.EmployeeReinstateRes, error)
+	BulkImportCreate(ctx context.Context, req *v1.BulkImportCreateReq) (*v1.BulkImportCreateRes, error)
+	BulkImportStatus(ctx context.Context, req *v1.BulkImportStatusReq) (*v1.BulkImportStatusRes, error)
+	DuplicateList(ctx context.Context, req *v1.DuplicateListReq) (*v1.DuplicateListRes, error)
+	DuplicateResolve(ctx context.Context, req *v1.DuplicateResolveReq) (*v1.DuplicateResolveRes, error)
+	Export(ctx context.Context, req *v1.EmployeeExportReq) (*v1.EmployeeExportRes, error)
+	PIIErase(ctx context.Context, req *v1.EmployeePIIEraseReq) (*v1.EmployeePIIEraseRes, error)
+	BiometricEnroll(ctx context.Context, req *v1.BiometricEnrollmentReq) (*v1.BiometricEnrollmentRes, error)
+	UploadPhoto(ctx context.Context, req *v1.EmployeePhotoUploadReq) (*v1.EmployeePhotoUploadRes, error)
+	GetPhoto(ctx context.Context, req *v1.EmployeePhotoReq) (*v1.EmployeePhotoRes, error)
+}
+
+type IEmployeeCodeSettings interface {
+	Get(ctx context.Context, req *v1.EmployeeCodeConfigGetReq) (*v1.EmployeeCodeConfigGetRes, error)
+	Put(ctx context.Context, req *v1.EmployeeCodeConfigPutReq) (*v1.EmployeeCodeConfigPutRes, error)
+	History(ctx context.Context, req *v1.EmployeeCodeHistoryReq) (*v1.EmployeeCodeHistoryRes, error)
+}
+
+var localEmployeeCodeSettings IEmployeeCodeSettings
+
+func EmployeeCodeSettings() IEmployeeCodeSettings {
+	if localEmployeeCodeSettings == nil {
+		panic("IEmployeeCodeSettings implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localEmployeeCodeSettings
+}
+
+func RegisterEmployeeCodeSettings(i IEmployeeCodeSettings) {
+	localEmployeeCodeSettings = i
+}
+
+type IPositionCompensation interface {
+	PositionList(ctx context.Context, req *v1.PositionHistoryListReq) (*v1.PositionHistoryListRes, error)
+	PositionCreate(ctx context.Context, req *v1.PositionHistoryCreateReq) (*v1.PositionHistoryCreateRes, error)
+	ContractList(ctx context.Context, req *v1.ContractHistoryListReq) (*v1.ContractHistoryListRes, error)
+	ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error)
+	EmployeePaymentSettingList(ctx context.Context, req *v1.EmployeePaymentSettingListReq) (*v1.EmployeePaymentSettingListRes, error)
+	EmployeePaymentSettingCreate(ctx context.Context, req *v1.EmployeePaymentSettingCreateReq) (*v1.EmployeePaymentSettingCreateRes, error)
+	EmployeePaymentSettingEnd(ctx context.Context, req *v1.EmployeePaymentSettingEndReq) (*v1.EmployeePaymentSettingEndRes, error)
+	PaymentSettingList(ctx context.Context, req *v1.PaymentSettingListReq) (*v1.PaymentSettingListRes, error)
+	PaymentSettingCreate(ctx context.Context, req *v1.PaymentSettingCreateReq) (*v1.PaymentSettingCreateRes, error)
+	PaymentSettingPatch(ctx context.Context, req *v1.PaymentSettingPatchReq) (*v1.PaymentSettingPatchRes, error)
+	BankAccountList(ctx context.Context, req *v1.BankAccountListReq) (*v1.BankAccountListRes, error)
+	BankAccountCreate(ctx context.Context, req *v1.BankAccountCreateReq) (*v1.BankAccountCreateRes, error)
+	BankAccountPatch(ctx context.Context, req *v1.BankAccountPatchReq) (*v1.BankAccountPatchRes, error)
+	EmployeeUnionList(ctx context.Context, req *v1.EmployeeUnionListReq) (*v1.EmployeeUnionListRes, error)
+	EmployeeUnionCreate(ctx context.Context, req *v1.EmployeeUnionCreateReq) (*v1.EmployeeUnionCreateRes, error)
+	EmployeeUnionPatch(ctx context.Context, req *v1.EmployeeUnionPatchReq) (*v1.EmployeeUnionPatchRes, error)
+	UnionList(ctx context.Context, req *v1.UnionListReq) (*v1.UnionListRes, error)
+	FamilyList(ctx context.Context, req *v1.FamilyListReq) (*v1.FamilyListRes, error)
+	FamilyCreate(ctx context.Context, req *v1.FamilyCreateReq) (*v1.FamilyCreateRes, error)
+	FamilyPatch(ctx context.Context, req *v1.FamilyPatchReq) (*v1.FamilyPatchRes, error)
+	FamilyDelete(ctx context.Context, req *v1.FamilyDeleteReq) (*v1.FamilyDeleteRes, error)
+	JobHistoryList(ctx context.Context, req *v1.JobHistoryListReq) (*v1.JobHistoryListRes, error)
+	JobHistoryCreate(ctx context.Context, req *v1.JobHistoryCreateReq) (*v1.JobHistoryCreateRes, error)
+	JobHistoryPatch(ctx context.Context, req *v1.JobHistoryPatchReq) (*v1.JobHistoryPatchRes, error)
+	JobHistoryDelete(ctx context.Context, req *v1.JobHistoryDeleteReq) (*v1.JobHistoryDeleteRes, error)
+	PositionDropdownList(ctx context.Context, req *v1.PositionListReq) (*v1.PositionListRes, error)
+	PositionMasterCreate(ctx context.Context, req *v1.PositionMasterCreateReq) (*v1.PositionMasterCreateRes, error)
+	PositionMasterPatch(ctx context.Context, req *v1.PositionMasterPatchReq) (*v1.PositionMasterPatchRes, error)
+	PositionMasterDelete(ctx context.Context, req *v1.PositionMasterDeleteReq) (*v1.PositionMasterDeleteRes, error)
+	SkillList(ctx context.Context, req *v1.SkillListReq) (*v1.SkillListRes, error)
+	SkillCreate(ctx context.Context, req *v1.SkillCreateReq) (*v1.SkillCreateRes, error)
+	SkillPatch(ctx context.Context, req *v1.SkillPatchReq) (*v1.SkillPatchRes, error)
+	SkillDelete(ctx context.Context, req *v1.SkillDeleteReq) (*v1.SkillDeleteRes, error)
+	GradeList(ctx context.Context, req *v1.GradeListReq) (*v1.GradeListRes, error)
+	GradeCreate(ctx context.Context, req *v1.GradeCreateReq) (*v1.GradeCreateRes, error)
+	GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error)
+	GradeDelete(ctx context.Context, req *v1.GradeDeleteReq) (*v1.GradeDeleteRes, error)
+}
+
+var localPositionCompensation IPositionCompensation
+
+func PositionCompensation() IPositionCompensation {
+	if localPositionCompensation == nil {
+		panic("IPositionCompensation implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPositionCompensation
+}
+
+func RegisterPositionCompensation(i IPositionCompensation) {
+	localPositionCompensation = i
+}
+
+type IDocuments interface {
+	List(ctx context.Context, req *v1.DocumentListReq) (*v1.DocumentListRes, error)
+	Upload(ctx context.Context, req *v1.DocumentUploadReq) (*v1.DocumentUploadRes, error)
+	Verify(ctx context.Context, req *v1.DocumentVerifyReq) (*v1.DocumentVerifyRes, error)
+	Download(ctx context.Context, req *v1.DocumentDownloadReq) (*v1.DocumentDownloadRes, error)
+}
+
+var localDocuments IDocuments
+
+func Documents() IDocuments {
+	if localDocuments == nil {
+		panic("IDocuments implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localDocuments
+}
+
+func RegisterDocuments(i IDocuments) {
+	localDocuments = i
+}
+
+type IDisciplinary interface {
+	List(ctx context.Context, req *v1.DisciplinaryListReq) (*v1.DisciplinaryListRes, error)
+	Create(ctx context.Context, req *v1.DisciplinaryCreateReq) (*v1.DisciplinaryCreateRes, error)
+	Get(ctx context.Context, req *v1.DisciplinaryGetReq) (*v1.DisciplinaryGetRes, error)
+	Patch(ctx context.Context, req *v1.DisciplinaryPatchReq) (*v1.DisciplinaryPatchRes, error)
+	ScanUpload(ctx context.Context, req *v1.DisciplinaryScanUploadReq) (*v1.DisciplinaryScanUploadRes, error)
+	ScanDownload(ctx context.Context, req *v1.DisciplinaryScanDownloadReq) (*v1.DisciplinaryScanDownloadRes, error)
+}
+
+var localDisciplinary IDisciplinary
+
+func Disciplinary() IDisciplinary {
+	if localDisciplinary == nil {
+		panic("IDisciplinary implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localDisciplinary
+}
+
+func RegisterDisciplinary(i IDisciplinary) {
+	localDisciplinary = i
+}
+
+type IOrgStructure interface {
+	DepartmentTree(ctx context.Context, req *v1.DepartmentTreeReq) (*v1.DepartmentTreeRes, error)
+	CreateDepartment(ctx context.Context, req *v1.DepartmentCreateReq) (*v1.DepartmentCreateRes, error)
+	UpdateDepartment(ctx context.Context, req *v1.DepartmentUpdateReq) (*v1.DepartmentUpdateRes, error)
+	PlantList(ctx context.Context, req *v1.PlantListReq) (*v1.PlantListRes, error)
+	CostCenterList(ctx context.Context, req *v1.CostCenterListReq) (*v1.CostCenterListRes, error)
+	Headcount(ctx context.Context, req *v1.HeadcountReq) (*v1.HeadcountRes, error)
+	ProductionLineList(ctx context.Context, req *v1.ProductionLineListReq) (*v1.ProductionLineListRes, error)
+	ProductionLineCreate(ctx context.Context, req *v1.ProductionLineCreateReq) (*v1.ProductionLineCreateRes, error)
+	ProductionLinePatch(ctx context.Context, req *v1.ProductionLinePatchReq) (*v1.ProductionLinePatchRes, error)
+	ProductionLineDelete(ctx context.Context, req *v1.ProductionLineDeleteReq) (*v1.ProductionLineDeleteRes, error)
+}
+
+var localOrgStructure IOrgStructure
+
+func OrgStructure() IOrgStructure {
+	if localOrgStructure == nil {
+		panic("IOrgStructure implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localOrgStructure
+}
+
+func RegisterOrgStructure(i IOrgStructure) {
+	localOrgStructure = i
+}
+
+type IAudit interface {
+	EmployeeAuditLog(ctx context.Context, req *v1.EmployeeAuditLogReq) (*v1.EmployeeAuditLogRes, error)
+	GlobalAuditLog(ctx context.Context, req *v1.GlobalAuditLogReq) (*v1.GlobalAuditLogRes, error)
+}
+
+var localAudit IAudit
+
+func Audit() IAudit {
+	if localAudit == nil {
+		panic("IAudit implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localAudit
+}
+
+func RegisterAudit(i IAudit) {
+	localAudit = i
+}
+
+var localEmployeeRegistry IEmployeeRegistry
+
+func EmployeeRegistry() IEmployeeRegistry {
+	if localEmployeeRegistry == nil {
+		panic("IEmployeeRegistry implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localEmployeeRegistry
+}
+
+func RegisterEmployeeRegistry(i IEmployeeRegistry) {
+	localEmployeeRegistry = i
+}
+
+type IPlantRegistration interface {
+	UpdatePlant(ctx context.Context, req *v1.PlantUpdateReq) (*v1.PlantUpdateRes, error)
+	Get(ctx context.Context, req *v1.PlantRegistrationGetReq) (*v1.PlantRegistrationGetRes, error)
+	Put(ctx context.Context, req *v1.PlantRegistrationPutReq) (*v1.PlantRegistrationPutRes, error)
+	UploadLogo(ctx context.Context, req *v1.PlantLogoUploadReq) (*v1.PlantLogoUploadRes, error)
+	GetLogo(ctx context.Context, req *v1.PlantLogoGetReq) (*v1.PlantLogoGetRes, error)
+}
+
+var localPlantRegistration IPlantRegistration
+
+func PlantRegistration() IPlantRegistration {
+	if localPlantRegistration == nil {
+		panic("IPlantRegistration implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPlantRegistration
+}
+
+func RegisterPlantRegistration(i IPlantRegistration) {
+	localPlantRegistration = i
+}
+
+type IPlantPayrollCurrency interface {
+	Get(ctx context.Context, req *v1.PlantPayrollCurrencyGetReq) (*v1.PlantPayrollCurrencyGetRes, error)
+	Put(ctx context.Context, req *v1.PlantPayrollCurrencyPutReq) (*v1.PlantPayrollCurrencyPutRes, error)
+	History(ctx context.Context, req *v1.PlantPayrollCurrencyHistoryGetReq) (*v1.PlantPayrollCurrencyHistoryGetRes, error)
+	NbcRate(ctx context.Context, req *v1.PlantPayrollCurrencyNbcRateGetReq) (*v1.PlantPayrollCurrencyNbcRateGetRes, error)
+}
+
+var localPlantPayrollCurrency IPlantPayrollCurrency
+
+func PlantPayrollCurrency() IPlantPayrollCurrency {
+	if localPlantPayrollCurrency == nil {
+		panic("IPlantPayrollCurrency implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPlantPayrollCurrency
+}
+
+func RegisterPlantPayrollCurrency(i IPlantPayrollCurrency) {
+	localPlantPayrollCurrency = i
+}
+
+type IPlantTransportationAllowance interface {
+	Get(ctx context.Context, req *v1.PlantTransportationAllowanceGetReq) (*v1.PlantTransportationAllowanceGetRes, error)
+	Put(ctx context.Context, req *v1.PlantTransportationAllowancePutReq) (*v1.PlantTransportationAllowancePutRes, error)
+	History(ctx context.Context, req *v1.PlantTransportationAllowanceHistoryGetReq) (*v1.PlantTransportationAllowanceHistoryGetRes, error)
+}
+
+var localPlantTransportationAllowance IPlantTransportationAllowance
+
+func PlantTransportationAllowance() IPlantTransportationAllowance {
+	if localPlantTransportationAllowance == nil {
+		panic("IPlantTransportationAllowance implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPlantTransportationAllowance
+}
+
+func RegisterPlantTransportationAllowance(i IPlantTransportationAllowance) {
+	localPlantTransportationAllowance = i
+}

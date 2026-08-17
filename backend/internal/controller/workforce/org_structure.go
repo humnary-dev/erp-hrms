@@ -1,0 +1,54 @@
+package workforce
+
+import (
+	"context"
+
+	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+	"github.com/factoryhrms/hrms-backend/internal/service"
+)
+
+type OrgStructureController struct{}
+
+func NewOrgStructureController() *OrgStructureController {
+	return &OrgStructureController{}
+}
+
+func (c *OrgStructureController) DepartmentTree(ctx context.Context, req *v1.DepartmentTreeReq) (*v1.DepartmentTreeRes, error) {
+	return service.OrgStructure().DepartmentTree(ctx, req)
+}
+
+func (c *OrgStructureController) CreateDepartment(ctx context.Context, req *v1.DepartmentCreateReq) (*v1.DepartmentCreateRes, error) {
+	return service.OrgStructure().CreateDepartment(ctx, req)
+}
+
+func (c *OrgStructureController) UpdateDepartment(ctx context.Context, req *v1.DepartmentUpdateReq) (*v1.DepartmentUpdateRes, error) {
+	return service.OrgStructure().UpdateDepartment(ctx, req)
+}
+
+func (c *OrgStructureController) PlantList(ctx context.Context, req *v1.PlantListReq) (*v1.PlantListRes, error) {
+	return service.OrgStructure().PlantList(ctx, req)
+}
+
+func (c *OrgStructureController) CostCenterList(ctx context.Context, req *v1.CostCenterListReq) (*v1.CostCenterListRes, error) {
+	return service.OrgStructure().CostCenterList(ctx, req)
+}
+
+func (c *OrgStructureController) Headcount(ctx context.Context, req *v1.HeadcountReq) (*v1.HeadcountRes, error) {
+	return service.OrgStructure().Headcount(ctx, req)
+}
+
+func (c *OrgStructureController) ProductionLineList(ctx context.Context, req *v1.ProductionLineListReq) (*v1.ProductionLineListRes, error) {
+	return service.OrgStructure().ProductionLineList(ctx, req)
+}
+
+func (c *OrgStructureController) ProductionLineCreate(ctx context.Context, req *v1.ProductionLineCreateReq) (*v1.ProductionLineCreateRes, error) {
+	return service.OrgStructure().ProductionLineCreate(ctx, req)
+}
+
+func (c *OrgStructureController) ProductionLinePatch(ctx context.Context, req *v1.ProductionLinePatchReq) (*v1.ProductionLinePatchRes, error) {
+	return service.OrgStructure().ProductionLinePatch(ctx, req)
+}
+
+func (c *OrgStructureController) ProductionLineDelete(ctx context.Context, req *v1.ProductionLineDeleteReq) (*v1.ProductionLineDeleteRes, error) {
+	return service.OrgStructure().ProductionLineDelete(ctx, req)
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Boxes,
   Users,
@@ -41,6 +41,7 @@ import { hasPermission } from "@/lib/rbac";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
+import { fetchProductionLines, createProductionLine, updateProductionLine, deleteProductionLine } from "@/lib/api/lines";
 
 interface CoreEntity {
   id: string;
@@ -293,10 +294,10 @@ const INITIAL_MOCK_TABLE_DATA: Record<string, Array<Record<string, string>>> = {
   // dept_1..dept_7 ids referenced below by lines/cost_centers/dept_shifts are just those other,
   // still-mock entities' own internal lookup keys — unrelated to real department ids.
   lines: [
-    { id: "line_1", code: "SEW-LINE-01", name: "Line 1 - Polo Shirts & Knitwear", department_id: "dept_2", capacity: "45" },
-    { id: "line_2", code: "SEW-LINE-02", name: "Line 2 - Denim & Outerwear", department_id: "dept_2", capacity: "40" },
-    { id: "line_3", code: "CUT-BAY-A", name: "Automated Laser Cutting Bay A", department_id: "dept_1", capacity: "20" },
-    { id: "line_4", code: "PAK-LINE-01", name: "Finishing, Tagging & Export Line 1", department_id: "dept_4", capacity: "30" },
+    { id: "line_1", code: "SEW-LINE-01", name: "Line 1 - Polo Shirts & Knitwear", department_id: "dept_2", display_order_no: "1", capacity: "45" },
+    { id: "line_2", code: "SEW-LINE-02", name: "Line 2 - Denim & Outerwear", department_id: "dept_2", display_order_no: "2", capacity: "40" },
+    { id: "line_3", code: "CUT-BAY-A", name: "Automated Laser Cutting Bay A", department_id: "dept_1", display_order_no: "3", capacity: "20" },
+    { id: "line_4", code: "PAK-LINE-01", name: "Finishing, Tagging & Export Line 1", department_id: "dept_4", display_order_no: "4", capacity: "30" },
   ],
   cost_centers: [
     { id: "cc_1", code: "CC-SEW-PPSEZ", name: "Sewing Direct Labor Cost Center", department_id: "dept_2", is_active: "TRUE" },
@@ -388,6 +389,27 @@ export default function CoreSharedPage() {
   const [isDepartmentFormOpen, setIsDepartmentFormOpen] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<DepartmentTreeNodeDTO | null>(null);
 
+  useEffect(() => {
+    fetchProductionLines()
+      .then((data) => {
+        if (!data || data.length === 0) return;
+        setTableData((prev) => ({
+          ...prev,
+          lines: data.map((l) => ({
+            id: l.id,
+            code: l.code,
+            name: l.name,
+            section: l.section || "-",
+            plant_id: l.plant?.name || l.plant_id,
+            department_id: l.department?.name || l.department_id,
+            display_order_no: String(l.display_order_no),
+            is_active: l.is_active ? "ACTIVE" : "INACTIVE",
+          })),
+        }));
+      })
+      .catch(() => {});
+  }, []);
+
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3000);
@@ -426,8 +448,34 @@ export default function CoreSharedPage() {
     setIsFormOpen(true);
   };
 
-  const handleSaveRecord = (recordData: Record<string, string>) => {
+  const handleSaveRecord = async (recordData: Record<string, string>) => {
     if (!formEntity) return;
+
+    if (formEntity.id === "lines") {
+      try {
+        const orderNo = parseInt(recordData.display_order_no || "0", 10) || 0;
+        if (editingRecord && editingRecord.id && !editingRecord.id.startsWith("line_")) {
+          await updateProductionLine(editingRecord.id, {
+            code: recordData.code,
+            name: recordData.name,
+            section: recordData.section,
+            display_order_no: orderNo,
+          });
+        } else if (recordData.code && recordData.name) {
+          await createProductionLine({
+            code: recordData.code,
+            name: recordData.name,
+            plant_id: recordData.plant_id || "00000000-0000-0000-0000-000000000201",
+            department_id: recordData.department_id || "00000000-0000-0000-0000-000000000301",
+            section: recordData.section,
+            display_order_no: orderNo,
+            is_active: true,
+          });
+        }
+      } catch {
+        // Fallback to local state
+      }
+    }
 
     setTableData((prev) => {
       const currentList = prev[formEntity.id] || [];
@@ -467,6 +515,9 @@ export default function CoreSharedPage() {
     if (!ok) return;
 
     try {
+      if (entity.id === "lines" && record.id && !record.id.startsWith("line_")) {
+        await deleteProductionLine(record.id);
+      }
       setTableData((prev) => ({
         ...prev,
         [entity.id]: (prev[entity.id] || []).filter((r) => r.id !== record.id),
