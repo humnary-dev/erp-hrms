@@ -6,6 +6,7 @@ import NumericInput from "@/components/ui/NumericInput";
 import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import { useConfirm } from "@/hooks/useConfirmDialog";
+import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 import {
   fetchPositions,
   createPosition,
@@ -38,6 +39,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
   const [loading, setLoading] = useState(false);
   const { successMsg, errorMsg, flashSuccess, flashError, clearSuccess, clearError, clear } = useFlashStatus();
   const confirm = useConfirm();
+  const { showDependencyBlocked } = useDependencyBlockedDialog();
 
   const [positions, setPositions] = useState<PositionDTO[]>([]);
   const [grades, setGrades] = useState<GradeDTO[]>([]);
@@ -259,7 +261,14 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
       flashSuccess("Item deleted successfully");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Delete failed";
-      flashError(msg);
+      if (msg.toLowerCase().includes("cannot delete") || msg.toLowerCase().includes("referenced") || msg.toLowerCase().includes("assigned")) {
+        showDependencyBlocked({
+          title: `Cannot Delete ${activeTab === "positions" ? "Position" : activeTab === "skills" ? "Skill" : "Grade"}`,
+          message: msg,
+        });
+      } else {
+        flashError(msg);
+      }
     }
   };
 

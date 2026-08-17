@@ -40,6 +40,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 import { useConfirm } from "@/hooks/useConfirmDialog";
+import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 
 interface CoreEntity {
   id: string;
@@ -362,6 +363,7 @@ export default function CoreSharedPage() {
   const { data: departmentTree } = useDepartmentTreeQuery();
   const departmentRows = React.useMemo(() => flattenDepartmentRows(departmentTree ?? []), [departmentTree]);
   const confirm = useConfirm();
+  const { showDependencyBlocked } = useDependencyBlockedDialog();
 
   const [tableData, setTableData] = useState<Record<string, Array<Record<string, string>>>>(
     INITIAL_MOCK_TABLE_DATA
@@ -463,11 +465,24 @@ export default function CoreSharedPage() {
       danger: true,
     });
     if (!ok) return;
-    setTableData((prev) => ({
-      ...prev,
-      [entity.id]: (prev[entity.id] || []).filter((r) => r.id !== record.id),
-    }));
-    triggerToast(`Deleted ${entity.name} entry.`);
+
+    try {
+      setTableData((prev) => ({
+        ...prev,
+        [entity.id]: (prev[entity.id] || []).filter((r) => r.id !== record.id),
+      }));
+      triggerToast(`Deleted ${entity.name} entry.`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      if (msg.toLowerCase().includes("cannot delete") || msg.toLowerCase().includes("referenced") || msg.toLowerCase().includes("assigned")) {
+        showDependencyBlocked({
+          title: `Cannot Delete ${entity.name}`,
+          message: msg,
+        });
+      } else {
+        triggerToast(`Failed to delete ${entity.name}: ${msg}`);
+      }
+    }
   };
 
   const filteredEntities = CORE_ENTITIES.filter((entity) => {
