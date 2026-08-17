@@ -1,0 +1,125 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { EmployeeStatus } from "@/types/workforce";
+import { ThemeColor } from "@/lib/theme";
+
+export type ThemeMode = "dark" | "light";
+
+interface WorkforceState {
+  selectedRowIds: Set<string>;
+
+  // Theme & Layout state
+  theme: ThemeColor;
+  mode: ThemeMode;
+  isSidebarCollapsed: boolean;
+  setTheme: (theme: ThemeColor) => void;
+  setMode: (mode: ThemeMode) => void;
+  toggleMode: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebarCollapsed: () => void;
+
+  // Search & Filter State
+  searchQuery: string;
+  statusFilter: EmployeeStatus | "ALL";
+  deptFilter: string;
+
+  // Modals & Auxiliary States
+  isAddModalOpen: boolean;
+  isBulkImportOpen: boolean;
+  isAuditDrawerOpen: boolean;
+  isUnmaskPiiAllowed: boolean;
+  isPaymentSettingsOpen: boolean;
+  isPolicySettingsOpen: boolean;
+  policySettingsInitialSection?: string;
+  policySettingsGroup?: "payroll" | "payment";
+  isErasureModalOpen: boolean;
+  isTerminateModalOpen: boolean;
+  isReinstateModalOpen: boolean;
+  isDuplicateQueueOpen: boolean;
+
+  // Actions
+  setSelectedRowIds: (ids: Set<string>) => void;
+  toggleRowSelection: (id: string) => void;
+  selectAllRows: (ids: string[]) => void;
+  clearRowSelection: () => void;
+
+  setSearchQuery: (query: string) => void;
+  setStatusFilter: (status: EmployeeStatus | "ALL") => void;
+  setDeptFilter: (dept: string) => void;
+
+  setIsAddModalOpen: (open: boolean) => void;
+  setIsBulkImportOpen: (open: boolean) => void;
+  setIsAuditDrawerOpen: (open: boolean) => void;
+  setAuditLogOpen: (open: boolean) => void;
+  setIsUnmaskPiiAllowed: (allowed: boolean) => void;
+  setPaymentSettingsOpen: (open: boolean) => void;
+  setPolicySettingsOpen: (open: boolean, initialSection?: string, group?: "payroll" | "payment") => void;
+  setErasureModalOpen: (open: boolean) => void;
+  setTerminateModalOpen: (open: boolean) => void;
+  setReinstateModalOpen: (open: boolean) => void;
+  setDuplicateQueueOpen: (open: boolean) => void;
+}
+
+export const useWorkforceStore = create<WorkforceState>()(
+  persist(
+    (set) => ({
+      selectedRowIds: new Set<string>(),
+
+      theme: "blue",
+      mode: "dark",
+      isSidebarCollapsed: false,
+      setTheme: (theme) => set({ theme }),
+      setMode: (mode) => set({ mode }),
+      toggleMode: () => set((state) => ({ mode: state.mode === "dark" ? "light" : "dark" })),
+      setSidebarCollapsed: (collapsed) => set({ isSidebarCollapsed: collapsed }),
+      toggleSidebarCollapsed: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
+
+      searchQuery: "",
+      statusFilter: "ALL",
+      deptFilter: "ALL",
+
+      isAddModalOpen: false,
+      isBulkImportOpen: false,
+      isAuditDrawerOpen: false,
+      isUnmaskPiiAllowed: true,
+      isPaymentSettingsOpen: false,
+      isPolicySettingsOpen: false,
+      policySettingsInitialSection: undefined,
+      policySettingsGroup: "payroll",
+      isErasureModalOpen: false,
+      isTerminateModalOpen: false,
+      isReinstateModalOpen: false,
+      isDuplicateQueueOpen: false,
+
+      setSelectedRowIds: (ids) => set({ selectedRowIds: ids }),
+      toggleRowSelection: (id) => set((state) => {
+        const next = new Set(state.selectedRowIds);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return { selectedRowIds: next };
+      }),
+      selectAllRows: (ids) => set({ selectedRowIds: new Set(ids) }),
+      clearRowSelection: () => set({ selectedRowIds: new Set() }),
+
+      setSearchQuery: (query) => set({ searchQuery: query }),
+      setStatusFilter: (status) => set({ statusFilter: status }),
+      setDeptFilter: (dept) => set({ deptFilter: dept }),
+
+      setIsAddModalOpen: (open) => set({ isAddModalOpen: open }),
+      setIsBulkImportOpen: (open) => set({ isBulkImportOpen: open }),
+      setIsAuditDrawerOpen: (open) => set({ isAuditDrawerOpen: open }),
+      setAuditLogOpen: (open) => set({ isAuditDrawerOpen: open }),
+      setIsUnmaskPiiAllowed: (allowed) => set({ isUnmaskPiiAllowed: allowed }),
+      setPaymentSettingsOpen: (open) => set({ isPaymentSettingsOpen: open }),
+      setPolicySettingsOpen: (open, initialSection, group) => set({ isPolicySettingsOpen: open, policySettingsInitialSection: initialSection, policySettingsGroup: group ?? "payroll" }),
+      setErasureModalOpen: (open) => set({ isErasureModalOpen: open }),
+      setTerminateModalOpen: (open) => set({ isTerminateModalOpen: open }),
+      setReinstateModalOpen: (open) => set({ isReinstateModalOpen: open }),
+      setDuplicateQueueOpen: (open) => set({ isDuplicateQueueOpen: open }),
+    }),
+    {
+      name: "hrms-theme-storage",
+      partialize: (state) => ({ theme: state.theme, mode: state.mode, isSidebarCollapsed: state.isSidebarCollapsed }),
+    }
+  )
+);

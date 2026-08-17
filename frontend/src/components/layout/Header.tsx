@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Shield, User, HelpCircle, FileText, KeyRound, LogOut } from "lucide-react";
+import { Bell, Shield, User, HelpCircle, FileText, KeyRound, LogOut, PanelLeft } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
 import ThemeSelector from "./ThemeSelector";
@@ -32,7 +32,7 @@ function useTokenCountdown(role: UserRole) {
 
 export default function Header() {
   const router = useRouter();
-  const { theme, setAuditLogOpen } = useWorkforceStore();
+  const { theme, setAuditLogOpen, isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
   const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
   const currentRole = useUserRole();
   const tokenRemaining = useTokenCountdown(currentRole);
@@ -76,10 +76,20 @@ export default function Header() {
     // a real hardware-dependent jank source that headless/DOM-level testing can't detect, but
     // exactly the class of bug "content jumps/flickers while scrolling" describes. z-30 stays: the
     // role selector and Dev JWT popovers still need to layer above the sidebar/content below.
-    <header className="h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 flex items-center justify-between z-30 transition-colors">
-      {/* Global Search Bar */}
-      <div className="flex items-center gap-4 flex-1 max-w-md">
-        <GlobalSearch />
+    <header className="h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between z-30 transition-colors">
+      {/* Global Search Bar & Mini Sidebar Toggle */}
+      <div className="flex items-center gap-2.5 flex-1 max-w-md">
+        <button
+          onClick={toggleSidebarCollapsed}
+          title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse to Mini Sidebar"}
+          aria-label="Toggle Mini Sidebar"
+          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <PanelLeft className="w-4 h-4" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <GlobalSearch />
+        </div>
       </div>
 
       {/* Right User & Role Toolbar */}
