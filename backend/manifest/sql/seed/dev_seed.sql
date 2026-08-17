@@ -9,13 +9,27 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO users (id, tenant_id, email, full_name, role, is_active, password_hash)
 VALUES
-  ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001', 'hr.admin@dev-factory.test', 'Dev HR Admin', 'HR_ADMIN', TRUE, '$2a$12$tdet6rYvh6aDMQyibU35f.SLs9jpImIyXjy07I9GF761oUMmSiSyy'),
-  ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000001', 'sysadmin@dev-factory.test', 'Dev System Admin', 'SYSTEM_ADMIN', TRUE, '$2a$12$tdet6rYvh6aDMQyibU35f.SLs9jpImIyXjy07I9GF761oUMmSiSyy')
+  ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001', 'hr.admin@dev-factory.test', 'Dev HR Admin', 'HR_ADMIN', TRUE, '$2a$12$67i9BWYnvlQeswbBW.Q5LOlVDHMCtNITNke9IqeiTZsEg1SVAQPii'),
+  ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000001', 'sysadmin@dev-factory.test', 'Dev System Admin', 'SYSTEM_ADMIN', TRUE, '$2a$12$67i9BWYnvlQeswbBW.Q5LOlVDHMCtNITNke9IqeiTZsEg1SVAQPii')
 ON CONFLICT (id) DO UPDATE SET password_hash = excluded.password_hash;
 
 INSERT INTO plants (id, tenant_id, code, name, address, timezone, is_active)
-VALUES ('00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-000000000001', 'PP1', 'Phnom Penh SEZ Plant 1', 'Phnom Penh Special Economic Zone (PPSEZ), National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE)
+VALUES 
+  ('00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-000000000001', 'PP1', 'Phnom Penh SEZ Plant 1', 'Phnom Penh Special Economic Zone (PPSEZ), National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE),
+  ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-000000000001', 'PP2', 'Phnom Penh SEZ Plant 2 (Textile)', 'Phnom Penh Special Economic Zone (PPSEZ) Phase 2, National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE)
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO plant_registration (id, tenant_id, plant_id, legal_name, name_khmer, name_chinese, address, address_khmer, tin, registration_no, enterprise_nature, owner_name, owner_sex, general_manager_name, factory_manager_name, accountant_name, hr_manager_name, book_keeper_name)
+VALUES
+  ('00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000201', 'PPSEZ Garment Assembly Plant 1 Co., Ltd.', 'រោងចក្រកាត់ដេរ ភ្នំពេញ SEZ ១', '金边特区服装一厂', 'Phnom Penh Special Economic Zone, National Road 4, Sangkat Choam Chao, Khan Pur Senchey, Phnom Penh, Cambodia', 'តំបន់សេដ្ឋកិច្ចពិសេសភ្នំពេញ ផ្លូវជាតិលេខ ៤ សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ រាជធានីភ្នំពេញ', 'VAT-8899112233', 'REG-2026-PPSEZ-001', 'Garment & Textile Manufacturing', 'Chen Wei', 'MALE', 'Sok Vanna', 'Lim Chhay', 'Chan Sopheap', 'Meas Bopha', 'Heng Rattana'),
+  ('00000000-0000-0000-0000-000000000212', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000202', 'PPSEZ Textile Manufacturing Plant 2 Co., Ltd.', 'រោងចក្រវាយនភណ្ឌ ភ្នំពេញ SEZ ២', '金边特区纺织二厂', 'Phnom Penh Special Economic Zone (PPSEZ) Phase 2, National Road 4, Sangkat Choam Chao, Khan Pur Senchey, Phnom Penh, Cambodia', 'តំបន់សេដ្ឋកិច្ចពិសេសភ្នំពេញ ដំណាក់កាលទី២ ផ្លូវជាតិលេខ ៤ សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ រាជធានីភ្នំពេញ', 'VAT-8899112244', 'REG-2026-PPSEZ-002', 'Textile & Fabric Weaving', 'Zhang Hong', 'MALE', 'Keo Sarath', 'Ouk Dara', 'Pich Sreymom', 'Noun Sothea', 'Chorn Rathana')
+ON CONFLICT (plant_id) DO NOTHING;
+
+INSERT INTO plant_payroll_currency_setting (id, tenant_id, plant_id, primary_currency, secondary_currency, exchange_rate, valid_from, change_reason)
+VALUES
+  ('00000000-0000-0000-0000-000000000221', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000201', 'USD', 'KHR', 4100.0000, '2026-01-01', 'Initial standard NBC rate'),
+  ('00000000-0000-0000-0000-000000000222', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000202', 'USD', 'KHR', 4100.0000, '2026-01-01', 'Initial standard NBC rate')
+ON CONFLICT (plant_id) WHERE (valid_to IS NULL) DO NOTHING;
 
 INSERT INTO departments (id, tenant_id, plant_id, code, name, authorized_headcount, is_active)
 VALUES

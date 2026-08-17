@@ -43,6 +43,7 @@ import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 import { fetchProductionLines, createProductionLine, updateProductionLine, deleteProductionLine } from "@/lib/api/lines";
+import { fetchPlants } from "@/lib/api/plants";
 
 interface CoreEntity {
   id: string;
@@ -287,8 +288,8 @@ const INITIAL_MOCK_TABLE_DATA: Record<string, Array<Record<string, string>>> = {
     { id: "usr_3", name: "Sopheak Chan", email: "sopheak.c@dev-factory.test", role: "SUPERVISOR", status: "ACTIVE" },
   ],
   plants: [
-    { id: "plt_1", code: "PPSEZ-01", name: "Phnom Penh SEZ Plant 1", timezone: "Asia/Phnom_Penh", headcount: "1,420 workers" },
-    { id: "plt_2", code: "PPSEZ-02", name: "Phnom Penh SEZ Plant 2 (Textile)", timezone: "Asia/Phnom_Penh", headcount: "980 workers" },
+    { id: "00000000-0000-0000-0000-000000000201", code: "PP1", name: "Phnom Penh SEZ Plant 1", timezone: "Asia/Phnom_Penh", headcount: "1,420 workers" },
+    { id: "00000000-0000-0000-0000-000000000202", code: "PP2", name: "Phnom Penh SEZ Plant 2 (Textile)", timezone: "Asia/Phnom_Penh", headcount: "980 workers" },
   ],
   // "departments" intentionally omitted — that catalog is wired to real GET/POST/PATCH
   // /org/departments (see departmentRows/DepartmentFormModal below), not this mock table. The
@@ -397,6 +398,22 @@ export default function CoreSharedPage() {
   const [draggedRowIndex, setDraggedRowIndex] = useState<number | null>(null);
 
   useEffect(() => {
+    fetchPlants()
+      .then((data) => {
+        if (!data || data.length === 0) return;
+        setTableData((prev) => ({
+          ...prev,
+          plants: data.map((p) => ({
+            id: p.id,
+            code: p.code,
+            name: p.name,
+            timezone: p.timezone || "Asia/Phnom_Penh",
+            headcount: p.headcount !== undefined ? `${p.headcount} workers` : "—",
+          })),
+        }));
+      })
+      .catch(() => {});
+
     fetchProductionLines()
       .then((data) => {
         if (!data || data.length === 0) return;
@@ -821,7 +838,7 @@ export default function CoreSharedPage() {
       {/* Focused Entity Detail Modal */}
       {activeModalEntity && (
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl overflow-hidden shadow-2xl space-y-0">
+          <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl w-[60vw] max-w-[95vw] overflow-hidden shadow-2xl space-y-0">
             {/* Modal Header */}
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between">
               <div className="flex items-center gap-3">
