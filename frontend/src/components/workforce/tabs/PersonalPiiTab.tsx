@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
 import { maskPii, formatDate } from "@/lib/utils";
-import { Eye, EyeOff, ShieldAlert, Fingerprint, Smartphone, MapPin, Pencil, AlertTriangle } from "lucide-react";
+import { Eye, EyeOff, ShieldAlert, Fingerprint, Smartphone, MapPin, Pencil, AlertTriangle, History, X } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
 import CodeHistoryPanel from "../CodeHistoryPanel";
-import { useEmployeeCodeHistoryQuery } from "@/hooks/useEmployeeSubResources";
+import { useEmployeeCodeHistoryQuery, useEmployeeContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { usePatchEmployeeMutation } from "@/hooks/useEmployeeMutations";
@@ -70,7 +70,10 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const [error, setError] = useState("");
   const { theme } = useWorkforceStore();
   const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const [isCodeHistoryModalOpen, setIsCodeHistoryModalOpen] = useState(false);
   const { data: codeHistory } = useEmployeeCodeHistoryQuery(employee.id);
+  const { data: contracts } = useEmployeeContractsQuery(employee.id);
+  const latestContract = contracts && contracts.length > 0 ? contracts[0] : null;
   const role = useUserRole();
   const canEdit = hasPermission(role, "employees:edit") && employee.status !== "TERMINATED";
   const patchMutation = usePatchEmployeeMutation();
@@ -220,6 +223,14 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <p className="text-[10px] text-slate-500">Nationality</p>
             <p className="font-medium text-slate-800 dark:text-slate-200">{employee.nationality || "—"}</p>
           </div>
+          <div>
+            <p className="text-[10px] text-slate-500">NSSF No.</p>
+            <p className="font-medium font-mono text-slate-800 dark:text-slate-200">{employee.nssfNo || "—"}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-500">Marital Status</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.maritalStatus ? formatLabel(employee.maritalStatus) : "—"}</p>
+          </div>
         </div>
         {isEditing && (
           <p className="text-[10px] text-slate-500 mt-1.5">
@@ -228,8 +239,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
         )}
       </div>
 
-      {/* Code History Panel */}
-      <CodeHistoryPanel history={codeHistory} currentCode={employee.empCode} />
+
 
       {/* Contact & Address */}
       <div>
@@ -288,6 +298,17 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
+                <Smartphone className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5" />
+                <div>
+                  <p className="text-[10px] text-slate-500">Secondary Mobile</p>
+                  {isErased ? (
+                    <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
+                  ) : (
+                    <p className="font-mono text-slate-900 dark:text-slate-100">{employee.mobileSecondary ? maskPii(employee.mobileSecondary, showUnmasked) : "—"}</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
                 <Smartphone className="w-4 h-4 text-rose-500 dark:text-rose-400 mt-0.5" />
                 <div>
                   <p className="text-[10px] text-slate-500">Emergency Contact</p>
@@ -297,6 +318,9 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                     <>
                       <p className="font-medium text-slate-800 dark:text-slate-200">{employee.emergencyContactName}</p>
                       <p className="font-mono text-xs text-rose-600 dark:text-rose-300">{maskPii(employee.emergencyContactMobile, showUnmasked)}</p>
+                      {employee.emergencyContactRelationship && (
+                        <p className="text-[10px] text-slate-500">Rel: {employee.emergencyContactRelationship}</p>
+                      )}
                     </>
                   )}
                 </div>
@@ -325,6 +349,20 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
         <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Employment Meta</h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80">
           <div>
+            <p className="text-[10px] text-slate-500">Employee Code</p>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs">{employee.empCode}</span>
+              <button
+                type="button"
+                onClick={() => setIsCodeHistoryModalOpen(true)}
+                className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors"
+                title="View Code History"
+              >
+                <History className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <div>
             <p className="text-[10px] text-slate-500">Join Date</p>
             <p className="font-medium text-slate-800 dark:text-slate-200">{formatDate(employee.joinDate)}</p>
           </div>
@@ -333,8 +371,28 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <p className="font-medium text-amber-600 dark:text-amber-300">{formatDate(employee.probationEndDate)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-slate-500">Education</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.educationDegree}</p>
+            <p className="text-[10px] text-slate-500">Last Contract</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">
+              {latestContract?.contractType ? formatLabel(latestContract.contractType) : "—"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-500">Last Contract End Date</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">
+              {latestContract?.toDate ? formatDate(latestContract.toDate) : "—"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-500">Department</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.deptName || "—"}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-500">Production Line</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.lineName || "—"}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-500">Position</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.position?.name || "—"}</p>
           </div>
         </div>
       </div>
@@ -477,6 +535,28 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {employee.biometricMethod ? "ENROLLED" : "UNENROLLED"}
         </span>
       </div>
+
+      {/* Code History Modal */}
+      {isCodeHistoryModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-xl p-4 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <History className="w-5 h-5 text-blue-500" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Employee Code & Badge History</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCodeHistoryModalOpen(false)}
+                className="p-1 rounded text-slate-400 hover:text-slate-100 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <CodeHistoryPanel history={codeHistory} currentCode={employee.empCode} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
