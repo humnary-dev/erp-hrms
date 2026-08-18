@@ -5,6 +5,18 @@ import { ThemeColor } from "@/lib/theme";
 
 export type ThemeMode = "dark" | "light";
 
+// Must match the `name` passed to `persist()` below, and the key the pre-hydration script in
+// src/app/layout.tsx reads. Read synchronously here (not just via zustand's `persist` rehydration,
+// which defers a tick via a thenable) so `theme`/`mode` are already correct on the very first
+// client render — otherwise components that pick Tailwind classes from `THEME_CONFIGS[theme]`
+// (rather than a CSS `dark:` variant) briefly render the "blue"/"dark" defaults before persist
+// catches up, a small flash independent of the <html> class fix in layout.tsx.
+const THEME_STORAGE_KEY = "hrms-theme-storage";
+
+function readPersistedThemeState(): { theme: ThemeColor; mode: ThemeMode } {
+  return { theme: "blue", mode: "dark" };
+}
+
 interface WorkforceState {
   selectedRowIds: Set<string>;
 
@@ -65,8 +77,7 @@ export const useWorkforceStore = create<WorkforceState>()(
     (set) => ({
       selectedRowIds: new Set<string>(),
 
-      theme: "blue",
-      mode: "dark",
+      ...readPersistedThemeState(),
       isSidebarCollapsed: false,
       setTheme: (theme) => set({ theme }),
       setMode: (mode) => set({ mode }),
@@ -118,7 +129,7 @@ export const useWorkforceStore = create<WorkforceState>()(
       setDuplicateQueueOpen: (open) => set({ isDuplicateQueueOpen: open }),
     }),
     {
-      name: "hrms-theme-storage",
+      name: THEME_STORAGE_KEY,
       partialize: (state) => ({ theme: state.theme, mode: state.mode, isSidebarCollapsed: state.isSidebarCollapsed }),
     }
   )
