@@ -29,6 +29,7 @@ import {
   GripVertical,
   Network,
   Globe,
+  Columns,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
@@ -38,6 +39,7 @@ import RolePermissionsMatrix from "@/components/admin/RolePermissionsMatrix";
 import CoreEntityFormModal from "@/components/admin/CoreEntityFormModal";
 import MasterDataManagementModal from "@/components/admin/MasterDataManagementModal";
 import DepartmentFormModal from "@/components/admin/DepartmentFormModal";
+import TableColumnCustomizerModal, { ColumnOption } from "@/components/workforce/TableColumnCustomizerModal";
 import { useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
@@ -53,6 +55,8 @@ import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { EmploymentContractItemDTO } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserTableSettingQuery } from "@/hooks/useUserSettings";
+import { getStoredTableColumnVisibility, setStoredTableColumnVisibility } from "@/lib/api/userSettings";
 
 interface CoreEntity {
   id: string;
@@ -417,6 +421,72 @@ export default function CoreSharedPage() {
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
   const [isMasterDataModalOpen, setIsMasterDataModalOpen] = useState(false);
   const [masterDataCategory, setMasterDataCategory] = useState<"positions" | "grades" | "skills">("positions");
+  const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
+  const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
+
+  const modalColumnOptions = React.useMemo<ColumnOption[]>(() => {
+    if (!activeModalEntity) return [];
+    if (activeModalEntity.id === "departments") {
+      return [
+        { id: "code", label: "Code", isMandatory: true, category: "core" },
+        { id: "name", label: "Name", isMandatory: true, category: "core" },
+        { id: "plant", label: "Plant", category: "org" },
+        { id: "authorized_headcount", label: "Authorized Headcount", category: "org" },
+        { id: "status", label: "Status", category: "core" },
+      ];
+    }
+    const rows = tableData[activeModalEntity.id] || [];
+    if (rows.length === 0) return [];
+    return Object.keys(rows[0])
+      .filter((k) => k !== "id" && k !== "display_order_no")
+      .map((k) => ({
+        id: k,
+        label: formatLabel(k),
+        isMandatory: k === "code" || k === "name",
+        category: (k === "status" ? "core" : "employment") as "core" | "employment",
+      }));
+  }, [activeModalEntity, tableData]);
+
+  // Load saved column visibility for active catalog modal from backend and local storage
+  const activeModalSettingQuery = useUserTableSettingQuery(
+    activeModalEntity ? `${activeModalEntity.id}_modal_table` : ""
+  );
+
+  useEffect(() => {
+    if (!activeModalEntity) return;
+    const tableKey = `${activeModalEntity.id}_modal_table`;
+    const stored = getStoredTableColumnVisibility(tableKey);
+    if (stored) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModalColumnVisibility((prev) => ({
+        ...prev,
+        [activeModalEntity.id]: stored,
+      }));
+    }
+  }, [activeModalEntity]);
+
+  useEffect(() => {
+    if (activeModalEntity && activeModalSettingQuery.data) {
+      const setting = activeModalSettingQuery.data;
+      if (setting.visible_columns && setting.visible_columns.length > 0) {
+        const visMap: Record<string, boolean> = {};
+        modalColumnOptions.forEach((col) => {
+          visMap[col.id] = setting.visible_columns.includes(col.id);
+        });
+        if (setting.hidden_columns) {
+          setting.hidden_columns.forEach((colId) => {
+            visMap[colId] = false;
+          });
+        }
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setModalColumnVisibility((prev) => ({
+          ...prev,
+          [activeModalEntity.id]: visMap,
+        }));
+        setStoredTableColumnVisibility(`${activeModalEntity.id}_modal_table`, visMap);
+      }
+    }
+  }, [activeModalEntity, activeModalSettingQuery.data, modalColumnOptions]);
 
   // Form Modal state for Add & Edit
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
@@ -1070,7 +1140,19 @@ export default function CoreSharedPage() {
                       <th className="p-3">Plant</th>
                       <th className="p-3">Authorized Headcount</th>
                       <th className="p-3">Status</th>
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3 text-right">
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setIsModalColumnCustomizerOpen(true)}
+                            className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+                            title="Customize Table Columns"
+                            aria-label="Customize Table Columns"
+                          >
+                            <Columns className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
@@ -1148,13 +1230,25 @@ export default function CoreSharedPage() {
                       {tableData[activeModalEntity.id] &&
                         tableData[activeModalEntity.id].length > 0 &&
                         Object.keys(tableData[activeModalEntity.id][0] ?? {})
-                          .filter((key) => key !== "id" && key !== "display_order_no")
+                          .filter((key) => key !== "id" && key !== "display_order_no" && (modalColumnVisibility[activeModalEntity.id]?.[key] !== false))
                           .map((key) => (
                             <th key={key} className="p-3">
                               {formatLabel(key)}
                             </th>
                           ))}
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3 text-right">
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setIsModalColumnCustomizerOpen(true)}
+                            className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+                            title="Customize Table Columns"
+                            aria-label="Customize Table Columns"
+                          >
+                            <Columns className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
@@ -1173,7 +1267,7 @@ export default function CoreSharedPage() {
                           </td>
                         )}
                         {Object.entries(row)
-                          .filter(([k]) => k !== "id" && k !== "display_order_no")
+                          .filter(([k]) => k !== "id" && k !== "display_order_no" && (modalColumnVisibility[activeModalEntity.id]?.[k] !== false))
                           .map(([k, val]) => (
                           <td key={k} className="p-3 text-slate-800 dark:text-slate-200 font-medium whitespace-nowrap truncate max-w-[240px]" title={String(val ?? "")}>
                             {k === "plant_id" ? (
@@ -1256,6 +1350,24 @@ export default function CoreSharedPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Table Column Customizer for Entity Catalog Modal */}
+      {activeModalEntity && (
+        <TableColumnCustomizerModal
+          isOpen={isModalColumnCustomizerOpen}
+          onClose={() => setIsModalColumnCustomizerOpen(false)}
+          tableKey={`${activeModalEntity.id}_modal_table`}
+          columns={modalColumnOptions}
+          visibleColumns={modalColumnVisibility[activeModalEntity.id] || {}}
+          onVisibilityChange={(updated) =>
+            setModalColumnVisibility((prev) => ({
+              ...prev,
+              [activeModalEntity.id]: updated,
+            }))
+          }
+          onSavedToast={(msg) => triggerToast(msg)}
+        />
       )}
 
       {/* Dynamic Add / Edit Form Modal */}
