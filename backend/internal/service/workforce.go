@@ -277,3 +277,23 @@ func PlantTransportationAllowance() IPlantTransportationAllowance {
 func RegisterPlantTransportationAllowance(i IPlantTransportationAllowance) {
 	localPlantTransportationAllowance = i
 }
+
+type IUserTableSettings interface {
+	Get(ctx context.Context, req *v1.UserTableSettingGetReq) (*v1.UserTableSettingGetRes, error)
+	Put(ctx context.Context, req *v1.UserTableSettingPutReq) (*v1.UserTableSettingPutRes, error)
+	Delete(ctx context.Context, req *v1.UserTableSettingDeleteReq) (*v1.UserTableSettingDeleteRes, error)
+}
+
+var localUserTableSettings IUserTableSettings
+
+func UserTableSettings() IUserTableSettings {
+	if localUserTableSettings == nil {
+		panic("IUserTableSettings implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localUserTableSettings
+}
+
+func RegisterUserTableSettings(i IUserTableSettings) {
+	localUserTableSettings = i
+}
+

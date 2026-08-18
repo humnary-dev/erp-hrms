@@ -22,14 +22,28 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Settings2,
+  Columns,
 } from "lucide-react";
+import TableColumnCustomizerModal, { ColumnOption } from "./TableColumnCustomizerModal";
+import { useUserTableSettingQuery } from "@/hooks/useUserSettings";
+import StatusToast from "@/components/ui/StatusToast";
+import { useFlashStatus } from "@/hooks/useFlashStatus";
 
 /** Only these map onto a sort field the mocked/backend list endpoint understands (see src/mocks/handlers.ts). */
 const SORTABLE_COLUMNS: Record<string, string> = {
   empCode: "emp_code",
   lastName: "full_name",
 };
+
+const WORKFORCE_COLUMN_OPTIONS: ColumnOption[] = [
+  { id: "empCode", label: "Employee ID (ID បុគ្គលិក)", category: "core", description: "Unique employee identification code", isMandatory: false },
+  { id: "lastName", label: "Worker Name & Type (ឈ្មោះបុគ្គលិក)", category: "core", description: "Full name and employment contract category", isMandatory: false },
+  { id: "position", label: "Job Title / Position (មុខតំណែង)", category: "org", description: "Official job title and designation", isMandatory: false },
+  { id: "status", label: "Employment Status (ស្ថានភាពការងារ)", category: "employment", description: "Active, Probation, Suspended, or Resigned status", isMandatory: false },
+  { id: "deptName", label: "Department & Line (ផ្នែក និងខ្សែសង្វាក់)", category: "org", description: "Assigned plant department and production line", isMandatory: false },
+  { id: "shiftGroup", label: "Shift Group (វេនការងារ)", category: "employment", description: "Scheduled shift code and timing window", isMandatory: false },
+  { id: "grade", label: "Grade / Level (កម្រិតថ្នាក់)", category: "org", description: "Job grading level (e.g. L1 - L5)", isMandatory: false },
+];
 
 export default function WorkforceTable() {
   const router = useRouter();
@@ -47,9 +61,34 @@ export default function WorkforceTable() {
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [isColumnPickerOpen, setIsColumnPickerOpen] = useState(false);
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
+  const { successMsg, flashSuccess, clearSuccess } = useFlashStatus();
+
+  // Load persisted user table column settings from backend profile
+  const userSettingQuery = useUserTableSettingQuery("workforce_table");
+
+  useEffect(() => {
+    if (userSettingQuery.data) {
+      const setting = userSettingQuery.data;
+      if (setting.visible_columns && setting.visible_columns.length > 0) {
+        const nextVis: VisibilityState = {};
+        WORKFORCE_COLUMN_OPTIONS.forEach((col) => {
+          nextVis[col.id] = setting.visible_columns.includes(col.id);
+        });
+        if (setting.hidden_columns) {
+          setting.hidden_columns.forEach((colId) => {
+            nextVis[colId] = false;
+          });
+        }
+        setColumnVisibility(nextVis);
+      }
+      if (setting.page_size && setting.page_size > 0) {
+        setPageSize(setting.page_size);
+      }
+    }
+  }, [userSettingQuery.data]);
 
   useEffect(() => {
     setPage(1);
@@ -237,36 +276,17 @@ export default function WorkforceTable() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden flex flex-col shadow-xs transition-colors relative">
-      {/* Column Projection Gear Icon Popover */}
+      {/* Column Customizer Button */}
       <div className="absolute top-2.5 right-3 z-20">
         <button
           type="button"
-          onClick={() => setIsColumnPickerOpen(!isColumnPickerOpen)}
-          className="p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-          title="Column Visibility & Field Projection (backend Lister fields)"
+          onClick={() => setIsColumnModalOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-[11px] transition-colors shadow-2xs cursor-pointer"
+          title="Customize visible columns and save to your profile"
         >
-          <Settings2 className="w-3.5 h-3.5" />
+          <Columns className="w-3.5 h-3.5" />
+          <span>Columns</span>
         </button>
-
-        {isColumnPickerOpen && (
-          <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl p-2 z-30 text-xs space-y-1">
-            <p className="text-[10px] font-mono text-slate-400 font-semibold px-2 py-1 uppercase">Column Visibility</p>
-            {table.getAllLeafColumns().map((col) => {
-              if (col.id === "select" || col.id === "actions") return null;
-              return (
-                <label key={col.id} className="flex items-center gap-2 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded cursor-pointer text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={col.getIsVisible()}
-                    onChange={col.getToggleVisibilityHandler()}
-                    className="rounded text-blue-600"
-                  />
-                  <span>{col.id}</span>
-                </label>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       <div className="overflow-x-auto">
@@ -411,6 +431,23 @@ export default function WorkforceTable() {
           </button>
         </div>
       </div>
+
+      {/* Table Column Customizer Modal */}
+      <TableColumnCustomizerModal
+        isOpen={isColumnModalOpen}
+        onClose={() => setIsColumnModalOpen(false)}
+        tableKey="workforce_table"
+        columns={WORKFORCE_COLUMN_OPTIONS}
+        visibleColumns={columnVisibility as Record<string, boolean>}
+        onVisibilityChange={(updated) => setColumnVisibility(updated)}
+        onSavedToast={(msg) => flashSuccess(msg)}
+      />
+
+      <StatusToast
+        variant="success"
+        message={successMsg}
+        onDismiss={clearSuccess}
+      />
     </div>
   );
 }

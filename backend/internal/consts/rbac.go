@@ -177,4 +177,9 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/grades":          {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/grades/:id":     {RoleHRAdmin, RoleSystemAdmin},
 	"DELETE:/api/v1/workforce/grades/:id":    {RoleHRAdmin, RoleSystemAdmin},
+
+	// User Profile Table Column Settings
+	"GET:/api/v1/workforce/user-settings/table-columns":    AllRoles,
+	"PUT:/api/v1/workforce/user-settings/table-columns":    AllRoles,
+	"DELETE:/api/v1/workforce/user-settings/table-columns": AllRoles,
 }

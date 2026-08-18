@@ -920,3 +920,22 @@ export interface ContractWorkerDecisionRequest {
   decision: "ACCEPTED" | "DECLINED";
   signature_data?: string;
 }
+
+// --- User Profile & Table Column Settings ---
+export interface UserTableSettingDTO {
+  table_key: string;
+  visible_columns: string[];
+  hidden_columns: string[];
+  column_order: string[];
+  page_size: number;
+  updated_at?: string;
+}
+
+export interface SaveUserTableSettingRequest {
+  table_key: string;
+  visible_columns: string[];
+  hidden_columns: string[];
+  column_order: string[];
+  page_size?: number;
+}
+

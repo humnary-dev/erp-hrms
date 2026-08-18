@@ -46,4 +46,5 @@ export const workforceKeys = {
   grades: () => [...workforceKeys.all, "grades"] as const,
   duplicates: (page: number) => [...workforceKeys.all, "duplicates", page] as const,
   bulkImportStatus: (jobId: string) => [...workforceKeys.all, "bulk-import", jobId] as const,
+  userTableSetting: (tableKey: string) => [...workforceKeys.all, "user-settings", "table-columns", tableKey] as const,
 };
