@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchBankAccounts,
   fetchCodeHistory,
@@ -10,8 +10,12 @@ import {
   fetchEmployeeFamily,
   fetchEmployeePaymentSettings,
   fetchEmploymentContracts,
+  createEmploymentContract,
+  patchEmploymentContract,
+  deleteEmploymentContract,
   fetchPositionHistory,
 } from "@/lib/api/employees";
+import { EmploymentContractCreateReq } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 
 /**
@@ -119,5 +123,38 @@ export function useEmploymentContractsQuery() {
     staleTime: 60 * 1000,
   });
 }
+
+export function useCreateEmploymentContractMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: EmploymentContractCreateReq) => createEmploymentContract(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employmentContracts() });
+    },
+  });
+}
+
+export function usePatchEmploymentContractMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<EmploymentContractCreateReq> }) =>
+      patchEmploymentContract(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employmentContracts() });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.contractStageSetting() });
+    },
+  });
+}
+
+export function useDeleteEmploymentContractMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteEmploymentContract(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employmentContracts() });
+    },
+  });
+}
+
 
 

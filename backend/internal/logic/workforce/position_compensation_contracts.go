@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gogf/gf/v2/errors/gcode"
+	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/google/uuid"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
@@ -135,13 +138,23 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 	out := []v1.EmploymentContractItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_employment_contract").
-			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "is_active", "display_order").
+			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "next_employment_contract_id", "next_contract_duration_months", "is_active", "display_order").
 			OrderAsc("display_order").OrderAsc("code").All()
 		if err != nil {
 			return fmt.Errorf("employment contract list: %w", err)
 		}
+
+		// Pre-index names for next contract refs
+		lookup := make(map[string]struct{ code, name string })
 		for _, row := range rows {
-			out = append(out, v1.EmploymentContractItem{
+			lookup[row["id"].String()] = struct{ code, name string }{
+				code: row["code"].String(),
+				name: row["name"].String(),
+			}
+		}
+
+		for _, row := range rows {
+			item := v1.EmploymentContractItem{
 				ID:                      row["id"].String(),
 				Code:                    row["code"].String(),
 				Name:                    row["name"].String(),
@@ -150,7 +163,24 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 				DefaultBasicWageMonthly: row["default_basic_wage_monthly"].Float64(),
 				IsActive:                row["is_active"].Bool(),
 				DisplayOrder:            row["display_order"].Int(),
-			})
+			}
+
+			nextID := row["next_employment_contract_id"].String()
+			if nextID != "" && nextID != "00000000-0000-0000-0000-000000000000" {
+				item.NextEmploymentContractID = &nextID
+				if nextDur := row["next_contract_duration_months"].Int(); nextDur > 0 {
+					item.NextContractDurationMonths = &nextDur
+				}
+				if ref, ok := lookup[nextID]; ok {
+					item.NextContract = &v1.RefBrief{
+						ID:   nextID,
+						Code: ref.code,
+						Name: ref.name,
+					}
+				}
+			}
+
+			out = append(out, item)
 		}
 		return nil
 	})
@@ -159,4 +189,149 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 	}
 	return &v1.EmploymentContractListRes{Data: out}, nil
 }
+
+func (s *positionCompensationService) EmploymentContractCreate(ctx context.Context, req *v1.EmploymentContractCreateReq) (*v1.EmploymentContractCreateRes, error) {
+	var createdID string
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		tenantID := reqctx.TenantID(ctx)
+
+		data := g.Map{
+			"tenant_id":                  tenantID,
+			"code":                       req.Code,
+			"name":                       req.Name,
+			"other_name":                  req.OtherName,
+			"default_duration_months":    nullableIntZero(req.DefaultDurationMonths),
+			"default_basic_wage_monthly": req.DefaultBasicWageMonthly,
+			"is_active":                  req.IsActive,
+			"display_order":              req.DisplayOrder,
+			"updated_at":                 gtime.Now(),
+		}
+
+		if req.NextEmploymentContractID != nil && *req.NextEmploymentContractID != "" {
+			data["next_employment_contract_id"] = *req.NextEmploymentContractID
+		}
+		if req.NextContractDurationMonths != nil {
+			data["next_contract_duration_months"] = nullableIntZero(*req.NextContractDurationMonths)
+		}
+
+		res, err := dbkit.Model(ctx, "tbl_employment_contract").Data(data).Insert()
+		if err != nil {
+			return fmt.Errorf("employment contract create: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err == nil && id > 0 {
+			createdID = fmt.Sprintf("%d", id)
+		} else {
+			// Select by tenant and code to fetch generated UUID
+			row, err := dbkit.Model(ctx, "tbl_employment_contract").Where("tenant_id", tenantID).Where("code", req.Code).One()
+			if err == nil && !row.IsEmpty() {
+				createdID = row["id"].String()
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmploymentContractCreateRes{ID: createdID}, nil
+}
+
+func (s *positionCompensationService) EmploymentContractPatch(ctx context.Context, req *v1.EmploymentContractPatchReq) (*v1.EmploymentContractPatchRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		tenantID := reqctx.TenantID(ctx)
+		patch := g.Map{
+			"updated_at": gtime.Now(),
+		}
+
+		if req.Code != nil {
+			patch["code"] = *req.Code
+		}
+		if req.Name != nil {
+			patch["name"] = *req.Name
+		}
+		if req.OtherName != nil {
+			patch["other_name"] = *req.OtherName
+		}
+		if req.DefaultDurationMonths != nil {
+			patch["default_duration_months"] = nullableIntZero(*req.DefaultDurationMonths)
+		}
+		if req.DefaultBasicWageMonthly != nil {
+			patch["default_basic_wage_monthly"] = *req.DefaultBasicWageMonthly
+		}
+		if req.NextEmploymentContractID != nil {
+			if *req.NextEmploymentContractID == "" {
+				patch["next_employment_contract_id"] = nil
+			} else {
+				patch["next_employment_contract_id"] = *req.NextEmploymentContractID
+			}
+		}
+		if req.NextContractDurationMonths != nil {
+			patch["next_contract_duration_months"] = nullableIntZero(*req.NextContractDurationMonths)
+		}
+		if req.IsActive != nil {
+			patch["is_active"] = *req.IsActive
+		}
+		if req.DisplayOrder != nil {
+			patch["display_order"] = *req.DisplayOrder
+		}
+
+		_, err := dbkit.Model(ctx, "tbl_employment_contract").
+			Where("id", req.ID).
+			Where("tenant_id", tenantID).
+			Data(patch).
+			Update()
+		if err != nil {
+			return fmt.Errorf("employment contract patch: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmploymentContractPatchRes{ID: req.ID}, nil
+}
+
+func (s *positionCompensationService) EmploymentContractDelete(ctx context.Context, req *v1.EmploymentContractDeleteReq) (*v1.EmploymentContractDeleteRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		tenantID := reqctx.TenantID(ctx)
+
+		// Check if referenced by active employees
+		empCount, err := dbkit.Model(ctx, "employees").
+			Where("employment_contract_id", req.ID).
+			Where("tenant_id", tenantID).
+			Count()
+		if err != nil {
+			return err
+		}
+		if empCount > 0 {
+			return gerror.NewCode(gcode.CodeBusinessValidationFailed, fmt.Sprintf("cannot delete employment contract: %d employees currently assigned", empCount))
+		}
+
+		// Check if referenced in contract history
+		contractCount, err := dbkit.Model(ctx, "tbl_employee_contract").
+			Where("employment_contract_id", req.ID).
+			Where("tenant_id", tenantID).
+			Count()
+		if err != nil {
+			return err
+		}
+		if contractCount > 0 {
+			return gerror.NewCode(gcode.CodeBusinessValidationFailed, fmt.Sprintf("cannot delete employment contract: %d historical contract records reference this type", contractCount))
+		}
+
+		_, err = dbkit.Model(ctx, "tbl_employment_contract").
+			Where("id", req.ID).
+			Where("tenant_id", tenantID).
+			Delete()
+		if err != nil {
+			return fmt.Errorf("employment contract delete: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmploymentContractDeleteRes{ID: req.ID}, nil
+}
+
 

@@ -86,6 +86,9 @@ type IPositionCompensation interface {
 	GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error)
 	GradeDelete(ctx context.Context, req *v1.GradeDeleteReq) (*v1.GradeDeleteRes, error)
 	EmploymentContractList(ctx context.Context, req *v1.EmploymentContractListReq) (*v1.EmploymentContractListRes, error)
+	EmploymentContractCreate(ctx context.Context, req *v1.EmploymentContractCreateReq) (*v1.EmploymentContractCreateRes, error)
+	EmploymentContractPatch(ctx context.Context, req *v1.EmploymentContractPatchReq) (*v1.EmploymentContractPatchRes, error)
+	EmploymentContractDelete(ctx context.Context, req *v1.EmploymentContractDeleteReq) (*v1.EmploymentContractDeleteRes, error)
 
 	ContractNextSuggestion(ctx context.Context, req *v1.ContractNextSuggestionReq) (*v1.ContractNextSuggestionRes, error)
 	ContractExpiringList(ctx context.Context, req *v1.ContractExpiringListReq) (*v1.ContractExpiringListRes, error)

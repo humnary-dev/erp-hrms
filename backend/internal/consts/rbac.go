@@ -67,6 +67,10 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/positions":                                   {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/skills":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/grades":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/employment-contracts":                        {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager, RoleHROfficer},
+	"POST:/api/v1/workforce/employment-contracts":                       {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/employment-contracts/:id":                  {RoleHRAdmin, RoleSystemAdmin},
+	"DELETE:/api/v1/workforce/employment-contracts/:id":                 {RoleHRAdmin, RoleSystemAdmin},
 
 	// Documents
 	"GET:/api/v1/workforce/employees/:id/documents":                 {RoleHRAdmin, RoleHROfficer},

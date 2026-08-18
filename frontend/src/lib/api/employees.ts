@@ -40,6 +40,7 @@ import {
   CreateFamilyMemberRequest,
   PatchFamilyMemberRequest,
   EmploymentContractItemDTO,
+  EmploymentContractCreateReq,
   EmployeePhotoResponse,
   EmployeePhotoUploadResponse,
   NationalityItem,
@@ -145,6 +146,33 @@ export async function fetchNationalities(): Promise<NationalityItem[]> {
 export async function fetchEmploymentContracts(): Promise<EmploymentContractItemDTO[]> {
   const res = await apiFetch<{ data: EmploymentContractItemDTO[] }>("/employment-contracts");
   return res.data;
+}
+
+export async function createEmploymentContract(
+  payload: EmploymentContractCreateReq
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>("/employment-contracts", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchEmploymentContract(
+  id: string,
+  payload: Partial<EmploymentContractCreateReq>
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employment-contracts/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteEmploymentContract(
+  id: string
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employment-contracts/${id}`, {
+    method: "DELETE",
+  });
 }
 
 export async function fetchEmployeeFamily(employeeId: string): Promise<EmployeeFamilyMemberDTO[]> {

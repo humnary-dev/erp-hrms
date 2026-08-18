@@ -130,6 +130,18 @@ func (c *PositionCompensationController) EmploymentContractList(ctx context.Cont
 	return service.PositionCompensation().EmploymentContractList(ctx, req)
 }
 
+func (c *PositionCompensationController) EmploymentContractCreate(ctx context.Context, req *v1.EmploymentContractCreateReq) (*v1.EmploymentContractCreateRes, error) {
+	return service.PositionCompensation().EmploymentContractCreate(ctx, req)
+}
+
+func (c *PositionCompensationController) EmploymentContractPatch(ctx context.Context, req *v1.EmploymentContractPatchReq) (*v1.EmploymentContractPatchRes, error) {
+	return service.PositionCompensation().EmploymentContractPatch(ctx, req)
+}
+
+func (c *PositionCompensationController) EmploymentContractDelete(ctx context.Context, req *v1.EmploymentContractDeleteReq) (*v1.EmploymentContractDeleteRes, error) {
+	return service.PositionCompensation().EmploymentContractDelete(ctx, req)
+}
+
 func (c *PositionCompensationController) ContractNextSuggestion(ctx context.Context, req *v1.ContractNextSuggestionReq) (*v1.ContractNextSuggestionRes, error) {
 	return service.PositionCompensation().ContractNextSuggestion(ctx, req)
 }

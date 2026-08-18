@@ -582,13 +582,16 @@ type GradeDeleteRes struct {
 
 type EmploymentContractItem struct {
 	ID                      string  `json:"id"`
-	Code                    string  `json:"code"`
-	Name                    string  `json:"name"`
-	OtherName               string  `json:"other_name,omitempty"`
-	DefaultDurationMonths   int     `json:"default_duration_months"`
-	DefaultBasicWageMonthly float64 `json:"default_basic_wage_monthly"`
-	IsActive                bool    `json:"is_active"`
-	DisplayOrder            int     `json:"display_order"`
+	Code                       string    `json:"code"`
+	Name                       string    `json:"name"`
+	OtherName                  string    `json:"other_name,omitempty"`
+	DefaultDurationMonths      int       `json:"default_duration_months"`
+	DefaultBasicWageMonthly    float64   `json:"default_basic_wage_monthly"`
+	NextEmploymentContractID   *string   `json:"next_employment_contract_id,omitempty"`
+	NextContractDurationMonths *int      `json:"next_contract_duration_months,omitempty"`
+	NextContract               *RefBrief `json:"next_contract,omitempty"`
+	IsActive                   bool      `json:"is_active"`
+	DisplayOrder               int       `json:"display_order"`
 }
 
 type EmploymentContractListReq struct {
@@ -599,4 +602,49 @@ type EmploymentContractListRes struct {
 	g.Meta `mime:"application/json"`
 	Data   []EmploymentContractItem `json:"data"`
 }
+
+type EmploymentContractCreateReq struct {
+	g.Meta                     `path:"/employment-contracts" method:"post" tags:"Position & Compensation" summary:"Create new employment contract type"`
+	Code                       string   `json:"code" v:"required|length:1,30"`
+	Name                       string   `json:"name" v:"required|length:1,80"`
+	OtherName                  string   `json:"other_name"`
+	DefaultDurationMonths      int      `json:"default_duration_months"`
+	DefaultBasicWageMonthly    float64  `json:"default_basic_wage_monthly"`
+	NextEmploymentContractID   *string  `json:"next_employment_contract_id"`
+	NextContractDurationMonths *int     `json:"next_contract_duration_months"`
+	IsActive                   bool     `json:"is_active"`
+	DisplayOrder               int      `json:"display_order"`
+}
+
+type EmploymentContractCreateRes struct {
+	ID string `json:"id"`
+}
+
+type EmploymentContractPatchReq struct {
+	g.Meta                     `path:"/employment-contracts/:id" method:"patch" tags:"Position & Compensation" summary:"Update employment contract type"`
+	ID                         string   `json:"id" v:"required"`
+	Code                       *string  `json:"code"`
+	Name                       *string  `json:"name"`
+	OtherName                  *string  `json:"other_name"`
+	DefaultDurationMonths      *int     `json:"default_duration_months"`
+	DefaultBasicWageMonthly    *float64 `json:"default_basic_wage_monthly"`
+	NextEmploymentContractID   *string  `json:"next_employment_contract_id"`
+	NextContractDurationMonths *int     `json:"next_contract_duration_months"`
+	IsActive                   *bool    `json:"is_active"`
+	DisplayOrder               *int     `json:"display_order"`
+}
+
+type EmploymentContractPatchRes struct {
+	ID string `json:"id"`
+}
+
+type EmploymentContractDeleteReq struct {
+	g.Meta `path:"/employment-contracts/:id" method:"delete" tags:"Position & Compensation" summary:"Delete employment contract type"`
+	ID     string `json:"id" v:"required"`
+}
+
+type EmploymentContractDeleteRes struct {
+	ID string `json:"id"`
+}
+
 

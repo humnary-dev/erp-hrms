@@ -46,8 +46,11 @@ import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 import { fetchProductionLines, updateProductionLine, deleteProductionLine, ProductionLineDTO } from "@/lib/api/lines";
 import ProductionLineFormModal from "@/components/admin/ProductionLineFormModal";
+import ContractFormModal from "@/components/admin/ContractFormModal";
 import { fetchPlants } from "@/lib/api/plants";
-import { updateDepartment, deleteDepartment } from "@/lib/api/employees";
+import { updateDepartment, deleteDepartment, deleteEmploymentContract } from "@/lib/api/employees";
+import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
+import { EmploymentContractItemDTO } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -436,6 +439,10 @@ export default function CoreSharedPage() {
   const [editingLine, setEditingLine] = useState<ProductionLineDTO | null>(null);
   const [productionLines, setProductionLines] = useState<ProductionLineDTO[]>([]);
 
+  const [isContractFormOpen, setIsContractFormOpen] = useState(false);
+  const [editingContractItem, setEditingContractItem] = useState<EmploymentContractItemDTO | null>(null);
+  const contractsQuery = useEmploymentContractsQuery();
+
   // Drag-and-drop reordering for entities with a display_order_no field (currently only "lines")
   // — the raw display_order_no column is hidden from the table (see the ORDERABLE_ENTITY_IDS
   // filter below); row position communicates order instead, and dropping a row renumbers and
@@ -490,6 +497,26 @@ export default function CoreSharedPage() {
     void reloadProductionLines();
   }, [reloadProductionLines]);
 
+  useEffect(() => {
+    if (contractsQuery.data && contractsQuery.data.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTableData((prev) => ({
+        ...prev,
+        contracts: contractsQuery.data.map((c) => ({
+          id: c.id,
+          code: c.code,
+          name: c.name,
+          other_name: c.other_name || "",
+          default_duration: c.default_duration_months ? `${c.default_duration_months} Months` : "Indefinite",
+          base_wage: c.default_basic_wage_monthly ? `$${c.default_basic_wage_monthly.toFixed(2)}` : "$0.00",
+          next_contract: c.next_contract ? `${c.next_contract.name} (${c.next_contract.code})` : (c.next_employment_contract_id ? "Configured" : "None (Cap Policy)"),
+          next_duration: c.next_contract_duration_months ? `${c.next_contract_duration_months} Months` : "—",
+          status: c.is_active ? "ACTIVE" : "INACTIVE",
+        })),
+      }));
+    }
+  }, [contractsQuery.data]);
+
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3000);
@@ -499,6 +526,11 @@ export default function CoreSharedPage() {
     if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
       setMasterDataCategory(entity.id as "positions" | "grades" | "skills");
       setIsMasterDataModalOpen(true);
+      return;
+    }
+    if (entity.id === "contracts") {
+      setEditingContractItem(null);
+      setIsContractFormOpen(true);
       return;
     }
     if (entity.id === "departments") {
@@ -562,6 +594,12 @@ export default function CoreSharedPage() {
       router.push(`/core-shared/plants/${record.id || "plant-1"}`);
       return;
     }
+    if (entity.id === "contracts") {
+      const raw = (contractsQuery.data || []).find((c) => c.id === record.id || c.code === record.code);
+      setEditingContractItem(raw || null);
+      setIsContractFormOpen(true);
+      return;
+    }
     if (entity.id === "lines") {
       const raw = productionLines.find((l) => l.id === record.id);
       if (!raw) return;
@@ -618,6 +656,9 @@ export default function CoreSharedPage() {
       if (entity.id === "lines" && record.id && !record.id.startsWith("line_")) {
         await deleteProductionLine(record.id);
         await reloadProductionLines();
+      } else if (entity.id === "contracts" && record.id && !record.id.startsWith("ct_")) {
+        await deleteEmploymentContract(record.id);
+        queryClient.invalidateQueries({ queryKey: workforceKeys.employmentContracts() });
       } else {
         setTableData((prev) => ({
           ...prev,
@@ -1267,6 +1308,20 @@ export default function CoreSharedPage() {
         }}
         editingLine={editingLine}
         nextDisplayOrderNo={productionLines.length + 1}
+      />
+
+      {/* Employment Contract Add / Edit Form Modal — real POST/PATCH /employment-contracts */}
+      <ContractFormModal
+        isOpen={isContractFormOpen}
+        onClose={() => {
+          setIsContractFormOpen(false);
+          setEditingContractItem(null);
+        }}
+        onSaved={(msg) => {
+          triggerToast(msg);
+          queryClient.invalidateQueries({ queryKey: workforceKeys.employmentContracts() });
+        }}
+        editingContract={editingContractItem}
       />
     </div>
   );

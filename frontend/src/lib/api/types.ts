@@ -152,10 +152,38 @@ export interface EmploymentContractItemDTO {
   code: string;
   name: string;
   other_name?: string;
-  default_duration_months: number;
-  default_basic_wage_monthly: number;
+  default_duration_months?: number;
+  default_basic_wage_monthly?: number;
+  next_employment_contract_id?: string;
+  next_contract_duration_months?: number;
+  next_contract?: RefDTO;
   is_active: boolean;
-  display_order: number;
+  display_order?: number;
+}
+
+export interface EmploymentContractCreateReq {
+  code: string;
+  name: string;
+  other_name?: string;
+  default_duration_months?: number;
+  default_basic_wage_monthly?: number;
+  next_employment_contract_id?: string;
+  next_contract_duration_months?: number;
+  is_active?: boolean;
+  display_order?: number;
+}
+
+export interface EmploymentContractPatchReq {
+  id: string;
+  code?: string;
+  name?: string;
+  other_name?: string;
+  default_duration_months?: number;
+  default_basic_wage_monthly?: number;
+  next_employment_contract_id?: string;
+  next_contract_duration_months?: number;
+  is_active?: boolean;
+  display_order?: number;
 }
 
 // --- Bank accounts (GET /employees/:id/bank-accounts?unmask=) ---

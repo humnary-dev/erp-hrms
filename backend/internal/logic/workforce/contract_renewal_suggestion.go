@@ -173,6 +173,19 @@ func SuggestNextContract(ctx context.Context, employeeID string) (*v1.ContractNe
 		recommendationReason = fmt.Sprintf("FDC cycle renewal (%d months cumulative tenure). Recommended duration: %d months.", cumulativeMonths, suggestedDuration)
 	}
 
+	// If current contract type explicitly specifies next_employment_contract_id, prioritize it (unless statutory UDC cap overrides)
+	if currentContractTypeID != "" && !isUdcCapReached {
+		if curRow, err := dbkit.Model(ctx, "tbl_employment_contract").Where("id", currentContractTypeID).One(); err == nil && !curRow.IsEmpty() {
+			if nextTypeID := curRow["next_employment_contract_id"].String(); nextTypeID != "" && nextTypeID != "00000000-0000-0000-0000-000000000000" {
+				suggestedTypeID = nextTypeID
+				if nextDur := curRow["next_contract_duration_months"].Int(); nextDur > 0 {
+					suggestedDuration = nextDur
+				}
+				recommendationReason = fmt.Sprintf("Progressing from %s to next configured contract type.", curRow["name"].String())
+			}
+		}
+	}
+
 	var nextEndDateStr string
 	if suggestedDuration > 0 {
 		nextEndDate := nextStartDate.AddDate(0, suggestedDuration, 0).AddDate(0, 0, -1)
