@@ -478,6 +478,26 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
               </p>
             </div>
           )}
+
+          {/* Labor Book No (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Labor Book No.</label>
+              <input
+                className={`${inputCls} font-mono`}
+                value={form.laborBookNo}
+                placeholder="e.g. LB-009182"
+                onChange={(e) => setForm({ ...form, laborBookNo: e.target.value })}
+              />
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Labor Book No.</p>
+              <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
+                {employee.laborBookNo || "—"}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -675,14 +695,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {isEditing ? (
             <>
               <div>
-                <label className={labelCls}>Labor Book No</label>
-                <input
-                  className={`${inputCls} font-mono`}
-                  value={form.laborBookNo}
-                  onChange={(e) => setForm({ ...form, laborBookNo: e.target.value })}
-                />
-              </div>
-              <div>
                 <label className={labelCls}>Pay Frequency</label>
                 <select
                   className={inputCls}
@@ -733,12 +745,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </>
           ) : (
             <>
-              <div>
-                <p className="text-[10px] text-slate-500">Labor Book No</p>
-                <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
-                  {employee.laborBookNo || "—"}
-                </p>
-              </div>
               <div>
                 <p className="text-[10px] text-slate-500">Pay Frequency</p>
                 <p className="font-medium text-slate-800 dark:text-slate-200">
