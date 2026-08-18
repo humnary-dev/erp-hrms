@@ -71,6 +71,18 @@ export interface EmployeeDetailDTO extends EmployeeListItemDTO {
   marital_status?: string;
   emergency_contact_relationship?: string;
   is_non_expat?: boolean;
+  latest_contract?: EmployeeContractBriefDTO;
+}
+
+export interface EmployeeContractBriefDTO {
+  id: string;
+  employment_contract?: RefDTO;
+  contract_from?: string;
+  contract_to?: string;
+  duration?: number;
+  status?: string;
+  basic_salary?: number;
+  other_name?: string;
 }
 
 export interface PaginatedDTO<T> {

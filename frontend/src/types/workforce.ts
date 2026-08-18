@@ -169,5 +169,17 @@ export interface Employee {
   biometricMethod?: string;
   isArchived: boolean;
 
+  latestContract?: {
+    id: string;
+    contractType: string;
+    contractTypeCode?: string;
+    otherName?: string;
+    fromDate?: string;
+    toDate?: string;
+    duration?: number;
+    status?: string;
+    basicSalary?: number;
+  };
+
   isErased: boolean;
 }

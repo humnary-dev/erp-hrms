@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/database/gdb"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 )
 
 // refSpec names a column on `employees` and where it points, for the batch ref-lookup pass every
@@ -125,6 +126,41 @@ func mapEmployeeDetail(ctx context.Context, row gdb.Record) (*v1.EmployeeDetail,
 		}
 	}
 
+	var latestContract *v1.EmployeeContractBrief
+	contractRow, err := dbkit.Model(ctx, "tbl_employee_contract").
+		Where("employee_id", row["id"].String()).
+		OrderDesc("contract_from").
+		OrderDesc("created_at").
+		One()
+	if err == nil && !contractRow.IsEmpty() {
+		typeID := contractRow["employment_contract_id"].String()
+		var contractRef *v1.RefBrief
+		if typeID != "" {
+			if typeRow, err := dbkit.Model(ctx, "tbl_employment_contract").Where("id", typeID).One(); err == nil && !typeRow.IsEmpty() {
+				contractRef = &v1.RefBrief{
+					ID:        typeRow["id"].String(),
+					Name:      typeRow["name"].String(),
+					Code:      typeRow["code"].String(),
+					OtherName: typeRow["other_name"].String(),
+				}
+			}
+		}
+		otherName := contractRow["other_name"].String()
+		if otherName == "" && contractRef != nil {
+			otherName = contractRef.OtherName
+		}
+		latestContract = &v1.EmployeeContractBrief{
+			ID:                 contractRow["id"].String(),
+			EmploymentContract: contractRef,
+			ContractFrom:       contractRow["contract_from"].String(),
+			ContractTo:         contractRow["contract_to"].String(),
+			Duration:           contractRow["duration"].Int(),
+			Status:             contractRow["status"].String(),
+			BasicSalary:        contractRow["basic_salary"].Float64(),
+			OtherName:          otherName,
+		}
+	}
+
 	return &v1.EmployeeDetail{
 		EmployeeListItem:             items[0],
 		PreferredName:                row["preferred_name"].String(),
@@ -159,5 +195,6 @@ func mapEmployeeDetail(ctx context.Context, row gdb.Record) (*v1.EmployeeDetail,
 		EducationDegree:              row["education_degree"].String(),
 		EducationFieldOfStudy:        row["education_field_of_study"].String(),
 		EducationGraduationDate:      row["education_graduation_date"].String(),
+		LatestContract:               latestContract,
 	}, nil
 }

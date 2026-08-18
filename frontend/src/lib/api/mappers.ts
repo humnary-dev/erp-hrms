@@ -160,6 +160,22 @@ export function mapEmployeeDetail(dto: EmployeeDetailDTO): Employee {
     hazardousDutyFlag: dto.hazardous_duty_flag ?? false,
     biometricMethod: dto.biometric_method,
     isArchived: dto.is_archived ?? false,
+    latestContract: dto.latest_contract
+      ? {
+          id: dto.latest_contract.id,
+          contractType:
+            dto.latest_contract.employment_contract?.name ??
+            dto.latest_contract.employment_contract?.code ??
+            "",
+          contractTypeCode: dto.latest_contract.employment_contract?.code ?? "",
+          otherName: dto.latest_contract.other_name,
+          fromDate: dto.latest_contract.contract_from,
+          toDate: dto.latest_contract.contract_to,
+          duration: dto.latest_contract.duration,
+          status: dto.latest_contract.status,
+          basicSalary: dto.latest_contract.basic_salary,
+        }
+      : undefined,
     isErased,
   };
 }

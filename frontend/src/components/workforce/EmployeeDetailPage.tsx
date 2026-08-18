@@ -15,10 +15,11 @@ import {
   Clock,
   User,
   Award,
+  FileText,
 } from "lucide-react";
 import { useEmployeeQuery } from "@/hooks/useEmployee";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import EmployeePhotoAvatar from "./EmployeePhotoAvatar";
@@ -86,8 +87,8 @@ function formatTenure(joinDateStr?: string): { joinFormatted: string; tenure: st
  */
 export default function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const router = useRouter();
-  const { theme, setTerminateModalOpen, setReinstateModalOpen, setErasureModalOpen } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { setTerminateModalOpen, setReinstateModalOpen, setErasureModalOpen } = useWorkforceStore();
+  const { themeConfig } = useThemeConfig();
   const [activeTab, setActiveTab] = useState("pii");
 
   const role = useUserRole();
@@ -131,6 +132,35 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
       : employee.gender === "FEMALE"
       ? "Female"
       : employee.gender || "—";
+
+  // Contract Information Resolution
+  const contractInfo = employee.latestContract;
+  const contractTitle =
+    contractInfo?.otherName ||
+    contractInfo?.contractType ||
+    (employee.employeeType ? `${employee.employeeType} Contract` : "Standard Contract");
+
+  const contractStatus = contractInfo?.status || (employee.status === "ACTIVE" ? "ACTIVE" : undefined);
+
+  let contractPeriodText = "—";
+  if (contractInfo?.fromDate && contractInfo?.toDate) {
+    const from = new Date(contractInfo.fromDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+    const to = new Date(contractInfo.toDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+    contractPeriodText = `${from} – ${to}`;
+  } else if (contractInfo?.fromDate) {
+    const from = new Date(contractInfo.fromDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+    contractPeriodText = `From ${from} (UDC)`;
+  } else if (employee.joinDate) {
+    const from = new Date(employee.joinDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+    contractPeriodText = `From ${from}`;
+  }
+
+  const contractDurationText =
+    contractInfo?.duration && contractInfo.duration > 0
+      ? `${contractInfo.duration} mos`
+      : contractInfo?.contractTypeCode === "UDC" || (contractInfo?.fromDate && !contractInfo?.toDate)
+      ? "Indefinite"
+      : undefined;
 
   return (
     <div className="space-y-4">
@@ -263,7 +293,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
         </div>
 
         {/* Structured Key Attributes Bar (Before Tabs) */}
-        <div className="p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-950/40 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-xs">
+        <div className="p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-950/40 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 text-xs">
           {/* Card 1: Position & Grade */}
           <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
             <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px] uppercase tracking-wider">
@@ -296,7 +326,40 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
             </div>
           </div>
 
-          {/* Card 3: Sex & Age */}
+          {/* Card 3: Active / Last Contract */}
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
+            <div className="flex items-center justify-between gap-1 text-slate-400 font-medium text-[11px] uppercase tracking-wider">
+              <div className="flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-amber-500" />
+                <span>Contract Detail</span>
+              </div>
+              {contractStatus && (
+                <span
+                  className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-bold uppercase tracking-wider ${
+                    contractStatus === "ACTIVE"
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  {contractStatus}
+                </span>
+              )}
+            </div>
+            <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={contractTitle}>
+              {contractTitle}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+              <span className="font-mono">{contractPeriodText}</span>
+              {contractDurationText && (
+                <>
+                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                  <span className="font-medium text-amber-600 dark:text-amber-400">{contractDurationText}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Card 4: Sex & Age */}
           <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
             <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px] uppercase tracking-wider">
               <User className="w-3.5 h-3.5 text-purple-500" />
@@ -315,18 +378,18 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
             </div>
           </div>
 
-          {/* Card 4: Date of Joined & Tenure */}
+          {/* Card 5: Date Joined & Tenure */}
           <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
             <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px] uppercase tracking-wider">
-              <Calendar className="w-3.5 h-3.5 text-amber-500" />
+              <Calendar className="w-3.5 h-3.5 text-cyan-500" />
               <span>Date Joined & Tenure</span>
             </div>
             <div className="font-semibold text-slate-900 dark:text-slate-100 font-mono">
               {joinDateText}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-amber-500 shrink-0" />
-              <span className="font-medium text-amber-700 dark:text-amber-400">{tenureText} tenure</span>
+              <Clock className="w-3 h-3 text-cyan-500 shrink-0" />
+              <span className="font-medium text-cyan-700 dark:text-cyan-400">{tenureText} tenure</span>
             </div>
           </div>
         </div>

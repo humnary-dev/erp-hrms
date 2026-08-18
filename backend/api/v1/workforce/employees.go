@@ -61,8 +61,20 @@ type EmployeeDetail struct {
 	IsNonExpat                   bool      `json:"is_non_expat"`
 	EducationSchoolName          string    `json:"education_school_name,omitempty"`
 	EducationDegree              string    `json:"education_degree,omitempty"`
-	EducationFieldOfStudy        string    `json:"education_field_of_study,omitempty"`
-	EducationGraduationDate      string    `json:"education_graduation_date,omitempty"`
+	EducationFieldOfStudy        string                 `json:"education_field_of_study,omitempty"`
+	EducationGraduationDate      string                 `json:"education_graduation_date,omitempty"`
+	LatestContract               *EmployeeContractBrief `json:"latest_contract,omitempty"`
+}
+
+type EmployeeContractBrief struct {
+	ID                 string    `json:"id"`
+	EmploymentContract *RefBrief `json:"employment_contract,omitempty"`
+	ContractFrom       string    `json:"contract_from,omitempty"`
+	ContractTo         string    `json:"contract_to,omitempty"`
+	Duration           int       `json:"duration,omitempty"`
+	Status             string    `json:"status,omitempty"`
+	BasicSalary        float64   `json:"basic_salary,omitempty"`
+	OtherName          string    `json:"other_name,omitempty"`
 }
 
 // --- GET /employees ---
