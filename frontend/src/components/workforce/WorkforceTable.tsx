@@ -256,7 +256,19 @@ export default function WorkforceTable() {
       },
       {
         id: "actions",
-        header: "Actions",
+        header: () => (
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => setColumnCustomizerOpen(true)}
+              className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+              title="Customize Table Columns"
+              aria-label="Customize Table Columns"
+            >
+              <Columns className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ),
         enableSorting: false,
         cell: ({ row }) => (
           <button
@@ -269,7 +281,7 @@ export default function WorkforceTable() {
         size: 80,
       },
     ],
-    [selectedRowIds, toggleRowSelection, openEmployee, themeConfig]
+    [selectedRowIds, toggleRowSelection, openEmployee, setColumnCustomizerOpen, themeConfig]
   );
 
   const table = useReactTable({
@@ -286,20 +298,7 @@ export default function WorkforceTable() {
   });
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden flex flex-col shadow-xs transition-colors relative">
-      {/* Column Customizer Button */}
-      <div className="absolute top-2.5 right-3 z-20">
-        <button
-          type="button"
-          onClick={() => setColumnCustomizerOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-[11px] transition-colors shadow-2xs cursor-pointer"
-          title="Customize visible columns and save to your profile"
-        >
-          <Columns className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
-          <span>Columns</span>
-        </button>
-      </div>
-
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden flex flex-col shadow-xs transition-colors">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           {/* Table Header */}

@@ -1150,7 +1150,19 @@ export default function CoreSharedPage() {
                       <th className="p-3">Plant</th>
                       <th className="p-3">Authorized Headcount</th>
                       <th className="p-3">Status</th>
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3 text-right">
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setIsModalColumnCustomizerOpen(true)}
+                            className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+                            title="Customize Table Columns"
+                            aria-label="Customize Table Columns"
+                          >
+                            <Columns className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
@@ -1234,7 +1246,19 @@ export default function CoreSharedPage() {
                               {formatLabel(key)}
                             </th>
                           ))}
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3 text-right">
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setIsModalColumnCustomizerOpen(true)}
+                            className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+                            title="Customize Table Columns"
+                            aria-label="Customize Table Columns"
+                          >
+                            <Columns className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
