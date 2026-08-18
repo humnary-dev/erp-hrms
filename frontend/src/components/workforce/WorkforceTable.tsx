@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import TableColumnCustomizerModal, { ColumnOption } from "./TableColumnCustomizerModal";
 import { useUserTableSettingQuery } from "@/hooks/useUserSettings";
+import { getStoredTableColumnVisibility, setStoredTableColumnVisibility } from "@/lib/api/userSettings";
 import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 
@@ -67,6 +68,14 @@ export default function WorkforceTable() {
   const [pageSize, setPageSize] = useState(50);
   const { successMsg, flashSuccess, clearSuccess } = useFlashStatus();
 
+  // Load persisted user table column settings from localStorage on initial mount
+  useEffect(() => {
+    const stored = getStoredTableColumnVisibility("workforce_table");
+    if (stored) {
+      setColumnVisibility(stored as VisibilityState);
+    }
+  }, []);
+
   // Load persisted user table column settings from backend profile
   const userSettingQuery = useUserTableSettingQuery("workforce_table");
 
@@ -84,6 +93,7 @@ export default function WorkforceTable() {
           });
         }
         setColumnVisibility(nextVis);
+        setStoredTableColumnVisibility("workforce_table", nextVis as Record<string, boolean>);
       }
       if (setting.page_size && setting.page_size > 0) {
         setPageSize(setting.page_size);

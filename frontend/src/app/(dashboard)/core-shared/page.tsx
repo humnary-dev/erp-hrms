@@ -55,6 +55,8 @@ import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { EmploymentContractItemDTO } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserTableSettingQuery } from "@/hooks/useUserSettings";
+import { getStoredTableColumnVisibility, setStoredTableColumnVisibility } from "@/lib/api/userSettings";
 
 interface CoreEntity {
   id: string;
@@ -444,6 +446,47 @@ export default function CoreSharedPage() {
         category: (k === "status" ? "core" : "employment") as "core" | "employment",
       }));
   }, [activeModalEntity, tableData]);
+
+  // Load saved column visibility for active catalog modal from backend and local storage
+  const activeModalSettingQuery = useUserTableSettingQuery(
+    activeModalEntity ? `${activeModalEntity.id}_modal_table` : ""
+  );
+
+  useEffect(() => {
+    if (!activeModalEntity) return;
+    const tableKey = `${activeModalEntity.id}_modal_table`;
+    const stored = getStoredTableColumnVisibility(tableKey);
+    if (stored) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModalColumnVisibility((prev) => ({
+        ...prev,
+        [activeModalEntity.id]: stored,
+      }));
+    }
+  }, [activeModalEntity]);
+
+  useEffect(() => {
+    if (activeModalEntity && activeModalSettingQuery.data) {
+      const setting = activeModalSettingQuery.data;
+      if (setting.visible_columns && setting.visible_columns.length > 0) {
+        const visMap: Record<string, boolean> = {};
+        modalColumnOptions.forEach((col) => {
+          visMap[col.id] = setting.visible_columns.includes(col.id);
+        });
+        if (setting.hidden_columns) {
+          setting.hidden_columns.forEach((colId) => {
+            visMap[colId] = false;
+          });
+        }
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setModalColumnVisibility((prev) => ({
+          ...prev,
+          [activeModalEntity.id]: visMap,
+        }));
+        setStoredTableColumnVisibility(`${activeModalEntity.id}_modal_table`, visMap);
+      }
+    }
+  }, [activeModalEntity, activeModalSettingQuery.data, modalColumnOptions]);
 
   // Form Modal state for Add & Edit
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);

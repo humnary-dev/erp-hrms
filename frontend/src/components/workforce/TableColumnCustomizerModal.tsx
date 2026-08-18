@@ -16,6 +16,11 @@ import {
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
 import { useSaveUserTableSettingMutation, useResetUserTableSettingMutation } from "@/hooks/useUserSettings";
+import {
+  getStoredTableColumnVisibility,
+  setStoredTableColumnVisibility,
+  removeStoredTableColumnVisibility,
+} from "@/lib/api/userSettings";
 
 export interface ColumnOption {
   id: string;
@@ -63,12 +68,14 @@ export default function TableColumnCustomizerModal({
 
   useEffect(() => {
     if (isOpen) {
+      const stored = getStoredTableColumnVisibility(tableKey);
+      const initial = stored ? { ...visibleColumns, ...stored } : { ...visibleColumns };
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLocalVisibility({ ...visibleColumns });
+      setLocalVisibility(initial);
       setSearchTerm("");
       setSelectedCategory("ALL");
     }
-  }, [isOpen, visibleColumns]);
+  }, [isOpen, tableKey, visibleColumns]);
 
   const filteredColumns = useMemo(() => {
     return columns.filter((col) => {
@@ -113,6 +120,7 @@ export default function TableColumnCustomizerModal({
   };
 
   const handleResetDefault = () => {
+    removeStoredTableColumnVisibility(tableKey);
     resetMutation.mutate(tableKey, {
       onSuccess: () => {
         const defaultState: Record<string, boolean> = {};
@@ -127,8 +135,9 @@ export default function TableColumnCustomizerModal({
   };
 
   const handleSaveAndApply = () => {
-    // Apply immediate local table state
+    // Apply immediate local table state & sync to local storage
     onVisibilityChange(localVisibility);
+    setStoredTableColumnVisibility(tableKey, localVisibility);
 
     const visibleCols = columns.filter((c) => localVisibility[c.id] !== false).map((c) => c.id);
     const hiddenCols = columns.filter((c) => localVisibility[c.id] === false).map((c) => c.id);
