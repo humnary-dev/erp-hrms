@@ -3,7 +3,18 @@
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
 import { maskPii, formatDate } from "@/lib/utils";
-import { Eye, EyeOff, ShieldAlert, Fingerprint, Smartphone, MapPin, Pencil, AlertTriangle, History, X } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ShieldAlert,
+  Fingerprint,
+  Smartphone,
+  MapPin,
+  Pencil,
+  AlertTriangle,
+  History,
+  X,
+} from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
 import CodeHistoryPanel from "../CodeHistoryPanel";
@@ -15,18 +26,73 @@ import { useEmployeesQuery } from "@/hooks/useEmployees";
 import { EmployeePatchRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
 
+const COUNTRIES = [
+  { code: "KH", name: "Cambodia" },
+  { code: "VN", name: "Vietnam" },
+  { code: "CN", name: "China" },
+  { code: "TH", name: "Thailand" },
+  { code: "LA", name: "Laos" },
+  { code: "MM", name: "Myanmar" },
+  { code: "MY", name: "Malaysia" },
+  { code: "ID", name: "Indonesia" },
+  { code: "PH", name: "Philippines" },
+  { code: "OTHER", name: "Other" },
+];
+
+const CAMBODIA_PROVINCES = [
+  "Phnom Penh",
+  "Kandal",
+  "Kampong Cham",
+  "Kampong Chhnang",
+  "Kampong Speu",
+  "Kampong Thom",
+  "Kampot",
+  "Kep",
+  "Koh Kong",
+  "Kratie",
+  "Mondulkiri",
+  "Oddar Meanchey",
+  "Pailin",
+  "Preah Vihear",
+  "Preah Sihanouk",
+  "Prey Veng",
+  "Pursat",
+  "Ratanakiri",
+  "Siem Reap",
+  "Stung Treng",
+  "Svay Rieng",
+  "Takeo",
+  "Tbong Khmum",
+  "Banteay Meanchey",
+  "Battambang",
+];
+
+const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "UNKNOWN"];
+const MARITAL_STATUSES = ["SINGLE", "MARRIED", "DIVORCED", "WIDOWED"];
+const GENDERS = [
+  { value: "MALE", label: "Male (ប្រុស / 男)" },
+  { value: "FEMALE", label: "Female (ស្រី / 女)" },
+  { value: "OTHER", label: "Other" },
+];
+
 interface EditState {
-  lastName: string;
-  firstName: string;
+  fullName: string;
   preferredName: string;
+  gender: string;
+  bloodType: string;
+  nationality: string;
+  maritalStatus: string;
+  nssfNo: string;
   mobilePrimary: string;
   mobileSecondary: string;
   emergencyContactName: string;
   emergencyContactMobile: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
+  emergencyContactRelationship: string;
+  birthAddress: string;
+  currentAddress: string;
+  country: string;
   state: string;
+  city: string;
   postalCode: string;
   laborBookNo: string;
   payFrequency: "MONTHLY" | "WEEKLY" | "BIWEEKLY";
@@ -36,25 +102,49 @@ interface EditState {
   changeReason: string;
 }
 
+function autoDetectProvince(addressText: string): string | null {
+  if (!addressText) return null;
+  const lower = addressText.toLowerCase();
+  for (const prov of CAMBODIA_PROVINCES) {
+    if (lower.includes(prov.toLowerCase())) {
+      return prov;
+    }
+  }
+  return null;
+}
+
 function initEditState(employee: Employee): EditState {
+  const primaryName = `${employee.lastName || ""} ${employee.firstName || ""}`.trim();
+  const currentAddr = employee.addressLine1 || employee.currentAddress || "";
+  const birthAddr = employee.addressLine2 || "";
+
+  // Auto-detect province & country if not explicitly set
+  const detectedProv = employee.state || autoDetectProvince(currentAddr) || autoDetectProvince(birthAddr) || "Phnom Penh";
+
   return {
-    lastName: employee.lastName,
-    firstName: employee.firstName,
-    preferredName: employee.preferredName ?? "",
-    mobilePrimary: employee.mobilePrimary,
-    mobileSecondary: employee.mobileSecondary ?? "",
-    emergencyContactName: employee.emergencyContactName,
-    emergencyContactMobile: employee.emergencyContactMobile,
-    addressLine1: employee.addressLine1 ?? "",
-    addressLine2: employee.addressLine2 ?? "",
-    city: employee.city ?? "",
-    state: employee.state ?? "",
-    postalCode: employee.postalCode ?? "",
-    laborBookNo: employee.laborBookNo ?? "",
+    fullName: primaryName,
+    preferredName: employee.preferredName || "",
+    gender: employee.gender || "MALE",
+    bloodType: employee.bloodType || "O+",
+    nationality: employee.nationality || "Cambodian",
+    maritalStatus: employee.maritalStatus || "SINGLE",
+    nssfNo: employee.nssfNo || "",
+    mobilePrimary: employee.mobilePrimary || "",
+    mobileSecondary: employee.mobileSecondary || "",
+    emergencyContactName: employee.emergencyContactName || "",
+    emergencyContactMobile: employee.emergencyContactMobile || "",
+    emergencyContactRelationship: employee.emergencyContactRelationship || "",
+    birthAddress: birthAddr,
+    currentAddress: currentAddr,
+    country: "Cambodia",
+    state: detectedProv,
+    city: employee.city || detectedProv,
+    postalCode: employee.postalCode || "",
+    laborBookNo: employee.laborBookNo || "",
     payFrequency: employee.payFrequency || "MONTHLY",
     currency: employee.currency || "USD",
-    reportsToId: employee.supervisorId ?? "",
-    hazardousDutyFlag: employee.hazardousDutyFlag,
+    reportsToId: employee.supervisorId || "",
+    hazardousDutyFlag: employee.hazardousDutyFlag || false,
     changeReason: "",
   };
 }
@@ -82,6 +172,13 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
 
   const isErased = employee.isErased;
 
+  // Country-aware preferred name title
+  const plantCountry = employee.plantName?.toLowerCase().includes("bavet") || employee.plantName?.toLowerCase().includes("vietnam")
+    ? "Vietnamese"
+    : employee.plantName?.toLowerCase().includes("china")
+    ? "Chinese"
+    : "Khmer";
+
   const startEdit = () => {
     setForm(initEditState(employee));
     setError("");
@@ -93,6 +190,16 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
     setError("");
   };
 
+  const handleCurrentAddressChange = (addr: string) => {
+    const updated = { ...form, currentAddress: addr };
+    const detected = autoDetectProvince(addr);
+    if (detected && (!form.state || form.state === "Phnom Penh")) {
+      updated.state = detected;
+      updated.city = detected;
+    }
+    setForm(updated);
+  };
+
   const handleSave = () => {
     if (!form.changeReason.trim()) {
       setError("A change reason is required for the audit trail.");
@@ -101,18 +208,23 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
     setError("");
 
     const payload: EmployeePatchRequest = {
-      full_name: `${form.lastName} ${form.firstName}`.trim(),
-      preferred_name: form.preferredName || undefined,
-      mobile_primary: form.mobilePrimary || undefined,
-      mobile_secondary: form.mobileSecondary || undefined,
-      emergency_contact_name: form.emergencyContactName || undefined,
-      emergency_contact_mobile: form.emergencyContactMobile || undefined,
-      address_line1: form.addressLine1 || undefined,
-      address_line2: form.addressLine2 || undefined,
-      city: form.city || undefined,
+      full_name: form.fullName.trim(),
+      preferred_name: form.preferredName.trim() || undefined,
+      gender: form.gender || undefined,
+      blood_type: form.bloodType || undefined,
+      marital_status: form.maritalStatus || undefined,
+      nssf_no: form.nssfNo.trim() || undefined,
+      mobile_primary: form.mobilePrimary.trim() || undefined,
+      mobile_secondary: form.mobileSecondary.trim() || undefined,
+      emergency_contact_name: form.emergencyContactName.trim() || undefined,
+      emergency_contact_mobile: form.emergencyContactMobile.trim() || undefined,
+      emergency_contact_relationship: form.emergencyContactRelationship.trim() || undefined,
+      address_line1: form.currentAddress.trim() || undefined,
+      address_line2: form.birthAddress.trim() || undefined,
+      city: form.city || form.state || undefined,
       state: form.state || undefined,
-      postal_code: form.postalCode || undefined,
-      labor_book_no: form.laborBookNo || undefined,
+      postal_code: form.postalCode.trim() || undefined,
+      labor_book_no: form.laborBookNo.trim() || undefined,
       pay_frequency: form.payFrequency,
       currency: form.currency || undefined,
       reports_to_id: form.reportsToId || undefined,
@@ -131,7 +243,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
 
   return (
     <div className="space-y-6 text-xs text-slate-700 dark:text-slate-300">
-      {/* PII Masking Header Alert */}
+      {/* PII Protection Header Alert & Actions */}
       <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 flex items-center justify-between">
         <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
           <ShieldAlert className={`w-4 h-4 ${themeConfig.textAccent}`} />
@@ -157,61 +269,80 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
               className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 font-medium transition-colors"
             >
               <Pencil className="w-3.5 h-3.5" />
-              <span>Edit</span>
+              <span>Edit Profile</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Identity Grid */}
+      {/* ========================================================================= */}
+      {/* 1. IDENTITY DETAILS                                                       */}
+      {/* ========================================================================= */}
       <div>
-        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Identity Details</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Identity Details
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsCodeHistoryModalOpen(true)}
+            className="text-[11px] flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors font-medium"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Code Audit History</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80">
+          {/* Full Name Input (Single box: Last Name + First Name) */}
           {isEditing ? (
-            <>
-              <div>
-                <label className={labelCls}>Last Name</label>
-                <input className={inputCls} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelCls}>First Name</label>
-                <input className={inputCls} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelCls}>Preferred Name</label>
-                <input className={inputCls} value={form.preferredName} onChange={(e) => setForm({ ...form, preferredName: e.target.value })} />
-              </div>
-            </>
+            <div>
+              <label className={labelCls}>Full Name (Last Name + First Name)</label>
+              <input
+                className={inputCls}
+                value={form.fullName}
+                placeholder="e.g. Chea Sokha"
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              />
+            </div>
           ) : (
             <div>
               <p className="text-[10px] text-slate-500">Full Name</p>
               <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                 {employee.lastName} {employee.firstName}
-                {employee.preferredName && <span className="text-xs text-slate-400 font-normal ml-1">({employee.preferredName})</span>}
               </p>
             </div>
           )}
-          <div>
-            <p className="text-[10px] text-slate-500">English Name</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.firstNameEn} {employee.lastNameEn}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-slate-500">Employee Code & Badge</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{employee.empCode}</span>
-              {employee.badgeNo && (
-                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">({employee.badgeNo})</span>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsCodeHistoryModalOpen(true)}
-                className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors"
-                title="View Code & Badge History"
-              >
-                <History className="w-3.5 h-3.5" />
-              </button>
+
+          {/* Preferred / Native Script Name */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Preferred Name ({plantCountry} / Native Name)</label>
+              <input
+                className={inputCls}
+                value={form.preferredName}
+                placeholder={`e.g. ជា សុខា (default: ${form.fullName || "Full Name"})`}
+                onChange={(e) => setForm({ ...form, preferredName: e.target.value })}
+              />
             </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Preferred / {plantCountry} Name</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                {employee.preferredName || `${employee.lastName} ${employee.firstName}`}
+              </p>
+            </div>
+          )}
+
+          {/* English Name (Read-Only) */}
+          <div>
+            <p className="text-[10px] text-slate-500">English Passport Name</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200">
+              {employee.firstNameEn} {employee.lastNameEn}
+            </p>
           </div>
+
+          {/* National ID (Encrypted) */}
           <div>
             <p className="text-[10px] text-slate-500">National ID (AES-256)</p>
             {isErased ? (
@@ -219,80 +350,236 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 [ERASED]
               </span>
             ) : (
-              <p className={`font-mono ${themeConfig.textAccent} font-semibold`}>{maskPii(employee.nationalId, showUnmasked)}</p>
+              <p className={`font-mono ${themeConfig.textAccent} font-semibold`}>
+                {maskPii(employee.nationalId, showUnmasked)}
+              </p>
             )}
           </div>
+
+          {/* Date of Birth */}
           <div>
             <p className="text-[10px] text-slate-500">Date of Birth</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{formatDate(employee.dateOfBirth)}</p>
+            <p className="font-medium text-slate-800 dark:text-slate-200 font-mono">
+              {formatDate(employee.dateOfBirth)}
+            </p>
           </div>
-          <div>
-            <p className="text-[10px] text-slate-500">Gender / Blood Type</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.gender} ({employee.bloodType})</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-slate-500">Nationality</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.nationality || "—"}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-slate-500">NSSF No.</p>
-            <p className="font-medium font-mono text-slate-800 dark:text-slate-200">{employee.nssfNo || "—"}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-slate-500">Marital Status</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">{employee.maritalStatus ? formatLabel(employee.maritalStatus) : "—"}</p>
-          </div>
+
+          {/* Gender / Sex (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Sex / Gender</label>
+              <select
+                className={inputCls}
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+              >
+                {GENDERS.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Sex / Gender</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                {employee.gender === "MALE" ? "Male" : employee.gender === "FEMALE" ? "Female" : employee.gender || "—"}
+              </p>
+            </div>
+          )}
+
+          {/* Blood Type (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Blood Type</label>
+              <select
+                className={inputCls}
+                value={form.bloodType}
+                onChange={(e) => setForm({ ...form, bloodType: e.target.value })}
+              >
+                {BLOOD_TYPES.map((bt) => (
+                  <option key={bt} value={bt}>
+                    {bt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Blood Type</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200 font-mono">
+                {employee.bloodType || "—"}
+              </p>
+            </div>
+          )}
+
+          {/* Nationality (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Nationality</label>
+              <input
+                className={inputCls}
+                value={form.nationality}
+                placeholder="e.g. Cambodian"
+                onChange={(e) => setForm({ ...form, nationality: e.target.value })}
+              />
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Nationality</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                {employee.nationality || "Cambodian"}
+              </p>
+            </div>
+          )}
+
+          {/* Marital Status (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Marital Status</label>
+              <select
+                className={inputCls}
+                value={form.maritalStatus}
+                onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}
+              >
+                {MARITAL_STATUSES.map((ms) => (
+                  <option key={ms} value={ms}>
+                    {formatLabel(ms)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Marital Status</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                {employee.maritalStatus ? formatLabel(employee.maritalStatus) : "Single"}
+              </p>
+            </div>
+          )}
+
+          {/* NSSF No (Editable) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>NSSF Card No.</label>
+              <input
+                className={`${inputCls} font-mono`}
+                value={form.nssfNo}
+                placeholder="e.g. NSSF-882319"
+                onChange={(e) => setForm({ ...form, nssfNo: e.target.value })}
+              />
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">NSSF Card No.</p>
+              <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
+                {employee.nssfNo || "—"}
+              </p>
+            </div>
+          )}
         </div>
-        {isEditing && (
-          <p className="text-[10px] text-slate-500 mt-1.5">
-            National ID, DOB, gender, blood type, and nationality aren&apos;t editable here — the backend&apos;s PATCH endpoint doesn&apos;t accept them.
-          </p>
-        )}
       </div>
 
-
-
-      {/* Contact & Address */}
+      {/* ========================================================================= */}
+      {/* 2. CONTACT & RESIDENTIAL ADDRESS                                          */}
+      {/* ========================================================================= */}
       <div>
-        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Contact & Address</h3>
+        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
+          Contact & Residential Address
+        </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80">
           {isEditing ? (
             <>
               <div>
                 <label className={labelCls}>Primary Mobile</label>
-                <input className={`${inputCls} font-mono`} value={form.mobilePrimary} onChange={(e) => setForm({ ...form, mobilePrimary: e.target.value })} />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={form.mobilePrimary}
+                  onChange={(e) => setForm({ ...form, mobilePrimary: e.target.value })}
+                />
               </div>
               <div>
                 <label className={labelCls}>Secondary Mobile</label>
-                <input className={`${inputCls} font-mono`} value={form.mobileSecondary} onChange={(e) => setForm({ ...form, mobileSecondary: e.target.value })} />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={form.mobileSecondary}
+                  onChange={(e) => setForm({ ...form, mobileSecondary: e.target.value })}
+                />
               </div>
               <div>
                 <label className={labelCls}>Emergency Contact Name</label>
-                <input className={inputCls} value={form.emergencyContactName} onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })} />
+                <input
+                  className={inputCls}
+                  value={form.emergencyContactName}
+                  onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })}
+                />
               </div>
               <div>
                 <label className={labelCls}>Emergency Contact Mobile</label>
-                <input className={`${inputCls} font-mono`} value={form.emergencyContactMobile} onChange={(e) => setForm({ ...form, emergencyContactMobile: e.target.value })} />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={form.emergencyContactMobile}
+                  onChange={(e) => setForm({ ...form, emergencyContactMobile: e.target.value })}
+                />
               </div>
+
+              {/* Current Residential Address (Multi-Segment) */}
               <div className="sm:col-span-2">
-                <label className={labelCls}>Address Line 1</label>
-                <input className={inputCls} value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} />
+                <label className={labelCls}>
+                  Current Residential Address (House, Street, Phum, Sangkat, Khan, Province)
+                </label>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={form.currentAddress}
+                  placeholder="e.g. House 13B, Street 253, Phum 2, Sangkat Tuek Laak 3, Khan Toul Kork, Phnom Penh"
+                  onChange={(e) => handleCurrentAddressChange(e.target.value)}
+                />
               </div>
+
+              {/* Place / Address of Birth */}
               <div className="sm:col-span-2">
-                <label className={labelCls}>Address Line 2</label>
-                <input className={inputCls} value={form.addressLine2} onChange={(e) => setForm({ ...form, addressLine2: e.target.value })} />
+                <label className={labelCls}>Address / Place of Birth (for Ministry & Contract Reports)</label>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={form.birthAddress}
+                  placeholder="e.g. Phum Svay Thom, Sangkat Svay Dangkum, Krong Siem Reap, Siem Reap"
+                  onChange={(e) => setForm({ ...form, birthAddress: e.target.value })}
+                />
               </div>
+
+              {/* Country Dropdown */}
               <div>
-                <label className={labelCls}>City</label>
-                <input className={inputCls} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                <label className={labelCls}>Country</label>
+                <select
+                  className={inputCls}
+                  value={form.country}
+                  onChange={(e) => setForm({ ...form, country: e.target.value })}
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {/* Province / State Dropdown */}
               <div>
-                <label className={labelCls}>State</label>
-                <input className={inputCls} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelCls}>Postal Code</label>
-                <input className={`${inputCls} font-mono`} value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} />
+                <label className={labelCls}>Province / State</label>
+                <select
+                  className={inputCls}
+                  value={form.state}
+                  onChange={(e) => setForm({ ...form, state: e.target.value, city: e.target.value })}
+                >
+                  {CAMBODIA_PROVINCES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
               </div>
             </>
           ) : (
@@ -304,10 +591,13 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                   {isErased ? (
                     <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
                   ) : (
-                    <p className="font-mono text-slate-900 dark:text-slate-100">{maskPii(employee.mobilePrimary, showUnmasked)}</p>
+                    <p className="font-mono text-slate-900 dark:text-slate-100">
+                      {maskPii(employee.mobilePrimary, showUnmasked)}
+                    </p>
                   )}
                 </div>
               </div>
+
               <div className="flex items-start gap-2.5">
                 <Smartphone className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5" />
                 <div>
@@ -315,56 +605,82 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                   {isErased ? (
                     <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
                   ) : (
-                    <p className="font-mono text-slate-900 dark:text-slate-100">{employee.mobileSecondary ? maskPii(employee.mobileSecondary, showUnmasked) : "—"}</p>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Smartphone className="w-4 h-4 text-rose-500 dark:text-rose-400 mt-0.5" />
-                <div>
-                  <p className="text-[10px] text-slate-500">Emergency Contact</p>
-                  {isErased ? (
-                    <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
-                  ) : (
-                    <>
-                      <p className="font-medium text-slate-800 dark:text-slate-200">{employee.emergencyContactName}</p>
-                      <p className="font-mono text-xs text-rose-600 dark:text-rose-300">{maskPii(employee.emergencyContactMobile, showUnmasked)}</p>
-                      {employee.emergencyContactRelationship && (
-                        <p className="text-[10px] text-slate-500">Rel: {employee.emergencyContactRelationship}</p>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5 sm:col-span-2">
-                <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5" />
-                <div>
-                  <p className="text-[10px] text-slate-500">Residential Address</p>
-                  {isErased ? (
-                    <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
-                  ) : (
-                    <p className="font-medium text-slate-800 dark:text-slate-200">
-                      {employee.addressLine1 || employee.currentAddress}
-                      {employee.addressLine2 && ` (${employee.addressLine2})`}
+                    <p className="font-mono text-slate-900 dark:text-slate-100">
+                      {employee.mobileSecondary ? maskPii(employee.mobileSecondary, showUnmasked) : "—"}
                     </p>
                   )}
                 </div>
               </div>
+
+              <div>
+                <p className="text-[10px] text-slate-500">Emergency Contact</p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {employee.emergencyContactName || "—"}{" "}
+                  {employee.emergencyContactRelationship && `(${employee.emergencyContactRelationship})`}
+                </p>
+                {employee.emergencyContactMobile && (
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                    {maskPii(employee.emergencyContactMobile, showUnmasked)}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <p className="text-[10px] text-slate-500">Country & Province</p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {employee.state || "Phnom Penh"}, Cambodia
+                </p>
+              </div>
+
+              {/* Current Residential Address */}
+              <div className="sm:col-span-2 flex items-start gap-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
+                <MapPin className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-slate-500 font-medium">Current Residential Address</p>
+                  {isErased ? (
+                    <span className="font-mono text-rose-400 font-bold">[ERASED]</span>
+                  ) : (
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                      {employee.addressLine1 || employee.currentAddress || "—"}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Address / Place of Birth */}
+              {employee.addressLine2 && (
+                <div className="sm:col-span-2 flex items-start gap-2.5 pt-1">
+                  <MapPin className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-[10px] text-slate-500 font-medium">Address / Place of Birth</p>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                      {employee.addressLine2}
+                    </p>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
       </div>
 
-
-      {/* Employment Extras */}
+      {/* ========================================================================= */}
+      {/* 3. EMPLOYMENT EXTRAS                                                      */}
+      {/* ========================================================================= */}
       <div>
-        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Employment Extras</h3>
+        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
+          Employment Extras
+        </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80">
           {isEditing ? (
             <>
               <div>
                 <label className={labelCls}>Labor Book No</label>
-                <input className={`${inputCls} font-mono`} value={form.laborBookNo} onChange={(e) => setForm({ ...form, laborBookNo: e.target.value })} />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={form.laborBookNo}
+                  onChange={(e) => setForm({ ...form, laborBookNo: e.target.value })}
+                />
               </div>
               <div>
                 <label className={labelCls}>Pay Frequency</label>
@@ -387,28 +703,31 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                   onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className={labelCls}>Reports To (Supervisor)</label>
-                <select className={inputCls} value={form.reportsToId} onChange={(e) => setForm({ ...form, reportsToId: e.target.value })}>
-                  <option value="">— None —</option>
-                  {supervisorOptions.data?.employees
-                    .filter((e) => e.id !== employee.id)
-                    .map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.lastName} {e.firstName} ({e.empCode})
-                      </option>
-                    ))}
+                <select
+                  className={inputCls}
+                  value={form.reportsToId}
+                  onChange={(e) => setForm({ ...form, reportsToId: e.target.value })}
+                >
+                  <option value="">None (Top Level)</option>
+                  {supervisorOptions.data?.employees.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.lastName} {s.firstName} ({s.empCode})
+                    </option>
+                  ))}
                 </select>
               </div>
-              <div className="flex items-end pb-1.5">
-                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.hazardousDutyFlag}
-                    onChange={(e) => setForm({ ...form, hazardousDutyFlag: e.target.checked })}
-                    className="rounded text-rose-500"
-                  />
-                  Hazardous Duty
+              <div className="flex items-center gap-2 pt-4">
+                <input
+                  type="checkbox"
+                  id="hazardousDutyFlag"
+                  checked={form.hazardousDutyFlag}
+                  onChange={(e) => setForm({ ...form, hazardousDutyFlag: e.target.checked })}
+                  className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                />
+                <label htmlFor="hazardousDutyFlag" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                  Hazardous Duty Flag
                 </label>
               </div>
             </>
@@ -416,64 +735,77 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <>
               <div>
                 <p className="text-[10px] text-slate-500">Labor Book No</p>
-                <p className="font-mono text-slate-800 dark:text-slate-200">{employee.laborBookNo || "—"}</p>
+                <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
+                  {employee.laborBookNo || "—"}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-500">Pay Frequency</p>
-                <p className="font-medium text-slate-800 dark:text-slate-200">{employee.payFrequency || "—"}</p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {formatLabel(employee.payFrequency || "MONTHLY")}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-500">Currency</p>
-                <p className="font-mono text-slate-800 dark:text-slate-200">{employee.currency || "—"}</p>
+                <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
+                  {employee.currency || "USD"}
+                </p>
               </div>
               <div>
-                <p className="text-[10px] text-slate-500">Reports To</p>
-                <p className="font-medium text-slate-800 dark:text-slate-200">{employee.supervisorName || "—"}</p>
+                <p className="text-[10px] text-slate-500">Reports To (Supervisor)</p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {employee.supervisorName || "—"}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-500">Hazardous Duty</p>
-                {employee.hazardousDutyFlag ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30">
-                    <AlertTriangle className="w-3 h-3" /> YES
-                  </span>
-                ) : (
-                  <span className="text-slate-500">No</span>
-                )}
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {employee.hazardousDutyFlag ? "Yes" : "No"}
+                </p>
               </div>
             </>
           )}
         </div>
       </div>
 
+      {/* Save / Cancel Action Bar in Edit Mode */}
       {isEditing && (
-        <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80 space-y-3">
+        <div className="bg-blue-50/50 dark:bg-slate-900 border border-blue-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-900 dark:text-blue-300">
+            <AlertTriangle className="w-4 h-4 text-amber-500" />
+            <span>Audit Trail Verification</span>
+          </div>
           <div>
-            <label className={labelCls}>Change Reason (required, audit-logged)</label>
-            <textarea
-              rows={2}
+            <label className={labelCls}>Change Reason (Mandatory for Compliance Audit)</label>
+            <input
+              className={inputCls}
+              placeholder="e.g. Updated employee address and marital status per official registration card"
               value={form.changeReason}
               onChange={(e) => setForm({ ...form, changeReason: e.target.value })}
-              placeholder="e.g. Corrected mobile number after employee reported a typo"
-              className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
           {error && <p className="text-xs text-rose-500 dark:text-rose-400">{error}</p>}
           <div className="flex items-center justify-end gap-2">
-            <button onClick={cancelEdit} className="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-xs transition-colors font-medium">
+            <button
+              onClick={cancelEdit}
+              className="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-xs transition-colors font-medium"
+            >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={patchMutation.isPending || !form.changeReason.trim()}
-              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded text-xs font-semibold transition-colors"
+              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded text-xs font-semibold transition-colors shadow-xs"
             >
-              {patchMutation.isPending ? "Saving..." : "Save Changes"}
+              {patchMutation.isPending ? "Saving..." : "Save Profile Changes"}
             </button>
           </div>
         </div>
       )}
 
-      {/* Biometric Status */}
+      {/* ========================================================================= */}
+      {/* 4. BIOMETRIC STATUS                                                       */}
+      {/* ========================================================================= */}
       <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className={`w-9 h-9 rounded-lg ${themeConfig.bgSoft} border ${themeConfig.borderAccent} flex items-center justify-center ${themeConfig.textAccent}`}>
@@ -486,11 +818,13 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </p>
           </div>
         </div>
-        <span className={`px-2.5 py-1 rounded font-mono text-[10px] border ${
-          employee.biometricMethod
-            ? `${themeConfig.badgeBg} ${themeConfig.badgeText} ${themeConfig.badgeBorder}`
-            : "bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700"
-        }`}>
+        <span
+          className={`px-2.5 py-1 rounded font-mono text-[10px] border ${
+            employee.biometricMethod
+              ? `${themeConfig.badgeBg} ${themeConfig.badgeText} ${themeConfig.badgeBorder}`
+              : "bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700"
+          }`}
+        >
           {employee.biometricMethod ? "ENROLLED" : "UNENROLLED"}
         </span>
       </div>

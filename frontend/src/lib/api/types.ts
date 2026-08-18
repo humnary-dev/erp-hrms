@@ -397,10 +397,16 @@ export interface ReinstateEmployeeRequest {
 export interface EmployeePatchRequest {
   full_name?: string;
   preferred_name?: string;
+  gender?: string;
+  blood_type?: string;
+  nationality_id?: string;
+  marital_status?: string;
+  nssf_no?: string;
   mobile_primary?: string;
   mobile_secondary?: string;
   emergency_contact_name?: string;
   emergency_contact_mobile?: string;
+  emergency_contact_relationship?: string;
   address_line1?: string;
   address_line2?: string;
   city?: string;

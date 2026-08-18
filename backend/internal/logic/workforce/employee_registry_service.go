@@ -1,0 +1,418 @@
+package workforce
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/frame/g"
+	"github.com/google/uuid"
+
+	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+	"github.com/factoryhrms/hrms-backend/internal/apierr"
+	"github.com/factoryhrms/hrms-backend/internal/audit"
+	"github.com/factoryhrms/hrms-backend/internal/consts"
+	"github.com/factoryhrms/hrms-backend/internal/dbkit"
+	"github.com/factoryhrms/hrms-backend/internal/outbox"
+	"github.com/factoryhrms/hrms-backend/internal/reqctx"
+	"github.com/factoryhrms/hrms-backend/internal/service"
+	"github.com/factoryhrms/hrms-backend/utility/crypto"
+)
+
+type employeeRegistryService struct{}
+
+func init() {
+	service.RegisterEmployeeRegistry(&employeeRegistryService{})
+}
+
+var employeeListFields = []string{
+	"id", "emp_code", "badge_no", "full_name", "department_id", "plant_id", "line_id", "shift_id",
+	"grade_id", "position_id", "employment_contract_id", "employee_status", "join_date", "biometric_enrolled",
+	"photo_url", "mobile_primary", "created_at", "updated_at",
+}
+
+func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeListReq) (*v1.EmployeeListRes, error) {
+	opts := dbkit.ListOptions{
+		SearchColumns: []string{"full_name", "emp_code", "badge_no"},
+		SortWhitelist: []string{"full_name", "join_date", "created_at", "emp_code"},
+		DefaultSort:   "created_at desc",
+		AllowedFields: employeeListFields,
+		MaxPageSize:   200,
+	}
+	lister := dbkit.NewLister(dbkit.ListParams{
+		Page: req.Page, PageSize: req.PageSize, Sort: req.Sort, Search: req.Search, Fields: req.Fields,
+	}, opts)
+
+	var (
+		total int
+		rows  gdb.Result
+	)
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		base := dbkit.Model(ctx, "employees").Where("is_archived", false)
+		base = dbkit.ScopeEmployees(ctx, base)
+		if req.PlantID != "" {
+			base = base.Where("plant_id", req.PlantID)
+		}
+		if req.DepartmentID != "" {
+			base = base.Where("department_id", req.DepartmentID)
+		}
+		if req.EmployeeStatus != "" {
+			base = base.Where("employee_status", req.EmployeeStatus)
+		}
+		if req.ShiftID != "" {
+			base = base.Where("shift_id", req.ShiftID)
+		}
+		if req.GradeID != "" {
+			base = base.Where("grade_id", req.GradeID)
+		}
+		if req.EmployeeType != "" {
+			contractID, err := dbkit.Model(ctx, "tbl_employment_contract").Where("code", req.EmployeeType).Value("id")
+			if err != nil {
+				return fmt.Errorf("resolve employee_type filter: %w", err)
+			}
+			base = base.Where("employment_contract_id", contractID.String())
+		}
+		if req.UnionID != "" {
+			base = base.Where(
+				"id IN (SELECT employee_id FROM tbl_employee_union WHERE union_id = ? AND dis_active = TRUE)",
+				req.UnionID,
+			)
+		}
+
+		cnt, err := lister.Count(base).Count()
+		if err != nil {
+			return fmt.Errorf("count employees: %w", err)
+		}
+		total = cnt
+
+		r, err := lister.List(base).All()
+		if err != nil {
+			return fmt.Errorf("list employees: %w", err)
+		}
+		rows = r
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := mapEmployeeListItems(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.EmployeeListRes{
+		Data: items,
+		Page: v1.NewPageMeta(req.Page, orDefault(req.PageSize, 50), total),
+	}, nil
+}
+
+func orDefault(v, fallback int) int {
+	if v <= 0 {
+		return fallback
+	}
+	return v
+}
+
+func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCreateReq) (*v1.EmployeeCreateRes, error) {
+	var result v1.EmployeeCreateRes
+
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		dup, err := CheckDuplicate(ctx, req.NationalID, req.MobilePrimary)
+		if err != nil {
+			return err
+		}
+		if dup.NationalIDMatch {
+			return apierr.Conflict("national ID matches an existing employee record (" + dup.NationalIDMatchEmployee + ")")
+		}
+		var acknowledgedDuplicateOf string
+		if dup.MobileMatch {
+			if !req.AcknowledgeDuplicateWarning {
+				return apierr.Conflict("mobile number matches an existing employee — resubmit with acknowledge_duplicate_warning to proceed")
+			}
+			acknowledgedDuplicateOf = dup.MobileMatchEmployee
+		}
+
+		if err := ValidateWageCeiling(ctx, req.BasicWageMonthly); err != nil {
+			return apierr.Validation(err.Error())
+		}
+
+		// Generate before the employees INSERT, not after: emp_code/emp_code_seq_no are NOT NULL
+		// columns, so the row can't be inserted without them already computed (see
+		// RecordInitialCodeHistory's doc comment in empcode.go for why this can't be the other way
+		// around either).
+		gen, err := Generate(ctx, req.LineID)
+		if err != nil {
+			return err
+		}
+
+		id := uuid.NewString()
+		insertData := g.Map{
+			"id":                          id,
+			"emp_code":                    gen.EmpCode,
+			"emp_code_seq_no":             gen.SeqNo,
+			"badge_no":                    req.BadgeNo,
+			"full_name":                   req.FullName,
+			"preferred_name":              nullableString(req.PreferredName),
+			"date_of_birth":               req.DateOfBirth,
+			"gender":                      nullableString(req.Gender),
+			"blood_type":                  nullableString(req.BloodType),
+			"national_id":                 req.NationalID,
+			"national_id_hash":            crypto.HashForLookup(req.NationalID),
+			"mobile_primary":              req.MobilePrimary,
+			"mobile_secondary":            nullableString(req.MobileSecondary),
+			"emergency_contact_name":      nullableString(req.EmergencyContactName),
+			"emergency_contact_mobile":    nullableString(req.EmergencyContactMobile),
+			"address_line1":               nullableString(req.AddressLine1),
+			"address_line2":               nullableString(req.AddressLine2),
+			"city":                        nullableString(req.City),
+			"state":                       nullableString(req.State),
+			"postal_code":                 nullableString(req.PostalCode),
+			"nationality_id":              nullableString(req.NationalityID),
+			"employment_contract_id":      req.EmploymentContractID,
+			"basic_wage_monthly":          req.BasicWageMonthly,
+			"overtime_basic_wage_monthly": req.OvertimeBasicWageMonthly,
+			"join_date":                   req.JoinDate,
+			"probation_end_date":          nullableString(req.ProbationEndDate),
+			"pay_frequency":               defaultString(req.PayFrequency, "MONTHLY"),
+			"currency":                    defaultString(req.Currency, "USD"),
+			"plant_id":                    req.PlantID,
+			"department_id":               req.DepartmentID,
+			"line_id":                     nullableString(req.LineID),
+			"shift_id":                    nullableString(req.ShiftID),
+			"grade_id":                    nullableString(req.GradeID),
+			"reports_to_id":               nullableString(req.ReportsToID),
+			"hazardous_duty_flag":         req.HazardousDutyFlag,
+			"employee_status":             "ACTIVE",
+			"created_by":                  reqctx.UserID(ctx),
+			"updated_by":                  reqctx.UserID(ctx),
+			"tenant_id":                   reqctx.TenantID(ctx),
+		}
+		if _, err := dbkit.Model(ctx, "employees").Data(insertData).Insert(); err != nil {
+			return fmt.Errorf("create employee: insert: %w", err)
+		}
+
+		if err := RecordInitialCodeHistory(ctx, id, gen, req.LineID); err != nil {
+			return err
+		}
+
+		basicWage, overtimeWage := req.BasicWageMonthly, req.OvertimeBasicWageMonthly
+		if err := ApplyPositionChange(ctx, PositionChangeInput{
+			EmployeeID:               id,
+			ValidFrom:                parseDateOrNow(req.JoinDate),
+			PlantID:                  req.PlantID,
+			DepartmentID:             req.DepartmentID,
+			LineID:                   req.LineID,
+			ShiftID:                  req.ShiftID,
+			GradeID:                  req.GradeID,
+			ReportsToID:              req.ReportsToID,
+			BasicWageMonthly:         &basicWage,
+			OvertimeBasicWageMonthly: &overtimeWage,
+			ChangeReason:             "INITIAL_HIRE",
+		}); err != nil {
+			return err
+		}
+
+		if acknowledgedDuplicateOf != "" {
+			if _, err := dbkit.Model(ctx, "duplicate_queue").Data(g.Map{
+				"tenant_id":           reqctx.TenantID(ctx),
+				"new_employee_id":     id,
+				"matched_employee_id": acknowledgedDuplicateOf,
+				"match_type":          "MOBILE_SOFT_MATCH",
+				"acknowledged_by":     reqctx.UserID(ctx),
+			}).Insert(); err != nil {
+				return fmt.Errorf("create employee: queue duplicate for review: %w", err)
+			}
+		}
+
+		if err := audit.LogRecordAction(ctx, id, consts.AuditActionCreate, "employee created"); err != nil {
+			return err
+		}
+
+		contractCode, _ := dbkit.Model(ctx, "tbl_employment_contract").Where("id", req.EmploymentContractID).Value("code")
+		if err := outbox.Publish(ctx, consts.EventEmployeeCreated, id, g.Map{
+			"employee_id":              id,
+			"emp_code":                 gen.EmpCode,
+			"badge_no":                 req.BadgeNo,
+			"plant_id":                 req.PlantID,
+			"department_id":            req.DepartmentID,
+			"shift_id":                 req.ShiftID,
+			"grade_id":                 req.GradeID,
+			"join_date":                req.JoinDate,
+			"employment_contract_id":   req.EmploymentContractID,
+			"employment_contract_code": contractCode.String(), // replaces stale "employee_type" in §7's documented payload — docs/DECISIONS.md §3
+		}); err != nil {
+			return err
+		}
+
+		result = v1.EmployeeCreateRes{ID: id, EmpCode: gen.EmpCode}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+func (s *employeeRegistryService) Get(ctx context.Context, req *v1.EmployeeGetReq) (*v1.EmployeeGetRes, error) {
+	if _, err := uuid.Parse(req.ID); err != nil {
+		return nil, apierr.NotFound("employee not found")
+	}
+	var detail *v1.EmployeeDetail
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		m := dbkit.ScopeEmployees(ctx, dbkit.Model(ctx, "employees").Where("id", req.ID))
+		row, err := m.One()
+		if err != nil {
+			return fmt.Errorf("get employee: %w", err)
+		}
+		if row.IsEmpty() {
+			return apierr.NotFound("employee not found")
+		}
+		d, err := mapEmployeeDetail(ctx, row)
+		if err != nil {
+			return err
+		}
+		detail = d
+		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionPIIAccess, "employee profile viewed")
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeeGetRes{EmployeeDetail: detail}, nil
+}
+
+func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePatchReq) (*v1.EmployeePatchRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if err := EnsureNotTerminated(ctx, req.ID); err != nil {
+			return apierr.Conflict(err.Error())
+		}
+
+		before, err := dbkit.Model(ctx, "employees").Where("id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("patch employee: load current: %w", err)
+		}
+		if before.IsEmpty() {
+			return apierr.NotFound("employee not found")
+		}
+
+		patch := g.Map{}
+		newValues := map[string]any{}
+		setIfPresent(patch, newValues, "full_name", req.FullName)
+		setIfPresent(patch, newValues, "preferred_name", req.PreferredName)
+		setIfPresent(patch, newValues, "gender", req.Gender)
+		setIfPresent(patch, newValues, "blood_type", req.BloodType)
+		setIfPresent(patch, newValues, "nationality_id", req.NationalityID)
+		setIfPresent(patch, newValues, "mobile_primary", req.MobilePrimary)
+		setIfPresent(patch, newValues, "mobile_secondary", req.MobileSecondary)
+		setIfPresent(patch, newValues, "emergency_contact_name", req.EmergencyContactName)
+		setIfPresent(patch, newValues, "emergency_contact_mobile", req.EmergencyContactMobile)
+		setIfPresent(patch, newValues, "address_line1", req.AddressLine1)
+		setIfPresent(patch, newValues, "address_line2", req.AddressLine2)
+		setIfPresent(patch, newValues, "city", req.City)
+		setIfPresent(patch, newValues, "state", req.State)
+		setIfPresent(patch, newValues, "postal_code", req.PostalCode)
+		setIfPresent(patch, newValues, "labor_book_no", req.LaborBookNo)
+		setIfPresent(patch, newValues, "pay_frequency", req.PayFrequency)
+		setIfPresent(patch, newValues, "currency", req.Currency)
+		setIfPresent(patch, newValues, "reports_to_id", req.ReportsToID)
+		setBoolIfPresent(patch, newValues, "hazardous_duty_flag", req.HazardousDutyFlag)
+		setIfPresent(patch, newValues, "nssf_no", req.NssfNo)
+		setIfPresent(patch, newValues, "marital_status", req.MaritalStatus)
+		setIfPresent(patch, newValues, "emergency_contact_relationship", req.EmergencyContactRelationship)
+		setIfPresent(patch, newValues, "education_school_name", req.EducationSchoolName)
+		setIfPresent(patch, newValues, "education_degree", req.EducationDegree)
+		setIfPresent(patch, newValues, "education_field_of_study", req.EducationFieldOfStudy)
+		setIfPresent(patch, newValues, "education_graduation_date", req.EducationGraduationDate)
+		if len(patch) == 0 {
+			return apierr.Validation("no fields to update")
+		}
+		patch["updated_by"] = reqctx.UserID(ctx)
+
+		if _, err := dbkit.Model(ctx, "employees").Where("id", req.ID).Data(patch).Update(); err != nil {
+			return fmt.Errorf("patch employee: %w", err)
+		}
+
+		oldValues := map[string]any{}
+		for field := range newValues {
+			oldValues[field] = before[field].String()
+		}
+		if err := audit.DiffAndLog(ctx, req.ID, oldValues, newValues, req.ChangeReason); err != nil {
+			return err
+		}
+
+		type fieldChange struct {
+			Field    string `json:"field"`
+			OldValue string `json:"old_value"`
+			NewValue string `json:"new_value"`
+		}
+		changedFields := make([]fieldChange, 0, len(newValues))
+		for field, newVal := range newValues {
+			changedFields = append(changedFields, fieldChange{
+				Field: field, OldValue: fmt.Sprint(oldValues[field]), NewValue: fmt.Sprint(newVal),
+			})
+		}
+
+		return outbox.Publish(ctx, consts.EventEmployeeUpdated, req.ID, g.Map{
+			"employee_id":    req.ID,
+			"changed_fields": changedFields,
+			"effective_date": time.Now().Format("2006-01-02"),
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeePatchRes{ID: req.ID}, nil
+}
+
+func setIfPresent(patch g.Map, newValues map[string]any, field string, v *string) {
+	if v == nil {
+		return
+	}
+	patch[field] = *v
+	newValues[field] = *v
+}
+
+func setBoolIfPresent(patch g.Map, newValues map[string]any, field string, v *bool) {
+	if v == nil {
+		return
+	}
+	patch[field] = *v
+	newValues[field] = *v
+}
+
+func (s *employeeRegistryService) Terminate(ctx context.Context, req *v1.EmployeeTerminateReq) (*v1.EmployeeTerminateRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		in := TerminationInput{
+			EmployeeID:        req.ID,
+			TerminationDate:   parseDateOrNow(req.TerminationDate),
+			TerminationType:   req.TerminationType,
+			TerminationReason: req.TerminationReason,
+		}
+		if req.NoticeDate != "" {
+			nd := parseDateOrNow(req.NoticeDate)
+			in.NoticeDate = &nd
+		}
+		if err := Terminate(ctx, in); err != nil {
+			return apierr.Validation(err.Error())
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeeTerminateRes{ID: req.ID, EmployeeStatus: "TERMINATED"}, nil
+}
+
+func (s *employeeRegistryService) Reinstate(ctx context.Context, req *v1.EmployeeReinstateReq) (*v1.EmployeeReinstateRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if err := Reinstate(ctx, req.ID, req.Reason); err != nil {
+			return apierr.Forbidden(err.Error())
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeeReinstateRes{ID: req.ID, EmployeeStatus: "ACTIVE"}, nil
+}
