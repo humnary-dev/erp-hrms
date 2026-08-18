@@ -418,6 +418,12 @@ export type EmployeeListQuery = {
   shift_id?: string;
   grade_id?: string;
   union_id?: string;
+  // Advanced demographic filters (backed by backend prerequisites — passed now, active once backend lands)
+  sex?: string;         // "MALE" | "FEMALE" | "OTHER"
+  age_bucket?: string;  // "20-30" | "31-40" | "41-50" | "51+"
+  nationality_id?: string;
+  bank_status?: string; // "HAS" | "NOT_YET"
+  nssf_status?: string; // "HAS" | "NOT_YET"
 };
 
 /** POST /employees — api/v1/workforce/employees.go's EmployeeCreateReq. */

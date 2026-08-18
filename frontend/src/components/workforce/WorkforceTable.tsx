@@ -12,8 +12,8 @@ import {
 } from "@tanstack/react-table";
 import { Employee } from "@/types/workforce";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useEmployeesQuery } from "@/hooks/useEmployees";
-import { THEME_CONFIGS } from "@/lib/theme";
 import {
   ChevronDown,
   ChevronUp,
@@ -51,15 +51,20 @@ export default function WorkforceTable() {
   const {
     searchQuery,
     statusFilter,
-    deptFilter,
+    selectedDeptIds,
+    selectedLineIds,
+    sexFilter,
+    ageBucketFilter,
+    nationalityFilter,
+    bankStatusFilter,
+    nssfStatusFilter,
     selectedRowIds,
     toggleRowSelection,
     isColumnCustomizerOpen,
     setColumnCustomizerOpen,
-    theme,
   } = useWorkforceStore();
 
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
   const openEmployee = useCallback((id: string) => router.push(`/workforce/employees/${id}`), [router]);
 
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -103,7 +108,7 @@ export default function WorkforceTable() {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, statusFilter, deptFilter, pageSize]);
+  }, [searchQuery, statusFilter, selectedDeptIds, selectedLineIds, sexFilter, ageBucketFilter, nationalityFilter, bankStatusFilter, nssfStatusFilter, pageSize]);
 
   const sortParam = sorting.length > 0 && SORTABLE_COLUMNS[sorting[0].id]
     ? `${SORTABLE_COLUMNS[sorting[0].id]}:${sorting[0].desc ? "desc" : "asc"}`
@@ -126,9 +131,16 @@ export default function WorkforceTable() {
     page_size: pageSize,
     search: searchQuery || undefined,
     employee_status: statusFilter !== "ALL" ? statusFilter : undefined,
-    department_id: deptFilter !== "ALL" ? deptFilter : undefined,
+    // Single dept passthrough — multi-select treeview sends first selected ID until backend adds dept_ids[]
+    department_id: selectedDeptIds.size === 1 ? [...selectedDeptIds][0] : undefined,
     sort: sortParam,
     fields: visibleFieldsParam,
+    // Advanced demographic filters — passed now, backend ignores until prerequisites land
+    sex: sexFilter !== "ALL" ? sexFilter : undefined,
+    age_bucket: ageBucketFilter !== "ALL" ? ageBucketFilter : undefined,
+    nationality_id: nationalityFilter !== "ALL" ? nationalityFilter : undefined,
+    bank_status: bankStatusFilter !== "ALL" ? bankStatusFilter : undefined,
+    nssf_status: nssfStatusFilter !== "ALL" ? nssfStatusFilter : undefined,
   });
 
   const employees = data?.employees ?? [];

@@ -13,8 +13,25 @@ export type ThemeMode = "dark" | "light";
 // catches up, a small flash independent of the <html> class fix in layout.tsx.
 const THEME_STORAGE_KEY = "hrms-theme-storage";
 
+const DEFAULT_THEME_STATE: { theme: ThemeColor; mode: ThemeMode } = { theme: "blue", mode: "dark" };
+
+// DO NOT stub this out to DEFAULT_THEME_STATE — it must actually read localStorage. A prior
+// "fix" replaced this with a hardcoded return, which silently forced dark mode for every user
+// regardless of their saved preference. Keep in sync with the pre-hydration script in
+// src/app/layout.tsx.
 function readPersistedThemeState(): { theme: ThemeColor; mode: ThemeMode } {
-  return { theme: "blue", mode: "dark" };
+  if (typeof window === "undefined") return DEFAULT_THEME_STATE;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (!raw) return DEFAULT_THEME_STATE;
+    const { state } = JSON.parse(raw);
+    return {
+      theme: state?.theme ?? DEFAULT_THEME_STATE.theme,
+      mode: state?.mode ?? DEFAULT_THEME_STATE.mode,
+    };
+  } catch {
+    return DEFAULT_THEME_STATE;
+  }
 }
 
 interface WorkforceState {
@@ -34,6 +51,35 @@ interface WorkforceState {
   searchQuery: string;
   statusFilter: EmployeeStatus | "ALL";
   deptFilter: string;
+
+  // Advanced Filter Modal
+  isFilterModalOpen: boolean;
+  setFilterModalOpen: (open: boolean) => void;
+
+  // Advanced filter fields
+  sexFilter: "ALL" | "MALE" | "FEMALE" | "OTHER";
+  setSexFilter: (sex: "ALL" | "MALE" | "FEMALE" | "OTHER") => void;
+
+  ageBucketFilter: "ALL" | "20-30" | "31-40" | "41-50" | "51+";
+  setAgeBucketFilter: (bucket: "ALL" | "20-30" | "31-40" | "41-50" | "51+") => void;
+
+  nationalityFilter: string; // nationality_id UUID or "ALL"
+  setNationalityFilter: (id: string) => void;
+
+  bankStatusFilter: "ALL" | "HAS" | "NOT_YET";
+  setBankStatusFilter: (status: "ALL" | "HAS" | "NOT_YET") => void;
+
+  nssfStatusFilter: "ALL" | "HAS" | "NOT_YET";
+  setNssfStatusFilter: (status: "ALL" | "HAS" | "NOT_YET") => void;
+
+  // Treeview multi-select (empty Set = show all)
+  selectedDeptIds: Set<string>;
+  setSelectedDeptIds: (ids: Set<string>) => void;
+  toggleSelectedDeptId: (id: string) => void;
+
+  selectedLineIds: Set<string>;
+  setSelectedLineIds: (ids: Set<string>) => void;
+  toggleSelectedLineId: (id: string) => void;
 
   // Modals & Auxiliary States
   isAddModalOpen: boolean;
@@ -91,6 +137,15 @@ export const useWorkforceStore = create<WorkforceState>()(
       statusFilter: "ALL",
       deptFilter: "ALL",
 
+      isFilterModalOpen: false,
+      sexFilter: "ALL",
+      ageBucketFilter: "ALL",
+      nationalityFilter: "ALL",
+      bankStatusFilter: "ALL",
+      nssfStatusFilter: "ALL",
+      selectedDeptIds: new Set<string>(),
+      selectedLineIds: new Set<string>(),
+
       isAddModalOpen: false,
       isBulkImportOpen: false,
       isAuditDrawerOpen: false,
@@ -118,6 +173,29 @@ export const useWorkforceStore = create<WorkforceState>()(
       setSearchQuery: (query) => set({ searchQuery: query }),
       setStatusFilter: (status) => set({ statusFilter: status }),
       setDeptFilter: (dept) => set({ deptFilter: dept }),
+
+      setFilterModalOpen: (open) => set({ isFilterModalOpen: open }),
+      setSexFilter: (sex) => set({ sexFilter: sex }),
+      setAgeBucketFilter: (bucket) => set({ ageBucketFilter: bucket }),
+      setNationalityFilter: (id) => set({ nationalityFilter: id }),
+      setBankStatusFilter: (status) => set({ bankStatusFilter: status }),
+      setNssfStatusFilter: (status) => set({ nssfStatusFilter: status }),
+      setSelectedDeptIds: (ids) => set({ selectedDeptIds: ids }),
+      toggleSelectedDeptId: (id) =>
+        set((state) => {
+          const next = new Set(state.selectedDeptIds);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return { selectedDeptIds: next };
+        }),
+      setSelectedLineIds: (ids) => set({ selectedLineIds: ids }),
+      toggleSelectedLineId: (id) =>
+        set((state) => {
+          const next = new Set(state.selectedLineIds);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return { selectedLineIds: next };
+        }),
 
       setIsAddModalOpen: (open) => set({ isAddModalOpen: open }),
       setIsBulkImportOpen: (open) => set({ isBulkImportOpen: open }),
