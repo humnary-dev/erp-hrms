@@ -36,11 +36,11 @@ import PiiErasureModal from "./modals/PiiErasureModal";
 
 const TABS = [
   { id: "pii", label: "1. Personal & PII" },
-  { id: "family", label: "2. Family Members" },
-  { id: "contract", label: "3. Contract History" },
-  { id: "comp", label: "4. Position & Comp" },
-  { id: "org", label: "5. Org Chart" },
-  { id: "disc", label: "6. Disciplinary Records" },
+  { id: "contract", label: "2. Contract History" },
+  { id: "comp", label: "3. Position & Comp" },
+  { id: "org", label: "4. Org Chart" },
+  { id: "disc", label: "5. Disciplinary Records" },
+  { id: "family", label: "6. Family Members" },
   { id: "docs", label: "7. Document Vault" },
   { id: "education", label: "8. Education & License" },
 ];
@@ -354,11 +354,11 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
         {/* Tab Content */}
         <div className="p-5 sm:p-6">
           {activeTab === "pii" && <PersonalPiiTab employee={employee} />}
-          {activeTab === "family" && <FamilyMembersTab employee={employee} />}
           {activeTab === "contract" && <ContractHistoryTab employee={employee} />}
           {activeTab === "comp" && <CompensationHistoryTab employee={employee} />}
           {activeTab === "org" && <OrgChartTab employee={employee} />}
           {activeTab === "disc" && <DisciplinaryRecordsTab employee={employee} />}
+          {activeTab === "family" && <FamilyMembersTab employee={employee} />}
           {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
           {activeTab === "education" && <EducationLicenseTab employee={employee} />}
         </div>
