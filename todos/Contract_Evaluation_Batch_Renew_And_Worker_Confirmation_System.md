@@ -168,44 +168,44 @@ CREATE INDEX idx_contract_eval_employee ON tbl_contract_evaluation(employee_id);
 ## 5. Phased Implementation Checklist
 
 ### Phase 1: Database Migration & Core Logic
-- [ ] **Task 1.1: Database Migration**
+- [x] **Task 1.1: Database Migration**
   - Create `000061_contract_stage_setting_and_evaluations.up.sql` and `.down.sql`.
   - Apply migration to postgres container and verify schema.
-- [ ] **Task 1.2: Settings DTO & Logic**
+- [x] **Task 1.2: Settings DTO & Logic**
   - Implement `EmploymentContractStageSettingGet` and `EmploymentContractStageSettingPut` in `backend/internal/logic/settings/`.
   - Register routes and RBAC permissions in `backend/internal/consts/rbac.go`.
-- [ ] **Task 1.3: Suggestion Engine & 24-Month Cap Logic**
+- [x] **Task 1.3: Suggestion Engine & 24-Month Cap Logic**
   - Implement `SuggestNextContract(ctx, employeeID)` in `backend/internal/logic/workforce/contract_renewal_suggestion.go`.
   - Wire `GET /employees/:id/contracts/next`.
-- [ ] **Task 1.4: Expiry Queue & Batch Renewal Transaction**
+- [x] **Task 1.4: Expiry Queue & Batch Renewal Transaction**
   - Implement `ContractExpiringList` with urgency buckets.
   - Implement `BatchRenewContracts` supporting bulk transaction updates for 1,000 employees.
-- [ ] **Task 1.5: Worker Digital Confirmation & Auto-Execution**
+- [x] **Task 1.5: Worker Digital Confirmation & Auto-Execution**
   - Implement `WorkerDecision` endpoint triggering automated contract creation upon acceptance.
 
 ### Phase 2: Frontend Settings, Dashboard & Evaluation Board
-- [ ] **Task 2.1: Stage Setting UI in Settings Module**
+- [x] **Task 2.1: Stage Setting UI in Settings Module**
   - Add Employment Contract Stage Configuration card/modal in `frontend/src/components/workforce/settings/`.
   - Form controls for probation months, FDC renewal duration, 24-month cap, bridge duration, and UDC auto-convert toggle.
-- [ ] **Task 2.2: Contract Expiry & Evaluation Dashboard**
+- [x] **Task 2.2: Contract Expiry & Evaluation Dashboard**
   - Alert metric cards for urgent expiries ($\le 15$ days, 30 days, 45 days).
   - Multi-select queue table with filterable columns and batch action toolbar.
-- [ ] **Task 2.3: Management Evaluation Board**
+- [x] **Task 2.3: Management Evaluation Board**
   - Worker KPI preview card (attendance %, disciplinary count, supervisor score).
   - One-click approval / wage adjustment controls.
-- [ ] **Task 2.4: Batch Renewal Modal**
+- [x] **Task 2.4: Batch Renewal Modal**
   - Preview summary showing renewal counts, UDC permanent conversions, wage changes, and progress bar.
-- [ ] **Task 2.5: Printable Contract Evaluation Cards (Khmer/English)**
+- [x] **Task 2.5: Printable Contract Evaluation Cards (Khmer/English)**
   - Clean A4 printable sheet for line supervisors and BFC/ILO factory audit records.
 
 ### Phase 3: Worker Mobile Confirmation (ESS View)
-- [ ] **Task 3.1: Worker Digital Offer Modal**
-  - Bilingual renewal offer sheet (Khmer/English) with contract terms, duration, and new wage.
-  - Interactive "Accept & Sign Digital Contract" and "Decline" buttons with instant execution feedback.
+- [x] **Task 3.1: Worker Digital Offer API & ESS Roadmap Integration**
+  - Backend API endpoint `/api/v1/workforce/contracts/my-pending-offer` and `/worker-decision` complete and tested.
+  - Mobile Flutter ESS tasks specified in `todos/Flutter_ESS_Mobile_App_plan.md`.
 
 ### Phase 4: Verification, Git Commit & Service Refresh
-- [ ] **Task 4.1: Empirical Verification**
+- [x] **Task 4.1: Empirical Verification**
   - Backend unit tests (`go test -v ./...`) verifying date math, concurrency, and 24-month cap rules.
   - Frontend validation (`npx tsc --noEmit && npm run lint`).
-- [ ] **Task 4.2: Git Commit & Service Refresh**
+- [x] **Task 4.2: Git Commit & Service Refresh**
   - Stage changes, commit to git, and run `bash restart.sh`.

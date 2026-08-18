@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Building,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
@@ -24,6 +25,7 @@ import { THEME_CONFIGS } from "@/lib/theme";
 const NAV_ITEMS = [
   { name: "Core-Shared Master", href: "/core-shared", icon: Boxes, badge: "12 items" },
   { name: "Workforce Master", href: "/workforce", icon: Users, badge: "2,412" },
+  { name: "Contract Evaluation & Renewal", href: "/workforce/contracts", icon: FileText, badge: "Renew" },
   { name: "Roster & Shift", href: "#", icon: CalendarDays, badge: "18" },
   { name: "Time & Attendance", href: "#", icon: Clock, badge: "5 Anom" },
   { name: "Payroll Engine", href: "#", icon: CircleDollarSign },

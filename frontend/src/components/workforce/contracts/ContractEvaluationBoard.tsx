@@ -1,0 +1,874 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import {
+  AlertCircle,
+  FileText,
+  Printer,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldAlert,
+  Users,
+  Clock,
+  Sparkles,
+} from "lucide-react";
+import {
+  useContractExpiringQuery,
+  useContractEvaluationsQuery,
+  useGenerateContractEvaluationBatchMutation,
+  useSupervisorScoreMutation,
+  useMgmtDecisionMutation,
+  useBatchRenewContractsMutation,
+} from "@/hooks/useContractEvaluations";
+import { usePlantsQuery, useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
+import { ContractExpiringItemDTO, ContractEvaluationItemDTO } from "@/lib/api/types";
+import { THEME_CONFIGS } from "@/lib/theme";
+import { useWorkforceStore } from "@/store/useWorkforceStore";
+import EmploymentContractStageSettingModal from "../settings/EmploymentContractStageSettingModal";
+
+export default function ContractEvaluationBoard() {
+  const { theme } = useWorkforceStore();
+  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+
+  // Filters
+  const [urgencyFilter, setUrgencyFilter] = useState<string>("");
+  const [plantFilter, setPlantFilter] = useState<string>("");
+  const [deptFilter, setDeptFilter] = useState<string>("");
+  const [search, setSearch] = useState<string>("");
+
+  // Modals
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isBatchRenewOpen, setIsBatchRenewOpen] = useState(false);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [scoringItem, setScoringItem] = useState<ContractEvaluationItemDTO | null>(null);
+  const [decisionItem, setDecisionItem] = useState<ContractEvaluationItemDTO | null>(null);
+
+  // Selection
+  const [selectedEmpIds, setSelectedEmpIds] = useState<string[]>([]);
+
+  // Queries & Mutations
+  const expiringQuery = useContractExpiringQuery({
+    within_days: 60,
+    plant_id: plantFilter || undefined,
+    department_id: deptFilter || undefined,
+    urgency_tier: urgencyFilter || undefined,
+  });
+
+  const evaluationsQuery = useContractEvaluationsQuery({
+    plant_id: plantFilter || undefined,
+    department_id: deptFilter || undefined,
+  });
+
+  const plantsQuery = usePlantsQuery();
+  const deptsQuery = useDepartmentTreeQuery();
+
+  const generateBatchMutation = useGenerateContractEvaluationBatchMutation();
+  const supervisorScoreMutation = useSupervisorScoreMutation();
+  const mgmtDecisionMutation = useMgmtDecisionMutation();
+  const batchRenewMutation = useBatchRenewContractsMutation();
+
+  // Supervisor Form State
+  const [scoreForm, setScoreForm] = useState({
+    score: 85,
+    recommendation: "RENEW" as "RENEW" | "RENEW_WITH_PROMOTION" | "END",
+    notes: "",
+    attendanceRate: 98.5,
+  });
+
+  // Management Decision Form State
+  const [decisionForm, setDecisionForm] = useState({
+    decision: "APPROVE_RENEWAL" as "APPROVE_RENEWAL" | "AUTO_UDC" | "TERMINATE",
+    proposedSalary: 0,
+    proposedMonths: 6,
+    directExecute: true,
+  });
+
+  // Batch renewal state
+  const [batchReason, setBatchReason] = useState("Bulk Factory Contract Renewal 2026-2027");
+
+  // Metrics
+  const metrics = useMemo(() => {
+    const data = expiringQuery.data?.data || [];
+    const urgent = data.filter((d) => d.days_remaining <= 15).length;
+    const soon = data.filter((d) => d.days_remaining > 15 && d.days_remaining <= 30).length;
+    const capReached = data.filter((d) => d.is_udc_cap_reached).length;
+    return {
+      total: data.length,
+      urgent,
+      soon,
+      capReached,
+    };
+  }, [expiringQuery.data]);
+
+  // Filtered List
+  const filteredList = useMemo(() => {
+    let list = expiringQuery.data?.data || [];
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (item) =>
+          item.emp_code.toLowerCase().includes(q) ||
+          item.full_name.toLowerCase().includes(q) ||
+          (item.department && item.department.name.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [expiringQuery.data, search]);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedEmpIds(filteredList.map((item) => item.employee_id));
+    } else {
+      setSelectedEmpIds([]);
+    }
+  };
+
+  const handleToggleSelect = (empId: string) => {
+    setSelectedEmpIds((prev) =>
+      prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId]
+    );
+  };
+
+  const handleOpenScoring = (item: ContractExpiringItemDTO) => {
+    const existingEval = evaluationsQuery.data?.data.find((e) => e.employee_id === item.employee_id);
+    if (existingEval) {
+      setScoringItem(existingEval);
+      setScoreForm({
+        score: existingEval.supervisor_score || 85,
+        recommendation: existingEval.supervisor_recommendation || "RENEW",
+        notes: existingEval.supervisor_notes || "",
+        attendanceRate: existingEval.attendance_rate || 98.5,
+      });
+    } else {
+      generateBatchMutation.mutate(45, {
+        onSuccess: () => {
+          evaluationsQuery.refetch().then((res) => {
+            const ev = res.data?.data.find((e) => e.employee_id === item.employee_id);
+            if (ev) {
+              setScoringItem(ev);
+              setScoreForm({
+                score: 85,
+                recommendation: "RENEW",
+                notes: "",
+                attendanceRate: 98.5,
+              });
+            }
+          });
+        },
+      });
+    }
+  };
+
+  const handleOpenDecision = (item: ContractExpiringItemDTO) => {
+    const existingEval = evaluationsQuery.data?.data.find((e) => e.employee_id === item.employee_id);
+    if (existingEval) {
+      setDecisionItem(existingEval);
+      setDecisionForm({
+        decision: item.is_udc_cap_reached ? "AUTO_UDC" : "APPROVE_RENEWAL",
+        proposedSalary: existingEval.proposed_basic_salary || item.basic_salary,
+        proposedMonths: existingEval.suggested_duration_months || 6,
+        directExecute: true,
+      });
+    }
+  };
+
+  const submitSupervisorReview = () => {
+    if (!scoringItem) return;
+    supervisorScoreMutation.mutate(
+      {
+        id: scoringItem.id,
+        payload: {
+          supervisor_score: scoreForm.score,
+          supervisor_recommendation: scoreForm.recommendation,
+          supervisor_notes: scoreForm.notes,
+          attendance_rate: scoreForm.attendanceRate,
+        },
+      },
+      {
+        onSuccess: () => setScoringItem(null),
+      }
+    );
+  };
+
+  const submitMgmtReview = () => {
+    if (!decisionItem) return;
+    mgmtDecisionMutation.mutate(
+      {
+        id: decisionItem.id,
+        payload: {
+          mgmt_decision: decisionForm.decision,
+          proposed_basic_salary: decisionForm.proposedSalary,
+          proposed_duration_months: decisionForm.proposedMonths,
+          proposed_start_date: decisionItem.suggested_contract_from,
+          proposed_end_date: decisionItem.suggested_contract_to,
+          direct_execute: decisionForm.directExecute,
+        },
+      },
+      {
+        onSuccess: () => setDecisionItem(null),
+      }
+    );
+  };
+
+  const executeBatchRenew = () => {
+    const selectedItems = (expiringQuery.data?.data || [])
+      .filter((item) => selectedEmpIds.includes(item.employee_id))
+      .map((item) => {
+        const nextStart = new Date(item.contract_to);
+        nextStart.setDate(nextStart.getDate() + 1);
+        const nextStartStr = nextStart.toISOString().split("T")[0];
+
+        let nextEndStr = "";
+        if (!item.is_udc_cap_reached) {
+          const nextEnd = new Date(nextStart);
+          nextEnd.setMonth(nextEnd.getMonth() + 6);
+          nextEnd.setDate(nextEnd.getDate() - 1);
+          nextEndStr = nextEnd.toISOString().split("T")[0];
+        }
+
+        return {
+          employee_id: item.employee_id,
+          current_contract_id: item.current_contract_id,
+          start_date: nextStartStr,
+          end_date: nextEndStr || undefined,
+          new_basic_salary: item.basic_salary,
+        };
+      });
+
+    batchRenewMutation.mutate(
+      {
+        items: selectedItems,
+        change_reason: batchReason,
+      },
+      {
+        onSuccess: () => {
+          setIsBatchRenewOpen(false);
+          setSelectedEmpIds([]);
+        },
+      }
+    );
+  };
+
+  return (
+    <div className="space-y-6 text-xs text-slate-700 dark:text-slate-300">
+      {/* Top Header & Action Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
+        <div>
+          <h1 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <FileText className={`w-5 h-5 ${themeConfig.textAccent}`} />
+            Contract Evaluation & Batch Renewal Board (ផ្ទាំងវាយតម្លៃកិច្ចសន្យា)
+          </h1>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Monitor upcoming contract expiries, evaluate performance, and execute high-speed batch renewals (1,000+ workers)
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors font-medium cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Progression Rules
+          </button>
+
+          <button
+            onClick={() => setIsPrintModalOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors font-medium cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Print Evaluation Cards
+          </button>
+
+          <button
+            onClick={() => generateBatchMutation.mutate(45)}
+            disabled={generateBatchMutation.isPending}
+            className="px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 flex items-center gap-1.5 transition-colors font-medium disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${generateBatchMutation.isPending ? "animate-spin" : ""}`} />
+            Sync Evaluation Queue
+          </button>
+
+          <button
+            onClick={() => setIsBatchRenewOpen(true)}
+            disabled={selectedEmpIds.length === 0}
+            className={`px-4 py-1.5 rounded-lg text-white font-semibold flex items-center gap-1.5 shadow-sm transition-opacity ${themeConfig.bgButton} hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Batch Renew ({selectedEmpIds.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 mb-1">
+            <span className="text-[11px] font-medium">Expiring in ≤ 60 Days</span>
+            <Clock className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{metrics.total}</div>
+          <div className="text-[10px] text-slate-400 mt-0.5">Active contracts</div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 shadow-xs">
+          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1">
+            <span className="text-[11px] font-semibold">Urgent (≤ 15 Days)</span>
+            <ShieldAlert className="w-4 h-4" />
+          </div>
+          <div className="text-xl font-bold text-rose-700 dark:text-rose-300">{metrics.urgent}</div>
+          <div className="text-[10px] text-rose-500/80 mt-0.5">Requires immediate notice</div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 shadow-xs">
+          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1">
+            <span className="text-[11px] font-semibold">Expiring in 16–30 Days</span>
+            <AlertCircle className="w-4 h-4" />
+          </div>
+          <div className="text-xl font-bold text-amber-700 dark:text-amber-300">{metrics.soon}</div>
+          <div className="text-[10px] text-amber-500/80 mt-0.5">Ready for supervisor review</div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/60 shadow-xs">
+          <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-1">
+            <span className="text-[11px] font-semibold">24-Month Cap (Auto-UDC)</span>
+            <Users className="w-4 h-4" />
+          </div>
+          <div className="text-xl font-bold text-purple-700 dark:text-purple-300">{metrics.capReached}</div>
+          <div className="text-[10px] text-purple-500/80 mt-0.5">Art. 67 Permanent conversion</div>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search employee code, name, department..."
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <select
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+            value={urgencyFilter}
+            onChange={(e) => setUrgencyFilter(e.target.value)}
+          >
+            <option value="">All Urgency Tiers</option>
+            <option value="URGENT_15">Urgent (≤ 15 Days)</option>
+            <option value="SOON_30">Soon (16–30 Days)</option>
+            <option value="NORMAL_45">Normal (31–45 Days)</option>
+            <option value="UPCOMING_60">Upcoming (46–60 Days)</option>
+          </select>
+
+          <select
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+            value={plantFilter}
+            onChange={(e) => setPlantFilter(e.target.value)}
+          >
+            <option value="">All Plants</option>
+            {plantsQuery.data?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+          >
+            <option value="">All Departments</option>
+            {deptsQuery.data?.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="text-xs text-slate-500 font-medium">
+          Showing <span className="font-bold text-slate-800 dark:text-slate-200">{filteredList.length}</span> workers
+        </div>
+      </div>
+
+      {/* Main Table */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                <th className="p-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedEmpIds.length === filteredList.length && filteredList.length > 0}
+                    onChange={(e) => handleSelectAll(e.target.checked)}
+                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                  />
+                </th>
+                <th className="p-3">Worker Info</th>
+                <th className="p-3">Location / Dept</th>
+                <th className="p-3">Current Contract</th>
+                <th className="p-3">Expiry Date</th>
+                <th className="p-3">Days Left</th>
+                <th className="p-3">Next Stage Suggestion</th>
+                <th className="p-3">Evaluation Status</th>
+                <th className="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredList.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="p-8 text-center text-slate-400">
+                    No expiring contracts matching the selected filters.
+                  </td>
+                </tr>
+              ) : (
+                filteredList.map((item) => {
+                  const isSelected = selectedEmpIds.includes(item.employee_id);
+                  const isUrgent = item.days_remaining <= 15;
+
+                  return (
+                    <tr
+                      key={item.employee_id}
+                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
+                        isSelected ? "bg-blue-50/50 dark:bg-blue-950/20" : ""
+                      }`}
+                    >
+                      <td className="p-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelect(item.employee_id)}
+                          className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                        />
+                      </td>
+
+                      <td className="p-3">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">{item.full_name}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{item.emp_code}</div>
+                      </td>
+
+                      <td className="p-3">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {item.department?.name || "—"}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {item.plant?.name || ""} {item.line ? `• ${item.line.name}` : ""}
+                        </div>
+                      </td>
+
+                      <td className="p-3">
+                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {item.contract_type?.name || "Fixed Duration"}
+                        </span>
+                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                          ${item.basic_salary.toFixed(2)}/mo
+                        </div>
+                      </td>
+
+                      <td className="p-3 font-mono font-medium text-slate-800 dark:text-slate-200">
+                        {item.contract_to}
+                      </td>
+
+                      <td className="p-3">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                            isUrgent
+                              ? "bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
+                              : "bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300"
+                          }`}
+                        >
+                          {item.days_remaining} days
+                        </span>
+                      </td>
+
+                      <td className="p-3">
+                        {item.is_udc_cap_reached ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
+                            Auto-UDC (Permanent)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            FDC 6-Month Renewal
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="p-3">
+                        {item.evaluation_status ? (
+                          <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            {item.evaluation_status}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">Pending Batch Sync</span>
+                        )}
+                      </td>
+
+                      <td className="p-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleOpenScoring(item)}
+                            className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-medium cursor-pointer"
+                          >
+                            Supervisor Score
+                          </button>
+                          <button
+                            onClick={() => handleOpenDecision(item)}
+                            className="px-2 py-1 rounded bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Mgmt Review
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Supervisor Scoring Modal */}
+      {scoringItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-blue-600" />
+              Supervisor Performance Scoring (ការវាយតម្លៃថ្នាក់លើ)
+            </h2>
+            <div className="text-[11px] text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-2">
+              Worker: <span className="font-bold text-slate-800 dark:text-slate-200">{scoringItem.full_name}</span> ({scoringItem.emp_code})
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Supervisor Score (0 - 100 ពិន្ទុ)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  value={scoreForm.score}
+                  onChange={(e) => setScoreForm({ ...scoreForm, score: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Attendance Rate (%)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  value={scoreForm.attendanceRate}
+                  onChange={(e) => setScoreForm({ ...scoreForm, attendanceRate: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Supervisor Recommendation
+                </label>
+                <select
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  value={scoreForm.recommendation}
+                  onChange={(e) =>
+                    setScoreForm({
+                      ...scoreForm,
+                      recommendation: e.target.value as "RENEW" | "RENEW_WITH_PROMOTION" | "END",
+                    })
+                  }
+                >
+                  <option value="RENEW">Recommend Renewal (បន្តកិច្ចសន្យា)</option>
+                  <option value="RENEW_WITH_PROMOTION">Recommend Renewal with Promotion (បន្ត + ដំឡើងតួនាទី)</option>
+                  <option value="END">Do Not Renew / End Contract (បញ្ចប់កិច្ចសន្យា)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Supervisor Notes
+                </label>
+                <textarea
+                  rows={2}
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  placeholder="Notes regarding worker performance and output efficiency..."
+                  value={scoreForm.notes}
+                  onChange={(e) => setScoreForm({ ...scoreForm, notes: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setScoringItem(null)}
+                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitSupervisorReview}
+                disabled={supervisorScoreMutation.isPending}
+                className={`px-4 py-1.5 text-xs font-semibold text-white rounded-lg ${themeConfig.bgButton} cursor-pointer`}
+              >
+                {supervisorScoreMutation.isPending ? "Submitting..." : "Submit Review"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Management Decision Modal */}
+      {decisionItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-blue-600" />
+              Management Contract Decision (ការសម្រេចរបស់ថ្នាក់ដឹកនាំ)
+            </h2>
+            <div className="text-[11px] text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-2">
+              Worker: <span className="font-bold text-slate-800 dark:text-slate-200">{decisionItem.full_name}</span> ({decisionItem.emp_code})
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Management Decision
+                </label>
+                <select
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  value={decisionForm.decision}
+                  onChange={(e) =>
+                    setDecisionForm({
+                      ...decisionForm,
+                      decision: e.target.value as "APPROVE_RENEWAL" | "AUTO_UDC" | "TERMINATE",
+                    })
+                  }
+                >
+                  <option value="APPROVE_RENEWAL">Approve FDC Renewal (យល់ព្រមបន្តកិច្ចសន្យា)</option>
+                  <option value="AUTO_UDC">Approve Permanent Contract UDC (បន្តកិច្ចសន្យាអចិន្ត្រៃយ៍)</option>
+                  <option value="TERMINATE">Non-Renewal / Terminate at Expiry (មិនបន្ត / បញ្ចប់កិច្ចសន្យា)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Proposed Basic Monthly Salary ($)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                  value={decisionForm.proposedSalary}
+                  onChange={(e) => setDecisionForm({ ...decisionForm, proposedSalary: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">Direct Contract Execution</p>
+                  <p className="text-[10px] text-slate-400">Instantly activate new contract without mobile ESS wait</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={decisionForm.directExecute}
+                  onChange={(e) => setDecisionForm({ ...decisionForm, directExecute: e.target.checked })}
+                  className="rounded text-blue-600"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setDecisionItem(null)}
+                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitMgmtReview}
+                disabled={mgmtDecisionMutation.isPending}
+                className={`px-4 py-1.5 text-xs font-semibold text-white rounded-lg ${themeConfig.bgButton} cursor-pointer`}
+              >
+                {mgmtDecisionMutation.isPending ? "Executing..." : "Confirm Decision"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Batch Renewal Confirmation Modal */}
+      {isBatchRenewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Sparkles className={`w-4 h-4 ${themeConfig.textAccent}`} />
+              Confirm Batch Contract Renewal (ដំណើរការបន្តកិច្ចសន្យាជាក្រុម)
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              You are about to renew contracts for <strong>{selectedEmpIds.length}</strong> selected factory workers in a single atomic transaction.
+            </p>
+
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span>Selected Workers:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">{selectedEmpIds.length}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Permanent (UDC) Auto-Conversions:</span>
+                <span className="font-bold text-purple-600">
+                  {
+                    (expiringQuery.data?.data || []).filter(
+                      (i) => selectedEmpIds.includes(i.employee_id) && i.is_udc_cap_reached
+                    ).length
+                  }
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Standard FDC Renewals:</span>
+                <span className="font-bold text-emerald-600">
+                  {
+                    (expiringQuery.data?.data || []).filter(
+                      (i) => selectedEmpIds.includes(i.employee_id) && !i.is_udc_cap_reached
+                    ).length
+                  }
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Batch Audit Change Reason
+              </label>
+              <input
+                type="text"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs"
+                value={batchReason}
+                onChange={(e) => setBatchReason(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setIsBatchRenewOpen(false)}
+                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={executeBatchRenew}
+                disabled={batchRenewMutation.isPending}
+                className={`px-5 py-1.5 text-xs font-semibold text-white rounded-lg shadow-sm ${themeConfig.bgButton} cursor-pointer`}
+              >
+                {batchRenewMutation.isPending ? "Processing 1,000 renewals..." : `Execute ${selectedEmpIds.length} Renewals`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Evaluation Cards Modal (Bilingual A4 Sheet) */}
+      {isPrintModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-2xl p-6 text-slate-900 space-y-4 my-8">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 className="text-sm font-bold">Factory Contract Evaluation Sheet (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា)</h2>
+                <p className="text-[10px] text-slate-500">ILO / Better Factories Cambodia Compliance Audit Standard</p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3 py-1 bg-blue-600 text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print Sheet
+                </button>
+                <button onClick={() => setIsPrintModalOpen(false)} className="px-3 py-1 text-slate-500 text-xs cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+
+            {/* Evaluation Sheet Preview */}
+            <div className="border border-slate-300 rounded-lg p-4 space-y-4 text-xs font-serif bg-slate-50/50">
+              <div className="text-center space-y-1">
+                <h3 className="text-sm font-bold uppercase tracking-wider">Cambodia Garment Manufacturing Co., Ltd.</h3>
+                <h4 className="text-xs font-semibold">EMPLOYMENT CONTRACT EVALUATION CARD (ប័ណ្ណវាយតម្លៃបន្តកិច្ចសន្យាការងារ)</h4>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-[11px] border-t border-b border-slate-300 py-2">
+                <div><strong>Worker Name / ឈ្មោះ:</strong> Sokha Chan</div>
+                <div><strong>Employee Code / អត្តលេខ:</strong> EMP-0042</div>
+                <div><strong>Department / ផ្នែក:</strong> Sewing Line 3</div>
+                <div><strong>Current Contract / កិច្ចសន្យាបច្ចុប្បន្ន:</strong> FDC 6-Month</div>
+                <div><strong>Expiry Date / ផុតកំណត់:</strong> 31-Mar-2026</div>
+                <div><strong>Basic Salary / ប្រាក់ខែមូលដ្ឋាន:</strong> $245.00</div>
+              </div>
+
+              <div className="space-y-2 text-[11px]">
+                <p className="font-bold">Evaluation Criteria / លក្ខណៈវិនិច្ឆ័យវាយតម្លៃ:</p>
+                <table className="w-full border-collapse border border-slate-300 text-[10px]">
+                  <thead>
+                    <tr className="bg-slate-200">
+                      <th className="border p-1">No.</th>
+                      <th className="border p-1 text-left">Criteria / លក្ខខណ្ឌ</th>
+                      <th className="border p-1">Score (0-100)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="border p-1 text-center">1</td>
+                      <td className="border p-1">Attendance & Punctuality (វត្តមាន និងភាពទៀងទាត់)</td>
+                      <td className="border p-1 text-center">98.5%</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-1 text-center">2</td>
+                      <td className="border p-1">Sewing Productivity & Quality (ទិន្នផល និងគុណភាពដេរ)</td>
+                      <td className="border p-1 text-center">90 / 100</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-1 text-center">3</td>
+                      <td className="border p-1">Factory Rules & Disciplinary (វិន័យ និងបទបញ្ជាផ្ទៃក្នុង)</td>
+                      <td className="border p-1 text-center">0 Warnings</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid grid-cols-2 gap-8 pt-4 text-center text-[10px]">
+                <div>
+                  <p className="font-bold">Line Supervisor Signature</p>
+                  <p className="text-slate-400 mt-8">(ហត្ថលេខាប្រធានផ្នែក)</p>
+                </div>
+                <div>
+                  <p className="font-bold">Factory / HR Manager Approval</p>
+                  <p className="text-slate-400 mt-8">(ហត្ថលេខា និងត្រាអ្នកគ្រប់គ្រង)</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contract Progression Settings Modal */}
+      <EmploymentContractStageSettingModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
+    </div>
+  );
+}

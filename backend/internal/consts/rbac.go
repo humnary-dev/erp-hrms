@@ -127,11 +127,22 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/settings/attendance":                            {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager},
 	"PUT:/api/v1/workforce/settings/attendance":                            {RoleHRAdmin, RoleSystemAdmin},
 	"GET:/api/v1/workforce/settings/meal-allowance-payment":                {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager},
-	"PUT:/api/v1/workforce/settings/meal-allowance-payment":                {RoleHRAdmin, RoleSystemAdmin},
-	"GET:/api/v1/workforce/settings/lunch-allowance-payment":               {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager},
-	"PUT:/api/v1/workforce/settings/lunch-allowance-payment":               {RoleHRAdmin, RoleSystemAdmin},
 	"GET:/api/v1/workforce/settings/exceed-overtime-payment":               {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager},
 	"PUT:/api/v1/workforce/settings/exceed-overtime-payment":               {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/settings/employment-contract-stage":            {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager},
+	"PUT:/api/v1/workforce/settings/employment-contract-stage":            {RoleHRAdmin, RoleSystemAdmin},
+
+	// Contract Evaluation, Next-Contract Suggestion, Expiry Alerts & Batch Renewal
+	"GET:/api/v1/workforce/employees/:id/contracts/next":               {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
+	"GET:/api/v1/workforce/contracts/expiring":                          {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
+	"GET:/api/v1/workforce/contracts/evaluations":                       {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
+	"POST:/api/v1/workforce/contracts/evaluations/generate-batch":       {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/workforce/contracts/evaluations/:id/supervisor-score": {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
+	"POST:/api/v1/workforce/contracts/evaluations/:id/mgmt-decision":    {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
+	"POST:/api/v1/workforce/contracts/batch-renew":                     {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/contracts/my-pending-offer":                  {RoleHRAdmin, RoleSystemAdmin, RoleEmployee},
+	"POST:/api/v1/workforce/contracts/evaluations/:id/worker-decision":  {RoleHRAdmin, RoleSystemAdmin, RoleEmployee},
+
 
 	// Plant Registration (Statutory Company Info)
 	"PATCH:/api/v1/workforce/plants/:id":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},

@@ -86,6 +86,16 @@ type IPositionCompensation interface {
 	GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error)
 	GradeDelete(ctx context.Context, req *v1.GradeDeleteReq) (*v1.GradeDeleteRes, error)
 	EmploymentContractList(ctx context.Context, req *v1.EmploymentContractListReq) (*v1.EmploymentContractListRes, error)
+
+	ContractNextSuggestion(ctx context.Context, req *v1.ContractNextSuggestionReq) (*v1.ContractNextSuggestionRes, error)
+	ContractExpiringList(ctx context.Context, req *v1.ContractExpiringListReq) (*v1.ContractExpiringListRes, error)
+	ContractEvaluationList(ctx context.Context, req *v1.ContractEvaluationListReq) (*v1.ContractEvaluationListRes, error)
+	ContractEvaluationGenerateBatch(ctx context.Context, req *v1.ContractEvaluationGenerateBatchReq) (*v1.ContractEvaluationGenerateBatchRes, error)
+	ContractEvaluationSupervisorScore(ctx context.Context, req *v1.ContractEvaluationSupervisorScoreReq) (*v1.ContractEvaluationSupervisorScoreRes, error)
+	ContractEvaluationMgmtDecision(ctx context.Context, req *v1.ContractEvaluationMgmtDecisionReq) (*v1.ContractEvaluationMgmtDecisionRes, error)
+	ContractBatchRenew(ctx context.Context, req *v1.ContractBatchRenewReq) (*v1.ContractBatchRenewRes, error)
+	ContractMyPendingOffer(ctx context.Context, req *v1.ContractMyPendingOfferReq) (*v1.ContractMyPendingOfferRes, error)
+	ContractWorkerDecision(ctx context.Context, req *v1.ContractWorkerDecisionReq) (*v1.ContractWorkerDecisionRes, error)
 }
 
 var localPositionCompensation IPositionCompensation

@@ -129,3 +129,40 @@ func (c *PositionCompensationController) GradeDelete(ctx context.Context, req *v
 func (c *PositionCompensationController) EmploymentContractList(ctx context.Context, req *v1.EmploymentContractListReq) (*v1.EmploymentContractListRes, error) {
 	return service.PositionCompensation().EmploymentContractList(ctx, req)
 }
+
+func (c *PositionCompensationController) ContractNextSuggestion(ctx context.Context, req *v1.ContractNextSuggestionReq) (*v1.ContractNextSuggestionRes, error) {
+	return service.PositionCompensation().ContractNextSuggestion(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractExpiringList(ctx context.Context, req *v1.ContractExpiringListReq) (*v1.ContractExpiringListRes, error) {
+	return service.PositionCompensation().ContractExpiringList(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractEvaluationList(ctx context.Context, req *v1.ContractEvaluationListReq) (*v1.ContractEvaluationListRes, error) {
+	return service.PositionCompensation().ContractEvaluationList(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractEvaluationGenerateBatch(ctx context.Context, req *v1.ContractEvaluationGenerateBatchReq) (*v1.ContractEvaluationGenerateBatchRes, error) {
+	return service.PositionCompensation().ContractEvaluationGenerateBatch(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractEvaluationSupervisorScore(ctx context.Context, req *v1.ContractEvaluationSupervisorScoreReq) (*v1.ContractEvaluationSupervisorScoreRes, error) {
+	return service.PositionCompensation().ContractEvaluationSupervisorScore(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractEvaluationMgmtDecision(ctx context.Context, req *v1.ContractEvaluationMgmtDecisionReq) (*v1.ContractEvaluationMgmtDecisionRes, error) {
+	return service.PositionCompensation().ContractEvaluationMgmtDecision(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractBatchRenew(ctx context.Context, req *v1.ContractBatchRenewReq) (*v1.ContractBatchRenewRes, error) {
+	return service.PositionCompensation().ContractBatchRenew(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractMyPendingOffer(ctx context.Context, req *v1.ContractMyPendingOfferReq) (*v1.ContractMyPendingOfferRes, error) {
+	return service.PositionCompensation().ContractMyPendingOffer(ctx, req)
+}
+
+func (c *PositionCompensationController) ContractWorkerDecision(ctx context.Context, req *v1.ContractWorkerDecisionReq) (*v1.ContractWorkerDecisionRes, error) {
+	return service.PositionCompensation().ContractWorkerDecision(ctx, req)
+}
+

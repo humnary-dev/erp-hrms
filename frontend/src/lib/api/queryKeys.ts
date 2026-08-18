@@ -33,6 +33,13 @@ export const workforceKeys = {
   mealAllowancePayment: () => [...workforceKeys.all, "settings", "meal-allowance-payment"] as const,
   lunchAllowancePayment: () => [...workforceKeys.all, "settings", "lunch-allowance-payment"] as const,
   exceedOvertimePayment: () => [...workforceKeys.all, "settings", "exceed-overtime-payment"] as const,
+  contractStageSetting: () => [...workforceKeys.all, "settings", "employment-contract-stage"] as const,
+  contractExpiring: (params?: { within_days?: number; plant_id?: string; department_id?: string }) =>
+    [...workforceKeys.all, "contracts", "expiring", params] as const,
+  contractEvaluations: (params?: { status?: string; plant_id?: string; department_id?: string; page?: number }) =>
+    [...workforceKeys.all, "contracts", "evaluations", params] as const,
+  contractNextSuggestion: (employeeId: string) => [...workforceKeys.all, "contracts", "next-suggestion", employeeId] as const,
+  myPendingOffer: () => [...workforceKeys.all, "contracts", "my-pending-offer"] as const,
   plants: () => [...workforceKeys.all, "org", "plants"] as const,
   departmentTree: () => [...workforceKeys.all, "org", "departments"] as const,
   orgChart: () => [...workforceKeys.all, "org", "chart"] as const,

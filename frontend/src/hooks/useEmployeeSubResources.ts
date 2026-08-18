@@ -9,6 +9,7 @@ import {
   fetchEmployeeAuditLog,
   fetchEmployeeFamily,
   fetchEmployeePaymentSettings,
+  fetchEmploymentContracts,
   fetchPositionHistory,
 } from "@/lib/api/employees";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -110,4 +111,13 @@ export function useEmployeeFamilyQuery(employeeId: string | null) {
     staleTime: 30 * 1000,
   });
 }
+
+export function useEmploymentContractsQuery() {
+  return useQuery({
+    queryKey: workforceKeys.employmentContracts(),
+    queryFn: fetchEmploymentContracts,
+    staleTime: 60 * 1000,
+  });
+}
+
 

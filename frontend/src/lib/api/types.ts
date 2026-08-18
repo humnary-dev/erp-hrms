@@ -749,3 +749,146 @@ export interface OrgChartPlantDTO {
   supervisor?: OrgChartSupervisorDTO | null;
   departments: OrgChartDepartmentDTO[];
 }
+
+// --- Contract Stage Setting & Evaluation System ---
+
+export interface EmploymentContractStageSettingDTO {
+  probation_duration_months: number;
+  fdc_renewal_duration_months: number;
+  fdc_cumulative_cap_months: number;
+  fdc_bridge_duration_months: number;
+  auto_convert_to_permanent_at_cap: boolean;
+  probation_contract_type_id?: string;
+  fdc_contract_type_id?: string;
+  permanent_contract_type_id?: string;
+  updated_at?: string;
+}
+
+export interface ContractNextSuggestionDTO {
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  join_date: string;
+  cumulative_months_tenure: number;
+  current_contract_type?: RefDTO;
+  current_contract_from: string;
+  current_contract_to: string;
+  suggested_contract_type?: RefDTO;
+  suggested_duration_months: number;
+  suggested_contract_from: string;
+  suggested_contract_to: string;
+  is_udc_cap_reached: boolean;
+  suggested_basic_salary: number;
+  recommendation_reason: string;
+}
+
+export interface ContractExpiringItemDTO {
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  plant?: RefDTO;
+  department?: RefDTO;
+  line?: RefDTO;
+  position?: RefDTO;
+  current_contract_id: string;
+  contract_type?: RefDTO;
+  contract_from: string;
+  contract_to: string;
+  days_remaining: number;
+  urgency_tier: "URGENT_15" | "SOON_30" | "NORMAL_45" | "UPCOMING_60";
+  basic_salary: number;
+  evaluation_id?: string;
+  evaluation_status?: string;
+  is_udc_cap_reached: boolean;
+}
+
+export interface ContractEvaluationItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  plant?: RefDTO;
+  department?: RefDTO;
+  line?: RefDTO;
+  position?: RefDTO;
+  current_contract_id: string;
+  current_contract_type?: RefDTO;
+  current_contract_from: string;
+  current_contract_to: string;
+  status:
+    | "PENDING_EVALUATION"
+    | "SUPERVISOR_EVALUATED"
+    | "MGMT_APPROVED"
+    | "MGMT_REJECTED"
+    | "PENDING_WORKER_ACCEPTANCE"
+    | "WORKER_ACCEPTED"
+    | "WORKER_DECLINED"
+    | "COMPLETED_RENEWED"
+    | "COMPLETED_ENDED";
+  suggested_contract_type?: RefDTO;
+  suggested_duration_months: number;
+  suggested_contract_from: string;
+  suggested_contract_to: string;
+  is_udc_cap_reached: boolean;
+  attendance_rate?: number;
+  disciplinary_count: number;
+  supervisor_score?: number;
+  supervisor_recommendation?: "RENEW" | "RENEW_WITH_PROMOTION" | "END";
+  supervisor_notes?: string;
+  evaluated_by?: string;
+  evaluated_at?: string;
+  mgmt_decision?: "APPROVE_RENEWAL" | "AUTO_UDC" | "TERMINATE";
+  proposed_basic_salary?: number;
+  proposed_duration_months?: number;
+  proposed_start_date?: string;
+  proposed_end_date?: string;
+  worker_decision?: "ACCEPTED" | "DECLINED";
+  worker_decision_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BatchRenewItemRequest {
+  employee_id: string;
+  current_contract_id: string;
+  target_contract_type_id?: string;
+  duration_months?: number;
+  new_basic_salary?: number;
+  start_date: string;
+  end_date?: string;
+}
+
+export interface ContractBatchRenewRequest {
+  items: BatchRenewItemRequest[];
+  change_reason: string;
+  evaluation_ids?: string[];
+}
+
+export interface ContractBatchRenewResponse {
+  renewed_count: number;
+  udc_converted: number;
+  fdc_renewed: number;
+  renewed_ids: string[];
+}
+
+export interface ContractEvaluationSupervisorScoreRequest {
+  supervisor_score: number;
+  supervisor_recommendation: "RENEW" | "RENEW_WITH_PROMOTION" | "END";
+  supervisor_notes?: string;
+  attendance_rate?: number;
+}
+
+export interface ContractEvaluationMgmtDecisionRequest {
+  mgmt_decision: "APPROVE_RENEWAL" | "AUTO_UDC" | "TERMINATE";
+  proposed_contract_type_id?: string;
+  proposed_duration_months?: number;
+  proposed_basic_salary: number;
+  proposed_start_date: string;
+  proposed_end_date?: string;
+  direct_execute?: boolean;
+}
+
+export interface ContractWorkerDecisionRequest {
+  decision: "ACCEPTED" | "DECLINED";
+  signature_data?: string;
+}
