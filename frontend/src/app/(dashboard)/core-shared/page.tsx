@@ -33,8 +33,9 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel, renderBooleanCheckVector, isTrueValue, isFalseValue } from "@/lib/formatters";
+import { formatCurrency } from "@/lib/utils";
 import RolePermissionsMatrix from "@/components/admin/RolePermissionsMatrix";
 import CoreEntityFormModal from "@/components/admin/CoreEntityFormModal";
 import MasterDataManagementModal from "@/components/admin/MasterDataManagementModal";
@@ -398,8 +399,7 @@ function flattenDepartmentRows(nodes: DepartmentTreeNodeDTO[], depth = 0): (Depa
 
 export default function CoreSharedPage() {
   const router = useRouter();
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
   const role = useUserRole();
   const canCreateDepartment = hasPermission(role, "departments:create");
   const canEditDepartment = hasPermission(role, "departments:edit");
@@ -578,7 +578,7 @@ export default function CoreSharedPage() {
           name: c.name,
           other_name: c.other_name || "",
           default_duration: c.default_duration_months ? `${c.default_duration_months} Months` : "Indefinite",
-          base_wage: c.default_basic_wage_monthly ? `$${c.default_basic_wage_monthly.toFixed(2)}` : "$0.00",
+          base_wage: String(c.default_basic_wage_monthly ?? 0),
           next_contract: c.next_contract ? `${c.next_contract.name} (${c.next_contract.code})` : (c.next_employment_contract_id ? "Configured" : "None (Cap Policy)"),
           status: c.is_active ? "ACTIVE" : "INACTIVE",
         })),
@@ -1290,7 +1290,7 @@ export default function CoreSharedPage() {
                               </span>
                             ) : k === "fee" || k === "contribute_fee" || k === "base_wage" ? (
                               <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
-                                ${parseFloat(String(val) || "0").toFixed(2)} / mo
+                                {formatCurrency(val)}
                               </span>
                             ) : isTrueValue(val) || isFalseValue(val) ? (
                               renderBooleanCheckVector(val)

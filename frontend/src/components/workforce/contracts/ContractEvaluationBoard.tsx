@@ -23,13 +23,13 @@ import {
 } from "@/hooks/useContractEvaluations";
 import { usePlantsQuery, useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
 import { ContractExpiringItemDTO, ContractEvaluationItemDTO } from "@/lib/api/types";
-import { THEME_CONFIGS } from "@/lib/theme";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { formatCurrency } from "@/lib/utils";
 import EmploymentContractStageSettingModal from "../settings/EmploymentContractStageSettingModal";
 
 export default function ContractEvaluationBoard() {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   // Filters
   const [urgencyFilter, setUrgencyFilter] = useState<string>("");
@@ -469,7 +469,7 @@ export default function ContractEvaluationBoard() {
                           {item.contract_type?.name || "Fixed Duration"}
                         </span>
                         <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                          ${item.basic_salary.toFixed(2)}/mo
+                          {formatCurrency(item.basic_salary)}
                         </div>
                       </td>
 

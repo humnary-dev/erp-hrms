@@ -157,7 +157,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
               <p>This employment agreement is entered between Factory Corp and <strong>{employee.lastName} {employee.firstName}</strong> (Employee Code: {employee.empCode}).</p>
               <p><strong>Position:</strong> {employee.deptName} — {employee.lineName}</p>
               <p><strong>Skill Grade:</strong> {employee.grade}</p>
-              <p><strong>Basic Wage:</strong> {formatCurrency(activeContract?.basicSalary, employee.currency || "USD")} / month</p>
+              <p><strong>Basic Wage:</strong> {formatCurrency(activeContract?.basicSalary, employee.currency || "USD")}</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setIsPreviewOpen(false)} className="px-4 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Close</button>
