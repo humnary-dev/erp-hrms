@@ -93,6 +93,7 @@ interface EditState {
   bloodType: string;
   nationalityId: string;
   nationality: string;
+  isNonExpat: boolean;
   maritalStatus: string;
   nssfNo: string;
   mobilePrimary: string;
@@ -139,6 +140,7 @@ function initEditState(employee: Employee): EditState {
     bloodType: employee.bloodType || "O+",
     nationalityId: employee.nationalityId || "",
     nationality: employee.nationality || "Cambodian",
+    isNonExpat: employee.isNonExpat !== false,
     maritalStatus: employee.maritalStatus || "SINGLE",
     nssfNo: employee.nssfNo || "",
     mobilePrimary: employee.mobilePrimary || "",
@@ -245,6 +247,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
       gender: form.gender || undefined,
       blood_type: form.bloodType || undefined,
       nationality_id: form.nationalityId || undefined,
+      is_non_expat: form.isNonExpat,
       marital_status: form.maritalStatus || undefined,
       nssf_no: form.nssfNo.trim() || undefined,
       mobile_primary: form.mobilePrimary.trim() || undefined,
@@ -514,7 +517,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </div>
           )}
 
-          {/* Nationality Dropdown (Editable, Dynamic from tbl_nationality) */}
+          {/* Nationality Dropdown (Editable, Dynamic from tbl_nationality with Non-Expat Status) */}
           {isEditing ? (
             <div>
               <label className={labelCls}>Nationality (សញ្ជាតិ / 国籍)</label>
@@ -524,10 +527,12 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 onChange={(e) => {
                   const selectedId = e.target.value;
                   const found = nationalitiesQuery.data?.find((n) => n.id === selectedId);
+                  const nonExpatFlag = found ? found.is_non_expat : true;
                   setForm({
                     ...form,
                     nationalityId: selectedId,
                     nationality: found?.name || form.nationality,
+                    isNonExpat: nonExpatFlag,
                   });
                 }}
               >
@@ -535,28 +540,71 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 {nationalitiesQuery.data && nationalitiesQuery.data.length > 0 ? (
                   nationalitiesQuery.data.map((n) => (
                     <option key={n.id} value={n.id}>
-                      {n.name} ({n.iso_code})
+                      {n.name} ({n.iso_code}) {n.is_non_expat ? "— Local" : "— Expat"}
                     </option>
                   ))
                 ) : (
                   <>
-                    <option value="00000000-0000-0000-0000-000000000701">Cambodian (KH)</option>
-                    <option value="00000000-0000-0000-0000-000000000702">Vietnamese (VN)</option>
-                    <option value="00000000-0000-0000-0000-000000000703">Chinese (CN)</option>
-                    <option value="00000000-0000-0000-0000-000000000704">Thai (TH)</option>
-                    <option value="00000000-0000-0000-0000-000000000705">Filipino (PH)</option>
-                    <option value="00000000-0000-0000-0000-000000000706">Malaysian (MY)</option>
-                    <option value="00000000-0000-0000-0000-000000000707">Indonesian (ID)</option>
-                    <option value="00000000-0000-0000-0000-000000000718">Other (XX)</option>
+                    <option value="00000000-0000-0000-0000-000000000701">Cambodian (KH) — Local</option>
+                    <option value="00000000-0000-0000-0000-000000000702">Vietnamese (VN) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000703">Chinese (CN) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000704">Thai (TH) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000705">Filipino (PH) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000706">Malaysian (MY) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000707">Indonesian (ID) — Expat</option>
+                    <option value="00000000-0000-0000-0000-000000000718">Other (XX) — Expat</option>
                   </>
                 )}
               </select>
+
+              <div className="mt-2 p-2 rounded-md bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-slate-500 font-medium">Residency & Tax Classification:</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                      form.isNonExpat
+                        ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                    }`}
+                  >
+                    {form.isNonExpat ? "Non-Expat (Local / ជនជាតិនៃប្រទេស)" : "Expat (ជនបរទេស / 外籍人员)"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <input
+                    type="checkbox"
+                    id="isNonExpatToggle"
+                    checked={form.isNonExpat}
+                    onChange={(e) => setForm({ ...form, isNonExpat: e.target.checked })}
+                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                  />
+                  <label htmlFor="isNonExpatToggle" className="text-[10px] text-slate-600 dark:text-slate-400">
+                    Non-Expat status (សម្រាប់គណនាពន្ធ និងការឈប់សម្រាកប្រចាំឆ្នាំ / 用于个税与年假资格) — Standard resident tax rates & statutory 18 days/yr annual leave
+                  </label>
+                </div>
+              </div>
             </div>
           ) : (
             <div>
-              <p className="text-[10px] text-slate-500">Nationality</p>
-              <p className="font-medium text-slate-800 dark:text-slate-200">
-                {employee.nationality || "Cambodian"}
+              <p className="text-[10px] text-slate-500">Nationality & Residency Status</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <p className="font-medium text-slate-800 dark:text-slate-200">
+                  {employee.nationality || "Cambodian"}
+                </p>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                    employee.isNonExpat !== false
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                      : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                  }`}
+                >
+                  {employee.isNonExpat !== false ? "Non-Expat (Local / ជនជាតិនៃប្រទេស)" : "Expat (ជនបរទេស / 外籍人员)"}
+                </span>
+              </div>
+              <p className="text-[9px] text-slate-400 mt-0.5">
+                {employee.isNonExpat !== false
+                  ? "Resident salary tax progressive brackets (0% - 20%) & statutory 18 days/year annual leave."
+                  : "Expatriate non-resident withholding tax rules & contract-based leave terms apply."}
               </p>
             </div>
           )}

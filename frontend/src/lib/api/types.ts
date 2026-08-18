@@ -70,6 +70,7 @@ export interface EmployeeDetailDTO extends EmployeeListItemDTO {
   nssf_no?: string;
   marital_status?: string;
   emergency_contact_relationship?: string;
+  is_non_expat?: boolean;
 }
 
 export interface PaginatedDTO<T> {
@@ -455,6 +456,7 @@ export interface EmployeePatchRequest {
   emergency_contact_name?: string;
   emergency_contact_mobile?: string;
   emergency_contact_relationship?: string;
+  is_non_expat?: boolean;
   address_line1?: string;
   address_line2?: string;
   city?: string;
@@ -472,6 +474,7 @@ export interface NationalityItem {
   id: string;
   name: string;
   iso_code: string;
+  is_non_expat: boolean;
 }
 
 /** POST /employees/:id/photo (multipart) — api/v1/workforce/employee_photo.go's

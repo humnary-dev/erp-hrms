@@ -324,6 +324,10 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 		setIfPresent(patch, newValues, "education_degree", req.EducationDegree)
 		setIfPresent(patch, newValues, "education_field_of_study", req.EducationFieldOfStudy)
 		setIfPresent(patch, newValues, "education_graduation_date", req.EducationGraduationDate)
+		if req.IsNonExpat != nil {
+			patch["is_non_expat"] = *req.IsNonExpat
+			newValues["is_non_expat"] = *req.IsNonExpat
+		}
 		if len(patch) == 0 {
 			return apierr.Validation("no fields to update")
 		}
@@ -421,16 +425,17 @@ func (s *employeeRegistryService) NationalityList(ctx context.Context, req *v1.N
 	out := []v1.NationalityItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_nationality").
-			Fields("id", "name", "iso_code").
+			Fields("id", "name", "iso_code", "is_non_expat").
 			OrderAsc("name").All()
 		if err != nil {
 			return fmt.Errorf("tbl_nationality list: %w", err)
 		}
 		for _, row := range rows {
 			out = append(out, v1.NationalityItem{
-				ID:      row["id"].String(),
-				Name:    row["name"].String(),
-				ISOCode: row["iso_code"].String(),
+				ID:         row["id"].String(),
+				Name:       row["name"].String(),
+				ISOCode:    row["iso_code"].String(),
+				IsNonExpat: row["is_non_expat"].Bool(),
 			})
 		}
 		return nil

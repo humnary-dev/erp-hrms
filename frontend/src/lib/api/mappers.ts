@@ -134,6 +134,7 @@ export function mapEmployeeDetail(dto: EmployeeDetailDTO): Employee {
     bloodType: dto.blood_type ?? "",
     nationality: dto.nationality?.name ?? "",
     nationalityId: dto.nationality?.id,
+    isNonExpat: dto.is_non_expat ?? true,
     nssfNo: dto.nssf_no,
     maritalStatus: dto.marital_status ?? "",
     mobileSecondary: dto.mobile_secondary,

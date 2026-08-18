@@ -58,6 +58,7 @@ type EmployeeDetail struct {
 	NssfNo                       string    `json:"nssf_no,omitempty"`
 	MaritalStatus                string    `json:"marital_status,omitempty"`
 	EmergencyContactRelationship string    `json:"emergency_contact_relationship,omitempty"`
+	IsNonExpat                   bool      `json:"is_non_expat"`
 	EducationSchoolName          string    `json:"education_school_name,omitempty"`
 	EducationDegree              string    `json:"education_degree,omitempty"`
 	EducationFieldOfStudy        string    `json:"education_field_of_study,omitempty"`
@@ -166,6 +167,7 @@ type EmployeePatchReq struct {
 	NssfNo                       *string `json:"nssf_no"`
 	MaritalStatus                *string `json:"marital_status" v:"in:SINGLE,MARRIED,DIVORCED,WIDOWED"`
 	EmergencyContactRelationship *string `json:"emergency_contact_relationship"`
+	IsNonExpat                   *bool   `json:"is_non_expat"`
 	EducationSchoolName          *string `json:"education_school_name"`
 	EducationDegree              *string `json:"education_degree"`
 	EducationFieldOfStudy        *string `json:"education_field_of_study"`
@@ -334,9 +336,10 @@ type BiometricEnrollmentRes struct {
 }
 
 type NationalityItem struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	ISOCode string `json:"iso_code"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	ISOCode    string `json:"iso_code"`
+	IsNonExpat bool   `json:"is_non_expat"`
 }
 
 type NationalityListReq struct {
