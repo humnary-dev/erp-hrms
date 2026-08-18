@@ -67,6 +67,9 @@ export interface EmployeeDetailDTO extends EmployeeListItemDTO {
   hazardous_duty_flag: boolean;
   biometric_method?: string;
   is_archived: boolean;
+  nssf_no?: string;
+  marital_status?: string;
+  emergency_contact_relationship?: string;
 }
 
 export interface PaginatedDTO<T> {
@@ -418,6 +421,12 @@ export interface EmployeePatchRequest {
   reports_to_id?: string;
   hazardous_duty_flag?: boolean;
   change_reason: string;
+}
+
+export interface NationalityItem {
+  id: string;
+  name: string;
+  iso_code: string;
 }
 
 /** POST /employees/:id/photo (multipart) — api/v1/workforce/employee_photo.go's

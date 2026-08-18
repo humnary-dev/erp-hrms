@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   History,
   X,
+  Lock,
+  Calendar,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
@@ -22,7 +24,7 @@ import { useEmployeeCodeHistoryQuery } from "@/hooks/useEmployeeSubResources";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { usePatchEmployeeMutation } from "@/hooks/useEmployeeMutations";
-import { useEmployeesQuery } from "@/hooks/useEmployees";
+import { useEmployeesQuery, useNationalitiesQuery } from "@/hooks/useEmployees";
 import { EmployeePatchRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
 
@@ -68,11 +70,20 @@ const CAMBODIA_PROVINCES = [
 ];
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "UNKNOWN"];
-const MARITAL_STATUSES = ["SINGLE", "MARRIED", "DIVORCED", "WIDOWED"];
+
+// 3-Language Marital Status (English, Khmer, Chinese) matching Gender pattern
+const MARITAL_STATUSES = [
+  { value: "SINGLE", label: "Single (នៅលីវ / 未婚)" },
+  { value: "MARRIED", label: "Married (រៀបការ / 已婚)" },
+  { value: "DIVORCED", label: "Divorced (លែងលះ / 离异)" },
+  { value: "WIDOWED", label: "Widowed (ពោះម៉ាយ/មេម៉ាយ / 丧偶)" },
+];
+
+// 3-Language Gender (English, Khmer, Chinese)
 const GENDERS = [
   { value: "MALE", label: "Male (ប្រុស / 男)" },
   { value: "FEMALE", label: "Female (ស្រី / 女)" },
-  { value: "OTHER", label: "Other" },
+  { value: "OTHER", label: "Other (ផ្សេងៗ / 其他)" },
 ];
 
 interface EditState {
@@ -80,6 +91,7 @@ interface EditState {
   preferredName: string;
   gender: string;
   bloodType: string;
+  nationalityId: string;
   nationality: string;
   maritalStatus: string;
   nssfNo: string;
@@ -126,6 +138,7 @@ function initEditState(employee: Employee): EditState {
     preferredName: employee.preferredName || "",
     gender: employee.gender || "MALE",
     bloodType: employee.bloodType || "O+",
+    nationalityId: employee.nationalityId || "",
     nationality: employee.nationality || "Cambodian",
     maritalStatus: employee.maritalStatus || "SINGLE",
     nssfNo: employee.nssfNo || "",
@@ -151,6 +164,8 @@ function initEditState(employee: Employee): EditState {
 
 const inputCls =
   "w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md p-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 transition-colors";
+const readOnlyControlCls =
+  "w-full bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-md p-1.5 text-xs text-slate-700 dark:text-slate-300 cursor-not-allowed select-none transition-colors";
 const labelCls = "text-[10px] text-slate-600 dark:text-slate-400 block mb-1 font-medium";
 
 export default function PersonalPiiTab({ employee }: { employee: Employee }) {
@@ -162,6 +177,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
   const [isCodeHistoryModalOpen, setIsCodeHistoryModalOpen] = useState(false);
   const { data: codeHistory } = useEmployeeCodeHistoryQuery(employee.id);
+  const nationalitiesQuery = useNationalitiesQuery();
   const role = useUserRole();
   const canEdit = hasPermission(role, "employees:edit") && employee.status !== "TERMINATED";
   const patchMutation = usePatchEmployeeMutation();
@@ -179,8 +195,26 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
     ? "Chinese"
     : "Khmer";
 
+  // Marital Status display label helper
+  const maritalStatusObj = MARITAL_STATUSES.find((m) => m.value === employee.maritalStatus);
+  const maritalStatusDisplay = maritalStatusObj ? maritalStatusObj.label : employee.maritalStatus ? formatLabel(employee.maritalStatus) : "Single (នៅលីវ / 未婚)";
+
+  // Gender display label helper
+  const genderObj = GENDERS.find((g) => g.value === employee.gender);
+  const genderDisplay = genderObj ? genderObj.label : employee.gender || "—";
+
   const startEdit = () => {
-    setForm(initEditState(employee));
+    // If employee has nationality name but not nationalityId, attempt matching against nationalities list
+    const initialState = initEditState(employee);
+    if (!initialState.nationalityId && nationalitiesQuery.data) {
+      const match = nationalitiesQuery.data.find(
+        (n) => n.name.toLowerCase() === (employee.nationality || "").toLowerCase()
+      );
+      if (match) {
+        initialState.nationalityId = match.id;
+      }
+    }
+    setForm(initialState);
     setError("");
     setIsEditing(true);
   };
@@ -212,6 +246,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
       preferred_name: form.preferredName.trim() || form.fullName.trim(),
       gender: form.gender || undefined,
       blood_type: form.bloodType || undefined,
+      nationality_id: form.nationalityId || undefined,
       marital_status: form.maritalStatus || undefined,
       nssf_no: form.nssfNo.trim() || undefined,
       mobile_primary: form.mobilePrimary.trim() || undefined,
@@ -256,6 +291,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
         <div className="flex items-center gap-2">
           {!isErased && (
             <button
+              type="button"
               onClick={() => setShowUnmasked(!showUnmasked)}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-medium transition-colors"
             >
@@ -265,6 +301,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           )}
           {canEdit && !isEditing && (
             <button
+              type="button"
               onClick={startEdit}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 font-medium transition-colors"
             >
@@ -334,40 +371,106 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </div>
           )}
 
-          {/* English Name (Read-Only) */}
-          <div>
-            <p className="text-[10px] text-slate-500">English Passport Name</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200">
-              {employee.firstNameEn} {employee.lastNameEn}
-            </p>
-          </div>
-
-          {/* National ID (Encrypted) */}
-          <div>
-            <p className="text-[10px] text-slate-500">National ID (AES-256)</p>
-            {isErased ? (
-              <span className="font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30 text-xs font-bold">
-                [ERASED]
-              </span>
-            ) : (
-              <p className={`font-mono ${themeConfig.textAccent} font-semibold`}>
-                {maskPii(employee.nationalId, showUnmasked)}
-              </p>
-            )}
-          </div>
-
-          {/* Date of Birth */}
-          <div>
-            <p className="text-[10px] text-slate-500">Date of Birth</p>
-            <p className="font-medium text-slate-800 dark:text-slate-200 font-mono">
-              {formatDate(employee.dateOfBirth)}
-            </p>
-          </div>
-
-          {/* Gender / Sex (Editable) */}
+          {/* English Name (Matched Read-Only Form Control in Edit Mode) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>Sex / Gender</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className={labelCls}>English Passport Name</label>
+                <span className="text-[9px] text-slate-400 font-medium flex items-center gap-0.5">
+                  <Lock className="w-2.5 h-2.5" /> Read-only
+                </span>
+              </div>
+              <input
+                readOnly
+                disabled
+                className={readOnlyControlCls}
+                value={`${employee.firstNameEn || ""} ${employee.lastNameEn || ""}`.trim() || "—"}
+              />
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">English Passport Name</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                {employee.firstNameEn} {employee.lastNameEn}
+              </p>
+            </div>
+          )}
+
+          {/* National ID (Matched Read-Only Form Control with Mask Toggle in Edit Mode) */}
+          {isEditing ? (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className={labelCls}>National ID (AES-256 KMS)</label>
+                <span className="text-[9px] text-slate-400 font-medium flex items-center gap-0.5">
+                  <Lock className="w-2.5 h-2.5" /> Read-only
+                </span>
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  readOnly
+                  disabled
+                  className={`${readOnlyControlCls} pr-8 font-mono`}
+                  value={isErased ? "[ERASED]" : maskPii(employee.nationalId, showUnmasked)}
+                />
+                {!isErased && (
+                  <button
+                    type="button"
+                    onClick={() => setShowUnmasked(!showUnmasked)}
+                    className="absolute right-2 text-slate-400 hover:text-blue-500 transition-colors"
+                    title={showUnmasked ? "Mask PII" : "Unmask PII"}
+                  >
+                    {showUnmasked ? <EyeOff className="w-3.5 h-3.5 text-amber-500" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">National ID (AES-256)</p>
+              {isErased ? (
+                <span className="font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30 text-xs font-bold">
+                  [ERASED]
+                </span>
+              ) : (
+                <p className={`font-mono ${themeConfig.textAccent} font-semibold`}>
+                  {maskPii(employee.nationalId, showUnmasked)}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Date of Birth (Matched Read-Only Form Control with Calendar Icon in Edit Mode) */}
+          {isEditing ? (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className={labelCls}>Date of Birth</label>
+                <span className="text-[9px] text-slate-400 font-medium flex items-center gap-0.5">
+                  <Lock className="w-2.5 h-2.5" /> Read-only
+                </span>
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  readOnly
+                  disabled
+                  className={`${readOnlyControlCls} pr-8 font-mono`}
+                  value={formatDate(employee.dateOfBirth)}
+                />
+                <Calendar className="w-3.5 h-3.5 absolute right-2 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-slate-500">Date of Birth</p>
+              <p className="font-medium text-slate-800 dark:text-slate-200 font-mono">
+                {formatDate(employee.dateOfBirth)}
+              </p>
+            </div>
+          )}
+
+          {/* Gender / Sex (Editable with Trilingual 3-Language labels) */}
+          {isEditing ? (
+            <div>
+              <label className={labelCls}>Sex / Gender (ភេទ / 性别)</label>
               <select
                 className={inputCls}
                 value={form.gender}
@@ -384,7 +487,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <div>
               <p className="text-[10px] text-slate-500">Sex / Gender</p>
               <p className="font-medium text-slate-800 dark:text-slate-200">
-                {employee.gender === "MALE" ? "Male" : employee.gender === "FEMALE" ? "Female" : employee.gender || "—"}
+                {genderDisplay}
               </p>
             </div>
           )}
@@ -392,7 +495,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {/* Blood Type (Editable) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>Blood Type</label>
+              <label className={labelCls}>Blood Type (ប្រភេទឈាម / 血型)</label>
               <select
                 className={inputCls}
                 value={form.bloodType}
@@ -414,16 +517,43 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </div>
           )}
 
-          {/* Nationality (Editable) */}
+          {/* Nationality Dropdown (Editable, Dynamic from tbl_nationality) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>Nationality</label>
-              <input
+              <label className={labelCls}>Nationality (សញ្ជាតិ / 国籍)</label>
+              <select
                 className={inputCls}
-                value={form.nationality}
-                placeholder="e.g. Cambodian"
-                onChange={(e) => setForm({ ...form, nationality: e.target.value })}
-              />
+                value={form.nationalityId || ""}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  const found = nationalitiesQuery.data?.find((n) => n.id === selectedId);
+                  setForm({
+                    ...form,
+                    nationalityId: selectedId,
+                    nationality: found?.name || form.nationality,
+                  });
+                }}
+              >
+                <option value="">Select Nationality...</option>
+                {nationalitiesQuery.data && nationalitiesQuery.data.length > 0 ? (
+                  nationalitiesQuery.data.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.name} ({n.iso_code})
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="00000000-0000-0000-0000-000000000701">Cambodian (KH)</option>
+                    <option value="00000000-0000-0000-0000-000000000702">Vietnamese (VN)</option>
+                    <option value="00000000-0000-0000-0000-000000000703">Chinese (CN)</option>
+                    <option value="00000000-0000-0000-0000-000000000704">Thai (TH)</option>
+                    <option value="00000000-0000-0000-0000-000000000705">Filipino (PH)</option>
+                    <option value="00000000-0000-0000-0000-000000000706">Malaysian (MY)</option>
+                    <option value="00000000-0000-0000-0000-000000000707">Indonesian (ID)</option>
+                    <option value="00000000-0000-0000-0000-000000000718">Other (XX)</option>
+                  </>
+                )}
+              </select>
             </div>
           ) : (
             <div>
@@ -434,18 +564,18 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             </div>
           )}
 
-          {/* Marital Status (Editable) */}
+          {/* Marital Status (Editable with Trilingual 3-Language labels) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>Marital Status</label>
+              <label className={labelCls}>Marital Status (ស្ថានភាពអាពាហ៍ពិពាហ៍ / 婚姻状况)</label>
               <select
                 className={inputCls}
                 value={form.maritalStatus}
                 onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}
               >
                 {MARITAL_STATUSES.map((ms) => (
-                  <option key={ms} value={ms}>
-                    {formatLabel(ms)}
+                  <option key={ms.value} value={ms.value}>
+                    {ms.label}
                   </option>
                 ))}
               </select>
@@ -454,7 +584,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <div>
               <p className="text-[10px] text-slate-500">Marital Status</p>
               <p className="font-medium text-slate-800 dark:text-slate-200">
-                {employee.maritalStatus ? formatLabel(employee.maritalStatus) : "Single"}
+                {maritalStatusDisplay}
               </p>
             </div>
           )}
@@ -462,7 +592,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {/* NSSF No (Editable) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>NSSF Card No.</label>
+              <label className={labelCls}>NSSF Card No. (ប.ស.ស / 社保号)</label>
               <input
                 className={`${inputCls} font-mono`}
                 value={form.nssfNo}
@@ -482,7 +612,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {/* Labor Book No (Editable) */}
           {isEditing ? (
             <div>
-              <label className={labelCls}>Labor Book No.</label>
+              <label className={labelCls}>Labor Book No. (សៀវភៅការងារ / 劳工证)</label>
               <input
                 className={`${inputCls} font-mono`}
                 value={form.laborBookNo}
@@ -785,7 +915,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <label className={labelCls}>Change Reason (Mandatory for Compliance Audit)</label>
             <input
               className={inputCls}
-              placeholder="e.g. Updated employee address and marital status per official registration card"
+              placeholder="e.g. Updated employee address, nationality, and marital status per official registration card"
               value={form.changeReason}
               onChange={(e) => setForm({ ...form, changeReason: e.target.value })}
             />
@@ -793,12 +923,14 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
           {error && <p className="text-xs text-rose-500 dark:text-rose-400">{error}</p>}
           <div className="flex items-center justify-end gap-2">
             <button
+              type="button"
               onClick={cancelEdit}
               className="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-xs transition-colors font-medium"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={patchMutation.isPending || !form.changeReason.trim()}
               className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded text-xs font-semibold transition-colors shadow-xs"

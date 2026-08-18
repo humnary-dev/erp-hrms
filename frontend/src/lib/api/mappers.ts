@@ -1,0 +1,270 @@
+import {
+  AuditLogRecord,
+  BankAccountRecord,
+  CodeHistoryRecord,
+  ContractRecord,
+  DisciplinaryRecord,
+  DocumentRecord,
+  Employee,
+  PositionHistoryRecord,
+} from "@/types/workforce";
+import {
+  AuditLogItemDTO,
+  BankAccountItemDTO,
+  CodeHistoryItemDTO,
+  ContractHistoryItemDTO,
+  DisciplinaryDetailDTO,
+  DisciplinaryListItemDTO,
+  DocumentItemDTO,
+  EmployeeDetailDTO,
+  EmployeeListItemDTO,
+  PositionHistoryItemDTO,
+} from "./types";
+
+function splitFullName(fullName: string | undefined): { lastName: string; firstName: string } {
+  const name = fullName ?? "";
+  const [lastName, ...rest] = name.split(" ");
+  return { lastName: lastName ?? "", firstName: rest.join(" ") || name };
+}
+
+/**
+ * Shared by both the list-row and detail mappers — every field here comes from
+ * EmployeeListItemDTO, which EmployeeDetailDTO extends. Table rows only ever carry this subset;
+ * the detail fetch adds PII/employment-meta fields on top (see mapEmployeeDetail).
+ *
+ * The list endpoint's `fields` query param (backend dbkit's Lister projection) means dto here may
+ * only carry a subset of keys — every access below is defensive against an omitted field rather
+ * than assuming the full DTO shape.
+ */
+function mapListFields(dto: EmployeeListItemDTO): Omit<Employee, "isErased" | DetailOnlyFields> {
+  const { lastName, firstName } = splitFullName(dto.full_name);
+  return {
+    id: dto.id,
+    empCode: dto.emp_code ?? "",
+    badgeNo: dto.badge_no,
+    firstName,
+    lastName,
+    firstNameEn: firstName,
+    lastNameEn: lastName,
+    mobilePrimary: dto.mobile_primary ?? "",
+    photoUrl: dto.photo_url ?? undefined,
+    joinDate: dto.join_date ?? "",
+    // employee_type was renamed employment_contract (a RefBrief) — the frontend's ContractType
+    // union still keys off the tbl_employment_contract.code value (PERMANENT/PROBATION/FDC/...).
+    employeeType: (dto.employment_contract?.code ?? "") as Employee["employeeType"],
+    employmentContractId: dto.employment_contract?.id,
+    status: (dto.employee_status ?? "") as Employee["status"],
+    plantId: dto.plant?.id,
+    plantName: dto.plant?.name ?? "",
+    deptId: dto.department?.id,
+    deptName: dto.department?.name ?? "",
+    lineId: dto.line?.id,
+    lineName: dto.line?.name ?? "",
+    shiftGroup: dto.shift?.name ?? "",
+    grade: dto.grade?.name ?? "",
+    position: dto.position ? { id: dto.position.id, name: dto.position.name } : undefined,
+  };
+}
+
+type DetailOnlyFields =
+  | "preferredName"
+  | "nationalId"
+  | "gender"
+  | "dateOfBirth"
+  | "bloodType"
+  | "nationality"
+  | "maritalStatus"
+  | "mobileSecondary"
+  | "emergencyContactName"
+  | "emergencyContactMobile"
+  | "addressLine1"
+  | "addressLine2"
+  | "city"
+  | "state"
+  | "postalCode"
+  | "currentAddress"
+  | "educationDegree"
+  | "probationEndDate"
+  | "basicWageMonthly"
+  | "overtimeHourlyRate"
+  | "overtimeBasicWageMonthly"
+  | "supervisorId"
+  | "supervisorName"
+  | "laborBookNo"
+  | "payFrequency"
+  | "currency"
+  | "hazardousDutyFlag"
+  | "biometricMethod"
+  | "isArchived";
+
+export function mapEmployeeListItem(dto: EmployeeListItemDTO): Employee {
+  return {
+    ...mapListFields(dto),
+    preferredName: undefined,
+    nationalId: "",
+    gender: "",
+    dateOfBirth: "",
+    bloodType: "",
+    nationality: "",
+    maritalStatus: "",
+    emergencyContactName: "",
+    emergencyContactMobile: "",
+    currentAddress: "",
+    educationDegree: "",
+    basicWageMonthly: 0,
+    overtimeHourlyRate: 0,
+    overtimeBasicWageMonthly: 0,
+    payFrequency: "",
+    currency: "",
+    hazardousDutyFlag: false,
+    isArchived: false,
+    isErased: false,
+  };
+}
+
+export function mapEmployeeDetail(dto: EmployeeDetailDTO): Employee {
+  const isErased = dto.national_id === "[ERASED]";
+  const addressParts = [dto.city, dto.state, dto.postal_code].filter(Boolean);
+  return {
+    ...mapListFields(dto),
+    preferredName: dto.preferred_name,
+    nationalId: dto.national_id ?? "",
+    gender: (dto.gender as Employee["gender"]) ?? "",
+    dateOfBirth: dto.date_of_birth ?? "",
+    bloodType: dto.blood_type ?? "",
+    nationality: dto.nationality?.name ?? "",
+    nationalityId: dto.nationality?.id,
+    nssfNo: dto.nssf_no,
+    maritalStatus: dto.marital_status ?? "",
+    mobileSecondary: dto.mobile_secondary,
+    emergencyContactName: dto.emergency_contact_name ?? "",
+    emergencyContactMobile: dto.emergency_contact_mobile ?? "",
+    emergencyContactRelationship: dto.emergency_contact_relationship,
+    addressLine1: dto.address_line1,
+    addressLine2: dto.address_line2,
+    city: dto.city,
+    state: dto.state,
+    postalCode: dto.postal_code,
+    currentAddress: dto.address_line1 || addressParts.join(", "),
+    educationDegree: "",
+    probationEndDate: dto.probation_end_date,
+    basicWageMonthly: dto.basic_wage_monthly ?? 0,
+    overtimeHourlyRate: dto.overtime_basic_wage_monthly ?? 0,
+    overtimeBasicWageMonthly: dto.overtime_basic_wage_monthly ?? 0,
+    supervisorId: dto.reports_to?.id,
+    supervisorName: dto.reports_to?.name,
+    laborBookNo: dto.labor_book_no,
+    payFrequency: (dto.pay_frequency as Employee["payFrequency"]) || "",
+    currency: dto.currency ?? "",
+    hazardousDutyFlag: dto.hazardous_duty_flag ?? false,
+    biometricMethod: dto.biometric_method,
+    isArchived: dto.is_archived ?? false,
+    isErased,
+  };
+}
+
+export function mapContractHistory(dto: ContractHistoryItemDTO): ContractRecord {
+  return {
+    id: dto.id,
+    contractNo: `${dto.employment_contract?.code ?? "CTR"}-${dto.id.slice(0, 8)}`,
+    contractType: dto.employment_contract?.name ?? dto.employment_contract?.code ?? "",
+    fromDate: dto.contract_from ?? "",
+    toDate: dto.contract_to ?? "",
+    basicSalary: dto.basic_salary ?? 0,
+    status: dto.status,
+    documentUrl: undefined,
+  };
+}
+
+export function mapPositionHistory(dto: PositionHistoryItemDTO): PositionHistoryRecord {
+  return {
+    id: dto.id,
+    effectiveDate: dto.valid_from,
+    plantName: dto.plant?.name ?? "",
+    deptName: dto.department?.name ?? "",
+    lineName: dto.line?.name ?? "",
+    grade: dto.grade?.name ?? "",
+    shiftGroup: dto.shift?.name ?? "",
+    basicWageMonthly: dto.basic_wage_monthly,
+    currency: dto.currency,
+    changeReason: dto.change_reason,
+    approvedBy: "",
+  };
+}
+
+export function mapBankAccount(dto: BankAccountItemDTO): BankAccountRecord {
+  return {
+    id: dto.id,
+    bankName: dto.bank_name,
+    accountNo: dto.account_no,
+    accountName: dto.account_holder,
+    splitPct: dto.split_pct,
+    isPrimary: dto.is_primary,
+    isOnHold: Boolean(dto.hold_until),
+    holdUntil: dto.hold_until,
+  };
+}
+
+export function mapDocument(dto: DocumentItemDTO): DocumentRecord {
+  return {
+    id: dto.id,
+    category: dto.doc_type,
+    fileName: dto.doc_label,
+    fileSize: "",
+    uploadedAt: dto.uploaded_at,
+    expiryDate: dto.expiry_date,
+    status: dto.is_verified ? "UPLOADED" : dto.expiry_date && new Date(dto.expiry_date) < new Date() ? "EXPIRED" : "UPLOADED",
+    fileHash: dto.file_hash ?? "",
+  };
+}
+
+export function mapDisciplinaryListItem(dto: DisciplinaryListItemDTO): DisciplinaryRecord {
+  return {
+    id: dto.id,
+    referenceNo: dto.reference_no,
+    incidentDate: dto.incident_date,
+    type: dto.record_type as DisciplinaryRecord["type"],
+    severity: dto.severity as DisciplinaryRecord["severity"],
+    description: dto.violation_summary,
+    issuedBy: "",
+    status: dto.status as DisciplinaryRecord["status"],
+  };
+}
+
+export function mapDisciplinaryDetail(dto: DisciplinaryDetailDTO): DisciplinaryRecord {
+  return {
+    id: dto.id,
+    referenceNo: dto.reference_no,
+    incidentDate: dto.incident_date,
+    type: dto.record_type as DisciplinaryRecord["type"],
+    severity: dto.severity as DisciplinaryRecord["severity"],
+    description: dto.description || dto.violation_summary,
+    issuedBy: dto.issued_by ?? "",
+    status: dto.status as DisciplinaryRecord["status"],
+    hasScan: dto.scans.length > 0,
+  };
+}
+
+export function mapAuditLogEntry(dto: AuditLogItemDTO): AuditLogRecord {
+  return {
+    id: dto.id,
+    action: dto.action,
+    fieldName: dto.field_name,
+    oldValue: dto.old_value,
+    newValue: dto.new_value,
+    changedBy: dto.changed_by,
+    timestamp: dto.changed_at,
+    ipAddress: dto.ip_address,
+    employeeId: dto.employee_id,
+  };
+}
+
+export function mapCodeHistory(dto: CodeHistoryItemDTO, index: number): CodeHistoryRecord {
+  return {
+    id: `${dto.emp_code}-${dto.valid_from}-${index}`,
+    empCode: dto.emp_code,
+    validFrom: dto.valid_from,
+    validTo: dto.valid_to ?? null,
+    changeReason: dto.change_reason,
+  };
+}

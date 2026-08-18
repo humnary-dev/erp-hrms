@@ -25,6 +25,7 @@ type IEmployeeRegistry interface {
 	BiometricEnroll(ctx context.Context, req *v1.BiometricEnrollmentReq) (*v1.BiometricEnrollmentRes, error)
 	UploadPhoto(ctx context.Context, req *v1.EmployeePhotoUploadReq) (*v1.EmployeePhotoUploadRes, error)
 	GetPhoto(ctx context.Context, req *v1.EmployeePhotoReq) (*v1.EmployeePhotoRes, error)
+	NationalityList(ctx context.Context, req *v1.NationalityListReq) (*v1.NationalityListRes, error)
 }
 
 type IEmployeeCodeSettings interface {

@@ -102,6 +102,7 @@ export interface Employee {
   dateOfBirth: string;
   bloodType: string;
   nationality: string;
+  nationalityId?: string;
   nssfNo?: string;
   /** No marital_status field exists in the real backend schema/API — always empty. */
   maritalStatus: string;

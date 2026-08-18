@@ -416,3 +416,28 @@ func (s *employeeRegistryService) Reinstate(ctx context.Context, req *v1.Employe
 	}
 	return &v1.EmployeeReinstateRes{ID: req.ID, EmployeeStatus: "ACTIVE"}, nil
 }
+
+func (s *employeeRegistryService) NationalityList(ctx context.Context, req *v1.NationalityListReq) (*v1.NationalityListRes, error) {
+	out := []v1.NationalityItem{}
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		rows, err := dbkit.Model(ctx, "tbl_nationality").
+			Fields("id", "name", "iso_code").
+			OrderAsc("name").All()
+		if err != nil {
+			return fmt.Errorf("tbl_nationality list: %w", err)
+		}
+		for _, row := range rows {
+			out = append(out, v1.NationalityItem{
+				ID:      row["id"].String(),
+				Name:    row["name"].String(),
+				ISOCode: row["iso_code"].String(),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.NationalityListRes{Data: out}, nil
+}
+

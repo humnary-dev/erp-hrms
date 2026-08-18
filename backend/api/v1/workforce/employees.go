@@ -332,3 +332,19 @@ type BiometricEnrollmentRes struct {
 	BiometricMethod     string `json:"biometric_method"`
 	BiometricEnrolledAt string `json:"biometric_enrolled_at"`
 }
+
+type NationalityItem struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	ISOCode string `json:"iso_code"`
+}
+
+type NationalityListReq struct {
+	g.Meta `path:"/nationalities" method:"get" tags:"Employee Registry" summary:"List standard nationalities"`
+}
+
+type NationalityListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []NationalityItem `json:"data"`
+}
+

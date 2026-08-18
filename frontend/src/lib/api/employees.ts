@@ -38,6 +38,7 @@ import {
   EmployeePaymentSettingItemDTO,
   EmployeePhotoResponse,
   EmployeePhotoUploadResponse,
+  NationalityItem,
   OrgChartPlantDTO,
   OrgChartSupervisorDTO,
   PaginatedDTO,
@@ -59,7 +60,7 @@ export interface EmployeeListResult {
 
 export async function fetchEmployees(query: EmployeeListQuery): Promise<EmployeeListResult> {
   const result = await apiFetch<PaginatedDTO<EmployeeListItemDTO>>("/employees", { query });
-  return { employees: result.data.map(mapEmployeeListItem), meta: result.meta };
+  return { employees: (result.data ?? []).map(mapEmployeeListItem), meta: result.meta };
 }
 
 export async function fetchEmployeeCount(query: Pick<EmployeeListQuery, "employee_status" | "search">): Promise<number> {
@@ -90,7 +91,7 @@ export async function fetchDisciplinaryRecords(employeeId: string) {
   const res = await apiFetch<{ data: DisciplinaryListItemDTO[]; escalation_flagged: boolean }>(
     `/employees/${employeeId}/disciplinary-records`
   );
-  return { records: res.data.map(mapDisciplinaryListItem), escalationFlagged: res.escalation_flagged };
+  return { records: (res.data ?? []).map(mapDisciplinaryListItem), escalationFlagged: res.escalation_flagged };
 }
 
 export async function fetchDisciplinaryRecordDetail(employeeId: string, recordId: string) {
@@ -132,6 +133,11 @@ export async function fetchEmployeePhotoUrl(employeeId: string): Promise<Employe
   return await apiFetch<EmployeePhotoResponse>(`/employees/${employeeId}/photo`);
 }
 
+export async function fetchNationalities(): Promise<NationalityItem[]> {
+  const res = await apiFetch<{ data: NationalityItem[] }>("/nationalities");
+  return res.data;
+}
+
 /**
  * §4.2 has no `POST /employees/:id/erase-pii` route (backend/internal/consts/rbac.go's
  * RoutePermissions has no entry for it either) — this was built in Phase 6 against a mock with no
@@ -152,19 +158,22 @@ export async function createPositionChange(employeeId: string, payload: CreatePo
 
 export async function fetchPositionHistory(employeeId: string) {
   const res = await apiFetch<{ data: PositionHistoryItemDTO[] }>(`/employees/${employeeId}/positions`);
-  return res.data.map(mapPositionHistory);
+  return (res.data ?? []).map(mapPositionHistory);
 }
 
 export async function fetchContractHistory(employeeId: string) {
   const res = await apiFetch<{ data: ContractHistoryItemDTO[] }>(`/employees/${employeeId}/contracts`);
-  return res.data.map(mapContractHistory);
+  return (res.data ?? []).map(mapContractHistory);
 }
 
 export async function fetchBankAccounts(employeeId: string, unmask = false) {
   const res = await apiFetch<{ data: BankAccountItemDTO[] }>(`/employees/${employeeId}/bank-accounts`, {
     query: { unmask: unmask || undefined },
   });
-  return res.data.map(mapBankAccount);
+  // Go's `Data []BankAccountItem` (no omitempty) marshals as JSON `null`, not `[]`, when an
+  // employee has zero rows — an unguarded `.map` on that crashes the tab, which is exactly what
+  // happens for an employee with no bank accounts yet.
+  return (res.data ?? []).map(mapBankAccount);
 }
 
 export async function createBankAccount(employeeId: string, payload: CreateBankAccountRequest): Promise<{ id: string }> {
@@ -180,7 +189,7 @@ export async function patchBankAccount(employeeId: string, accountId: string, pa
 
 export async function fetchDocuments(employeeId: string) {
   const res = await apiFetch<{ data: DocumentItemDTO[] }>(`/employees/${employeeId}/documents`);
-  return res.data.map(mapDocument);
+  return (res.data ?? []).map(mapDocument);
 }
 
 export async function fetchDocumentDownloadUrl(employeeId: string, docId: string) {
@@ -189,14 +198,14 @@ export async function fetchDocumentDownloadUrl(employeeId: string, docId: string
 
 export async function fetchCodeHistory(employeeId: string) {
   const res = await apiFetch<{ data: CodeHistoryItemDTO[] }>(`/employees/${employeeId}/code-history`);
-  return res.data.map(mapCodeHistory);
+  return (res.data ?? []).map(mapCodeHistory);
 }
 
 export async function fetchEmployeeAuditLog(employeeId: string) {
   const res = await apiFetch<PaginatedDTO<AuditLogItemDTO> & { data: AuditLogItemDTO[] }>(`/employees/${employeeId}/audit-log`, {
     query: { page: 1, page_size: 100 },
   });
-  return { entries: res.data.map(mapAuditLogEntry), meta: res.meta };
+  return { entries: (res.data ?? []).map(mapAuditLogEntry), meta: res.meta };
 }
 
 /**
@@ -237,7 +246,7 @@ export async function assignPaymentSetting(employeeId: string, payload: AssignPa
 
 export async function fetchGlobalAuditLog(): Promise<{ entries: ReturnType<typeof mapAuditLogEntry>[]; meta: PaginatedDTO<AuditLogItemDTO>["meta"] }> {
   const result = await apiFetch<PaginatedDTO<AuditLogItemDTO>>("/audit-log", { query: { page: 1, page_size: 50 } });
-  return { entries: result.data.map(mapAuditLogEntry), meta: result.meta };
+  return { entries: (result.data ?? []).map(mapAuditLogEntry), meta: result.meta };
 }
 
 // --- Org structure dropdowns (used by AddEmployeeWizard) ---
