@@ -39,7 +39,6 @@ export default function ContractFormModal({
   const [defaultDurationMonths, setDefaultDurationMonths] = useState<number>(2);
   const [defaultBasicWageMonthly, setDefaultBasicWageMonthly] = useState<number>(220);
   const [nextEmploymentContractId, setNextEmploymentContractId] = useState<string>("");
-  const [nextContractDurationMonths, setNextContractDurationMonths] = useState<number>(6);
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState("");
 
@@ -54,7 +53,6 @@ export default function ContractFormModal({
       setDefaultDurationMonths(editingContract.default_duration_months || 0);
       setDefaultBasicWageMonthly(editingContract.default_basic_wage_monthly || 0);
       setNextEmploymentContractId(editingContract.next_employment_contract_id || "");
-      setNextContractDurationMonths(editingContract.next_contract_duration_months || 0);
       setIsActive(editingContract.is_active);
     } else {
       setCode("");
@@ -63,7 +61,6 @@ export default function ContractFormModal({
       setDefaultDurationMonths(2);
       setDefaultBasicWageMonthly(220);
       setNextEmploymentContractId("");
-      setNextContractDurationMonths(6);
       setIsActive(true);
     }
   }, [isOpen, editingContract]);
@@ -98,7 +95,6 @@ export default function ContractFormModal({
             default_duration_months: defaultDurationMonths > 0 ? defaultDurationMonths : undefined,
             default_basic_wage_monthly: defaultBasicWageMonthly,
             next_employment_contract_id: nextEmploymentContractId || undefined,
-            next_contract_duration_months: nextContractDurationMonths > 0 ? nextContractDurationMonths : undefined,
             is_active: isActive,
           },
         },
@@ -122,7 +118,6 @@ export default function ContractFormModal({
           default_duration_months: defaultDurationMonths > 0 ? defaultDurationMonths : undefined,
           default_basic_wage_monthly: defaultBasicWageMonthly,
           next_employment_contract_id: nextEmploymentContractId || undefined,
-          next_contract_duration_months: nextContractDurationMonths > 0 ? nextContractDurationMonths : undefined,
           is_active: isActive,
         },
         {
@@ -263,42 +258,26 @@ export default function ContractFormModal({
                 <span>Next Contract Progression Rule (ដំណាក់កាលកិច្ចសន្យាបន្ត)</span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                When workers successfully complete this contract stage, automatically suggest this contract type and duration.
+                When workers successfully complete this contract stage, automatically suggest this next contract type.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <div>
-                  <label className="text-[10px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
-                    Next Contract Type
-                  </label>
-                  <select
-                    value={nextEmploymentContractId}
-                    onChange={(e) => setNextEmploymentContractId(e.target.value)}
-                    disabled={isPending}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                  >
-                    <option value="">None / Auto Policy (Standard Cap)</option>
-                    {otherContracts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
-                    Next Duration (Months)
-                  </label>
-                  <NumericInput
-                    value={nextContractDurationMonths}
-                    onChange={setNextContractDurationMonths}
-                    min={0}
-                    max={36}
-                    disabled={isPending}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-1.5 text-xs text-slate-900 dark:text-slate-100"
-                  />
-                </div>
+              <div className="pt-1">
+                <label className="text-[10px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
+                  Next Contract Type
+                </label>
+                <select
+                  value={nextEmploymentContractId}
+                  onChange={(e) => setNextEmploymentContractId(e.target.value)}
+                  disabled={isPending}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                >
+                  <option value="">None / Auto Policy (Standard Cap)</option>
+                  {otherContracts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

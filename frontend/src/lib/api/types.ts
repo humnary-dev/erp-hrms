@@ -155,7 +155,6 @@ export interface EmploymentContractItemDTO {
   default_duration_months?: number;
   default_basic_wage_monthly?: number;
   next_employment_contract_id?: string;
-  next_contract_duration_months?: number;
   next_contract?: RefDTO;
   is_active: boolean;
   display_order?: number;
@@ -168,7 +167,6 @@ export interface EmploymentContractCreateReq {
   default_duration_months?: number;
   default_basic_wage_monthly?: number;
   next_employment_contract_id?: string;
-  next_contract_duration_months?: number;
   is_active?: boolean;
   display_order?: number;
 }
@@ -181,7 +179,6 @@ export interface EmploymentContractPatchReq {
   default_duration_months?: number;
   default_basic_wage_monthly?: number;
   next_employment_contract_id?: string;
-  next_contract_duration_months?: number;
   is_active?: boolean;
   display_order?: number;
 }

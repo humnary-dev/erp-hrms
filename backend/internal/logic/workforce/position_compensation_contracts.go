@@ -138,7 +138,7 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 	out := []v1.EmploymentContractItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_employment_contract").
-			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "next_employment_contract_id", "next_contract_duration_months", "is_active", "display_order").
+			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "next_employment_contract_id", "is_active", "display_order").
 			OrderAsc("display_order").OrderAsc("code").All()
 		if err != nil {
 			return fmt.Errorf("employment contract list: %w", err)
@@ -168,9 +168,6 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 			nextID := row["next_employment_contract_id"].String()
 			if nextID != "" && nextID != "00000000-0000-0000-0000-000000000000" {
 				item.NextEmploymentContractID = &nextID
-				if nextDur := row["next_contract_duration_months"].Int(); nextDur > 0 {
-					item.NextContractDurationMonths = &nextDur
-				}
 				if ref, ok := lookup[nextID]; ok {
 					item.NextContract = &v1.RefBrief{
 						ID:   nextID,
@@ -209,9 +206,6 @@ func (s *positionCompensationService) EmploymentContractCreate(ctx context.Conte
 
 		if req.NextEmploymentContractID != nil && *req.NextEmploymentContractID != "" {
 			data["next_employment_contract_id"] = *req.NextEmploymentContractID
-		}
-		if req.NextContractDurationMonths != nil {
-			data["next_contract_duration_months"] = nullableIntZero(*req.NextContractDurationMonths)
 		}
 
 		res, err := dbkit.Model(ctx, "tbl_employment_contract").Data(data).Insert()
@@ -264,9 +258,6 @@ func (s *positionCompensationService) EmploymentContractPatch(ctx context.Contex
 			} else {
 				patch["next_employment_contract_id"] = *req.NextEmploymentContractID
 			}
-		}
-		if req.NextContractDurationMonths != nil {
-			patch["next_contract_duration_months"] = nullableIntZero(*req.NextContractDurationMonths)
 		}
 		if req.IsActive != nil {
 			patch["is_active"] = *req.IsActive

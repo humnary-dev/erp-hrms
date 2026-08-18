@@ -580,7 +580,6 @@ export default function CoreSharedPage() {
           default_duration: c.default_duration_months ? `${c.default_duration_months} Months` : "Indefinite",
           base_wage: c.default_basic_wage_monthly ? `$${c.default_basic_wage_monthly.toFixed(2)}` : "$0.00",
           next_contract: c.next_contract ? `${c.next_contract.name} (${c.next_contract.code})` : (c.next_employment_contract_id ? "Configured" : "None (Cap Policy)"),
-          next_duration: c.next_contract_duration_months ? `${c.next_contract_duration_months} Months` : "—",
           status: c.is_active ? "ACTIVE" : "INACTIVE",
         })),
       }));
