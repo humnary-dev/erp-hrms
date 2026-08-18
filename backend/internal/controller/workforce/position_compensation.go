@@ -1,0 +1,131 @@
+package workforce
+
+import (
+	"context"
+
+	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+	"github.com/factoryhrms/hrms-backend/internal/service"
+)
+
+type PositionCompensationController struct{}
+
+func NewPositionCompensationController() *PositionCompensationController {
+	return &PositionCompensationController{}
+}
+
+func (c *PositionCompensationController) PositionList(ctx context.Context, req *v1.PositionHistoryListReq) (*v1.PositionHistoryListRes, error) {
+	return service.PositionCompensation().PositionList(ctx, req)
+}
+func (c *PositionCompensationController) PositionCreate(ctx context.Context, req *v1.PositionHistoryCreateReq) (*v1.PositionHistoryCreateRes, error) {
+	return service.PositionCompensation().PositionCreate(ctx, req)
+}
+func (c *PositionCompensationController) ContractList(ctx context.Context, req *v1.ContractHistoryListReq) (*v1.ContractHistoryListRes, error) {
+	return service.PositionCompensation().ContractList(ctx, req)
+}
+func (c *PositionCompensationController) ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error) {
+	return service.PositionCompensation().ContractCreate(ctx, req)
+}
+func (c *PositionCompensationController) EmployeePaymentSettingList(ctx context.Context, req *v1.EmployeePaymentSettingListReq) (*v1.EmployeePaymentSettingListRes, error) {
+	return service.PositionCompensation().EmployeePaymentSettingList(ctx, req)
+}
+func (c *PositionCompensationController) EmployeePaymentSettingCreate(ctx context.Context, req *v1.EmployeePaymentSettingCreateReq) (*v1.EmployeePaymentSettingCreateRes, error) {
+	return service.PositionCompensation().EmployeePaymentSettingCreate(ctx, req)
+}
+func (c *PositionCompensationController) EmployeePaymentSettingEnd(ctx context.Context, req *v1.EmployeePaymentSettingEndReq) (*v1.EmployeePaymentSettingEndRes, error) {
+	return service.PositionCompensation().EmployeePaymentSettingEnd(ctx, req)
+}
+func (c *PositionCompensationController) PaymentSettingList(ctx context.Context, req *v1.PaymentSettingListReq) (*v1.PaymentSettingListRes, error) {
+	return service.PositionCompensation().PaymentSettingList(ctx, req)
+}
+func (c *PositionCompensationController) PaymentSettingCreate(ctx context.Context, req *v1.PaymentSettingCreateReq) (*v1.PaymentSettingCreateRes, error) {
+	return service.PositionCompensation().PaymentSettingCreate(ctx, req)
+}
+func (c *PositionCompensationController) PaymentSettingPatch(ctx context.Context, req *v1.PaymentSettingPatchReq) (*v1.PaymentSettingPatchRes, error) {
+	return service.PositionCompensation().PaymentSettingPatch(ctx, req)
+}
+func (c *PositionCompensationController) BankAccountList(ctx context.Context, req *v1.BankAccountListReq) (*v1.BankAccountListRes, error) {
+	return service.PositionCompensation().BankAccountList(ctx, req)
+}
+func (c *PositionCompensationController) BankAccountCreate(ctx context.Context, req *v1.BankAccountCreateReq) (*v1.BankAccountCreateRes, error) {
+	return service.PositionCompensation().BankAccountCreate(ctx, req)
+}
+func (c *PositionCompensationController) BankAccountPatch(ctx context.Context, req *v1.BankAccountPatchReq) (*v1.BankAccountPatchRes, error) {
+	return service.PositionCompensation().BankAccountPatch(ctx, req)
+}
+func (c *PositionCompensationController) EmployeeUnionList(ctx context.Context, req *v1.EmployeeUnionListReq) (*v1.EmployeeUnionListRes, error) {
+	return service.PositionCompensation().EmployeeUnionList(ctx, req)
+}
+func (c *PositionCompensationController) EmployeeUnionCreate(ctx context.Context, req *v1.EmployeeUnionCreateReq) (*v1.EmployeeUnionCreateRes, error) {
+	return service.PositionCompensation().EmployeeUnionCreate(ctx, req)
+}
+func (c *PositionCompensationController) EmployeeUnionPatch(ctx context.Context, req *v1.EmployeeUnionPatchReq) (*v1.EmployeeUnionPatchRes, error) {
+	return service.PositionCompensation().EmployeeUnionPatch(ctx, req)
+}
+func (c *PositionCompensationController) UnionList(ctx context.Context, req *v1.UnionListReq) (*v1.UnionListRes, error) {
+	return service.PositionCompensation().UnionList(ctx, req)
+}
+func (c *PositionCompensationController) FamilyList(ctx context.Context, req *v1.FamilyListReq) (*v1.FamilyListRes, error) {
+	return service.PositionCompensation().FamilyList(ctx, req)
+}
+func (c *PositionCompensationController) FamilyCreate(ctx context.Context, req *v1.FamilyCreateReq) (*v1.FamilyCreateRes, error) {
+	return service.PositionCompensation().FamilyCreate(ctx, req)
+}
+func (c *PositionCompensationController) FamilyPatch(ctx context.Context, req *v1.FamilyPatchReq) (*v1.FamilyPatchRes, error) {
+	return service.PositionCompensation().FamilyPatch(ctx, req)
+}
+func (c *PositionCompensationController) FamilyDelete(ctx context.Context, req *v1.FamilyDeleteReq) (*v1.FamilyDeleteRes, error) {
+	return service.PositionCompensation().FamilyDelete(ctx, req)
+}
+func (c *PositionCompensationController) JobHistoryList(ctx context.Context, req *v1.JobHistoryListReq) (*v1.JobHistoryListRes, error) {
+	return service.PositionCompensation().JobHistoryList(ctx, req)
+}
+func (c *PositionCompensationController) JobHistoryCreate(ctx context.Context, req *v1.JobHistoryCreateReq) (*v1.JobHistoryCreateRes, error) {
+	return service.PositionCompensation().JobHistoryCreate(ctx, req)
+}
+func (c *PositionCompensationController) JobHistoryPatch(ctx context.Context, req *v1.JobHistoryPatchReq) (*v1.JobHistoryPatchRes, error) {
+	return service.PositionCompensation().JobHistoryPatch(ctx, req)
+}
+func (c *PositionCompensationController) JobHistoryDelete(ctx context.Context, req *v1.JobHistoryDeleteReq) (*v1.JobHistoryDeleteRes, error) {
+	return service.PositionCompensation().JobHistoryDelete(ctx, req)
+}
+func (c *PositionCompensationController) PositionDropdownList(ctx context.Context, req *v1.PositionListReq) (*v1.PositionListRes, error) {
+	return service.PositionCompensation().PositionDropdownList(ctx, req)
+}
+func (c *PositionCompensationController) SkillList(ctx context.Context, req *v1.SkillListReq) (*v1.SkillListRes, error) {
+	return service.PositionCompensation().SkillList(ctx, req)
+}
+func (c *PositionCompensationController) GradeList(ctx context.Context, req *v1.GradeListReq) (*v1.GradeListRes, error) {
+	return service.PositionCompensation().GradeList(ctx, req)
+}
+
+func (c *PositionCompensationController) PositionMasterCreate(ctx context.Context, req *v1.PositionMasterCreateReq) (*v1.PositionMasterCreateRes, error) {
+	return service.PositionCompensation().PositionMasterCreate(ctx, req)
+}
+func (c *PositionCompensationController) PositionMasterPatch(ctx context.Context, req *v1.PositionMasterPatchReq) (*v1.PositionMasterPatchRes, error) {
+	return service.PositionCompensation().PositionMasterPatch(ctx, req)
+}
+func (c *PositionCompensationController) PositionMasterDelete(ctx context.Context, req *v1.PositionMasterDeleteReq) (*v1.PositionMasterDeleteRes, error) {
+	return service.PositionCompensation().PositionMasterDelete(ctx, req)
+}
+func (c *PositionCompensationController) SkillCreate(ctx context.Context, req *v1.SkillCreateReq) (*v1.SkillCreateRes, error) {
+	return service.PositionCompensation().SkillCreate(ctx, req)
+}
+func (c *PositionCompensationController) SkillPatch(ctx context.Context, req *v1.SkillPatchReq) (*v1.SkillPatchRes, error) {
+	return service.PositionCompensation().SkillPatch(ctx, req)
+}
+func (c *PositionCompensationController) SkillDelete(ctx context.Context, req *v1.SkillDeleteReq) (*v1.SkillDeleteRes, error) {
+	return service.PositionCompensation().SkillDelete(ctx, req)
+}
+func (c *PositionCompensationController) GradeCreate(ctx context.Context, req *v1.GradeCreateReq) (*v1.GradeCreateRes, error) {
+	return service.PositionCompensation().GradeCreate(ctx, req)
+}
+func (c *PositionCompensationController) GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error) {
+	return service.PositionCompensation().GradePatch(ctx, req)
+}
+func (c *PositionCompensationController) GradeDelete(ctx context.Context, req *v1.GradeDeleteReq) (*v1.GradeDeleteRes, error) {
+	return service.PositionCompensation().GradeDelete(ctx, req)
+}
+
+func (c *PositionCompensationController) EmploymentContractList(ctx context.Context, req *v1.EmploymentContractListReq) (*v1.EmploymentContractListRes, error) {
+	return service.PositionCompensation().EmploymentContractList(ctx, req)
+}

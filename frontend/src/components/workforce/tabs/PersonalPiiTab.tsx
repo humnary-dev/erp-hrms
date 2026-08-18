@@ -108,7 +108,6 @@ interface EditState {
   postalCode: string;
   laborBookNo: string;
   payFrequency: "MONTHLY" | "WEEKLY" | "BIWEEKLY";
-  currency: string;
   reportsToId: string;
   hazardousDutyFlag: boolean;
   changeReason: string;
@@ -155,7 +154,6 @@ function initEditState(employee: Employee): EditState {
     postalCode: employee.postalCode || "",
     laborBookNo: employee.laborBookNo || "",
     payFrequency: employee.payFrequency || "MONTHLY",
-    currency: employee.currency || "USD",
     reportsToId: employee.supervisorId || "",
     hazardousDutyFlag: employee.hazardousDutyFlag || false,
     changeReason: "",
@@ -261,7 +259,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
       postal_code: form.postalCode.trim() || undefined,
       labor_book_no: form.laborBookNo.trim() || undefined,
       pay_frequency: form.payFrequency,
-      currency: form.currency || undefined,
       reports_to_id: form.reportsToId || undefined,
       hazardous_duty_flag: form.hazardousDutyFlag,
       change_reason: form.changeReason,
@@ -837,15 +834,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Currency</label>
-                <input
-                  className={`${inputCls} font-mono uppercase`}
-                  maxLength={3}
-                  value={form.currency}
-                  onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
-                />
-              </div>
-              <div>
                 <label className={labelCls}>Reports To (Supervisor)</label>
                 <select
                   className={inputCls}
@@ -879,12 +867,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 <p className="text-[10px] text-slate-500">Pay Frequency</p>
                 <p className="font-medium text-slate-800 dark:text-slate-200">
                   {formatLabel(employee.payFrequency || "MONTHLY")}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] text-slate-500">Currency</p>
-                <p className="font-medium font-mono text-slate-800 dark:text-slate-200">
-                  {employee.currency || "USD"}
                 </p>
               </div>
               <div>

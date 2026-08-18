@@ -112,6 +112,51 @@ export interface ContractHistoryItemDTO {
   created_at: string;
 }
 
+export interface EmployeeFamilyMemberDTO {
+  id: string;
+  family_type: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD";
+  name: string;
+  other_name?: string;
+  date_of_birth?: string;
+  telephone?: string;
+  job?: string;
+  is_living_together: boolean;
+  is_tax_dependent: boolean;
+}
+
+export interface CreateFamilyMemberRequest {
+  family_type: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD";
+  name: string;
+  other_name?: string;
+  date_of_birth?: string;
+  telephone?: string;
+  job?: string;
+  is_living_together: boolean;
+  is_tax_dependent: boolean;
+}
+
+export interface PatchFamilyMemberRequest {
+  family_type?: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD";
+  name?: string;
+  other_name?: string;
+  date_of_birth?: string;
+  telephone?: string;
+  job?: string;
+  is_living_together?: boolean;
+  is_tax_dependent?: boolean;
+}
+
+export interface EmploymentContractItemDTO {
+  id: string;
+  code: string;
+  name: string;
+  other_name?: string;
+  default_duration_months: number;
+  default_basic_wage_monthly: number;
+  is_active: boolean;
+  display_order: number;
+}
+
 // --- Bank accounts (GET /employees/:id/bank-accounts?unmask=) ---
 
 export interface BankAccountItemDTO {

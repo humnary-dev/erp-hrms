@@ -36,6 +36,10 @@ import {
   EmployeeListQuery,
   EmployeePatchRequest,
   EmployeePaymentSettingItemDTO,
+  EmployeeFamilyMemberDTO,
+  CreateFamilyMemberRequest,
+  PatchFamilyMemberRequest,
+  EmploymentContractItemDTO,
   EmployeePhotoResponse,
   EmployeePhotoUploadResponse,
   NationalityItem,
@@ -136,6 +140,46 @@ export async function fetchEmployeePhotoUrl(employeeId: string): Promise<Employe
 export async function fetchNationalities(): Promise<NationalityItem[]> {
   const res = await apiFetch<{ data: NationalityItem[] }>("/nationalities");
   return res.data;
+}
+
+export async function fetchEmploymentContracts(): Promise<EmploymentContractItemDTO[]> {
+  const res = await apiFetch<{ data: EmploymentContractItemDTO[] }>("/employment-contracts");
+  return res.data;
+}
+
+export async function fetchEmployeeFamily(employeeId: string): Promise<EmployeeFamilyMemberDTO[]> {
+  const res = await apiFetch<{ data: EmployeeFamilyMemberDTO[] }>(`/employees/${employeeId}/family`);
+  return res.data;
+}
+
+export async function createEmployeeFamilyMember(
+  employeeId: string,
+  payload: CreateFamilyMemberRequest
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/family`, {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function patchEmployeeFamilyMember(
+  employeeId: string,
+  familyId: string,
+  payload: PatchFamilyMemberRequest
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/family/${familyId}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function deleteEmployeeFamilyMember(
+  employeeId: string,
+  familyId: string
+): Promise<void> {
+  await apiFetch(`/employees/${employeeId}/family/${familyId}`, {
+    method: "DELETE",
+  });
 }
 
 /**

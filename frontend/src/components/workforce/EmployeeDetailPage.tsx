@@ -23,11 +23,12 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import EmployeePhotoAvatar from "./EmployeePhotoAvatar";
 import PersonalPiiTab from "./tabs/PersonalPiiTab";
+import FamilyMembersTab from "./tabs/FamilyMembersTab";
 import ContractHistoryTab from "./tabs/ContractHistoryTab";
 import CompensationHistoryTab from "./tabs/CompensationHistoryTab";
 import OrgChartTab from "./tabs/OrgChartTab";
-import DocumentVaultTab from "./tabs/DocumentVaultTab";
 import DisciplinaryRecordsTab from "./tabs/DisciplinaryRecordsTab";
+import DocumentVaultTab from "./tabs/DocumentVaultTab";
 import EducationLicenseTab from "./tabs/EducationLicenseTab";
 import TerminateModal from "./modals/TerminateModal";
 import ReinstateModal from "./modals/ReinstateModal";
@@ -35,12 +36,13 @@ import PiiErasureModal from "./modals/PiiErasureModal";
 
 const TABS = [
   { id: "pii", label: "1. Personal & PII" },
-  { id: "contract", label: "2. Contract History" },
-  { id: "comp", label: "3. Position & Comp" },
-  { id: "org", label: "4. Org Chart" },
-  { id: "docs", label: "5. Document Vault" },
+  { id: "family", label: "2. Family Members" },
+  { id: "contract", label: "3. Contract History" },
+  { id: "comp", label: "4. Position & Comp" },
+  { id: "org", label: "5. Org Chart" },
   { id: "disc", label: "6. Disciplinary Records" },
-  { id: "education", label: "7. Education & License" },
+  { id: "docs", label: "7. Document Vault" },
+  { id: "education", label: "8. Education & License" },
 ];
 
 function calculateAge(dobStr?: string): { age: string; rawDob: string } {
@@ -352,11 +354,12 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
         {/* Tab Content */}
         <div className="p-5 sm:p-6">
           {activeTab === "pii" && <PersonalPiiTab employee={employee} />}
+          {activeTab === "family" && <FamilyMembersTab employee={employee} />}
           {activeTab === "contract" && <ContractHistoryTab employee={employee} />}
           {activeTab === "comp" && <CompensationHistoryTab employee={employee} />}
           {activeTab === "org" && <OrgChartTab employee={employee} />}
-          {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
           {activeTab === "disc" && <DisciplinaryRecordsTab employee={employee} />}
+          {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
           {activeTab === "education" && <EducationLicenseTab employee={employee} />}
         </div>
       </div>

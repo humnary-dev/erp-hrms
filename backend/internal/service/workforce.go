@@ -85,6 +85,7 @@ type IPositionCompensation interface {
 	GradeCreate(ctx context.Context, req *v1.GradeCreateReq) (*v1.GradeCreateRes, error)
 	GradePatch(ctx context.Context, req *v1.GradePatchReq) (*v1.GradePatchRes, error)
 	GradeDelete(ctx context.Context, req *v1.GradeDeleteReq) (*v1.GradeDeleteRes, error)
+	EmploymentContractList(ctx context.Context, req *v1.EmploymentContractListReq) (*v1.EmploymentContractListRes, error)
 }
 
 var localPositionCompensation IPositionCompensation

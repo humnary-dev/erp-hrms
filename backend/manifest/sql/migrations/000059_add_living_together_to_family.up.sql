@@ -1,0 +1,2 @@
+ALTER TABLE tbl_employee_family ADD COLUMN IF NOT EXISTS is_living_together BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE tbl_employee_family ADD COLUMN IF NOT EXISTS is_tax_dependent BOOLEAN NOT NULL DEFAULT FALSE;

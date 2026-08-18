@@ -28,6 +28,7 @@ import {
   Award,
   GripVertical,
   Network,
+  Globe,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
@@ -66,9 +67,9 @@ interface CoreEntity {
 }
 
 const CORE_DOMAINS = [
-  { id: "ALL", name: "All Domains", count: 15 },
+  { id: "ALL", name: "All Domains", count: 16 },
   { id: "Organization", name: "Organization & Structure", count: 5 },
-  { id: "Workforce", name: "Employment & Contracts", count: 5 },
+  { id: "Workforce", name: "Employment & Contracts", count: 6 },
   { id: "Time & Devices", name: "Time, Shifts & Hardware", count: 4 },
   { id: "Location", name: "Facilities & Location", count: 1 },
 ];
@@ -215,6 +216,20 @@ const CORE_ENTITIES: CoreEntity[] = [
     },
   },
   {
+    id: "nationalities",
+    name: "Nationalities & Master Countries",
+    code: "NATIONALITIES",
+    domain: "Workforce",
+    icon: Globe,
+    description: "Master sovereign nationality catalog, ISO alpha codes & international passport mappings (tbl_nationality).",
+    tags: ["Cambodian (KHM)", "Chinese (CHN)", "Vietnamese (VNM)", "tbl_nationality"],
+    accentColor: {
+      borderLeft: "border-l-sky-500 dark:border-l-sky-400",
+      iconBg: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
+      badgeBg: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30",
+    },
+  },
+  {
     id: "biometrics",
     name: "Biometric Hardware Devices",
     code: "BIOMETRIC_DEVICES",
@@ -324,6 +339,20 @@ const INITIAL_MOCK_TABLE_DATA: Record<string, Array<Record<string, string>>> = {
     { id: "un_1", name: "Coalition of Cambodian Apparel Workers Democratic Union (CCAWDU)", local_no: "CCAWDU-PP-104", fee: "1.00" },
     { id: "un_2", name: "Cambodian Manufacturing & Service Association Protection Union (CAMSAP)", local_no: "CAMSAP-PP-012", fee: "1.00" },
     { id: "un_3", name: "National Independent Federation of Textile Unions in Cambodia (NIFTUC)", local_no: "NIFTUC-SEZ-88", fee: "1.00" },
+  ],
+  nationalities: [
+    { id: "nat_1", name: "Cambodian", iso_code: "KHM", display_name: "Cambodian (កម្ពុជា / 柬埔寨)" },
+    { id: "nat_2", name: "Vietnamese", iso_code: "VNM", display_name: "Vietnamese (វៀតណាម / 越南)" },
+    { id: "nat_3", name: "Chinese", iso_code: "CHN", display_name: "Chinese (ចិន / 中国)" },
+    { id: "nat_4", name: "Thai", iso_code: "THA", display_name: "Thai (ថៃ / 泰国)" },
+    { id: "nat_5", name: "Filipino", iso_code: "PHL", display_name: "Filipino (ហ្វីលីពីន / 菲律宾)" },
+    { id: "nat_6", name: "Malaysian", iso_code: "MYS", display_name: "Malaysian (ម៉ាឡេស៊ី / 马来西亚)" },
+    { id: "nat_7", name: "Indonesian", iso_code: "IDN", display_name: "Indonesian (ឥណ្ឌូនេស៊ី / 印度尼西亚)" },
+    { id: "nat_8", name: "Myanmar", iso_code: "MMR", display_name: "Myanmar (មីយ៉ាន់ម៉ា / 缅甸)" },
+    { id: "nat_9", name: "Lao", iso_code: "LAO", display_name: "Lao (ឡាវ / 老挝)" },
+    { id: "nat_10", name: "Japanese", iso_code: "JPN", display_name: "Japanese (ជប៉ុន / 日本)" },
+    { id: "nat_11", name: "Korean", iso_code: "KOR", display_name: "Korean (កូរ៉េ / 韩国)" },
+    { id: "nat_12", name: "Singaporean", iso_code: "SGP", display_name: "Singaporean (សិង្ហបុរី / 新加坡)" },
   ],
   biometrics: [
     { id: "bio_1", name: "Gate 1 Main Turnstile Biometric Scanner", ip: "192.168.100.10", plant_id: "plt_1", type: "FINGERPRINT_CARD", status: "ONLINE" },
