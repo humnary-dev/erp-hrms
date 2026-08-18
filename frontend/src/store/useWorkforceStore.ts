@@ -48,6 +48,7 @@ interface WorkforceState {
   isTerminateModalOpen: boolean;
   isReinstateModalOpen: boolean;
   isDuplicateQueueOpen: boolean;
+  isColumnCustomizerOpen: boolean;
 
   // Actions
   setSelectedRowIds: (ids: Set<string>) => void;
@@ -70,6 +71,7 @@ interface WorkforceState {
   setTerminateModalOpen: (open: boolean) => void;
   setReinstateModalOpen: (open: boolean) => void;
   setDuplicateQueueOpen: (open: boolean) => void;
+  setColumnCustomizerOpen: (open: boolean) => void;
 }
 
 export const useWorkforceStore = create<WorkforceState>()(
@@ -101,6 +103,7 @@ export const useWorkforceStore = create<WorkforceState>()(
       isTerminateModalOpen: false,
       isReinstateModalOpen: false,
       isDuplicateQueueOpen: false,
+      isColumnCustomizerOpen: false,
 
       setSelectedRowIds: (ids) => set({ selectedRowIds: ids }),
       toggleRowSelection: (id) => set((state) => {
@@ -127,6 +130,7 @@ export const useWorkforceStore = create<WorkforceState>()(
       setTerminateModalOpen: (open) => set({ isTerminateModalOpen: open }),
       setReinstateModalOpen: (open) => set({ isReinstateModalOpen: open }),
       setDuplicateQueueOpen: (open) => set({ isDuplicateQueueOpen: open }),
+      setColumnCustomizerOpen: (open) => set({ isColumnCustomizerOpen: open }),
     }),
     {
       name: THEME_STORAGE_KEY,

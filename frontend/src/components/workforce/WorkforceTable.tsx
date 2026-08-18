@@ -53,6 +53,8 @@ export default function WorkforceTable() {
     deptFilter,
     selectedRowIds,
     toggleRowSelection,
+    isColumnCustomizerOpen,
+    setColumnCustomizerOpen,
     theme,
   } = useWorkforceStore();
 
@@ -61,7 +63,6 @@ export default function WorkforceTable() {
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const { successMsg, flashSuccess, clearSuccess } = useFlashStatus();
@@ -280,11 +281,11 @@ export default function WorkforceTable() {
       <div className="absolute top-2.5 right-3 z-20">
         <button
           type="button"
-          onClick={() => setIsColumnModalOpen(true)}
+          onClick={() => setColumnCustomizerOpen(true)}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-[11px] transition-colors shadow-2xs cursor-pointer"
           title="Customize visible columns and save to your profile"
         >
-          <Columns className="w-3.5 h-3.5" />
+          <Columns className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
           <span>Columns</span>
         </button>
       </div>
@@ -434,8 +435,8 @@ export default function WorkforceTable() {
 
       {/* Table Column Customizer Modal */}
       <TableColumnCustomizerModal
-        isOpen={isColumnModalOpen}
-        onClose={() => setIsColumnModalOpen(false)}
+        isOpen={isColumnCustomizerOpen}
+        onClose={() => setColumnCustomizerOpen(false)}
         tableKey="workforce_table"
         columns={WORKFORCE_COLUMN_OPTIONS}
         visibleColumns={columnVisibility as Record<string, boolean>}
