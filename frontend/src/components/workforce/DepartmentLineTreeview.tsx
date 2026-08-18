@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -258,10 +258,17 @@ export default function DepartmentLineTreeview() {
     return buildMergedTree(departmentTree, linesQuery.data);
   }, [departmentTree, linesQuery.data]);
 
-  // Expand all top-level dept nodes by default
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(departmentTree?.map((d) => d.id) ?? [])
-  );
+  // Expand all top-level dept nodes by default — initializer runs before data loads
+  // so we auto-expand once the first fetch completes (only if user hasn't made changes).
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set<string>());
+  const [autoExpandDone, setAutoExpandDone] = useState(false);
+
+  useEffect(() => {
+    if (!autoExpandDone && departmentTree && departmentTree.length > 0) {
+      setExpandedIds(new Set(departmentTree.map((d) => d.id)));
+      setAutoExpandDone(true);
+    }
+  }, [departmentTree, autoExpandDone]);
 
   const onToggleExpand = (id: string) => {
     setExpandedIds((prev) => {
