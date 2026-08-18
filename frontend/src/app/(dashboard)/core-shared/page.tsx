@@ -424,6 +424,24 @@ export default function CoreSharedPage() {
   const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
   const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
 
+  const contractsQuery = useEmploymentContractsQuery();
+
+  const contractRows = React.useMemo(() => {
+    if (contractsQuery.data && contractsQuery.data.length > 0) {
+      return contractsQuery.data.map((c) => ({
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        other_name: c.other_name || "",
+        default_duration: c.default_duration_months ? `${c.default_duration_months} Months` : "Indefinite",
+        base_wage: String(c.default_basic_wage_monthly ?? 0),
+        next_contract: c.next_contract ? `${c.next_contract.name} (${c.next_contract.code})` : (c.next_employment_contract_id ? "Configured" : "None (Cap Policy)"),
+        status: c.is_active ? "ACTIVE" : "INACTIVE",
+      }));
+    }
+    return tableData.contracts || [];
+  }, [contractsQuery.data, tableData.contracts]);
+
   const modalColumnOptions = React.useMemo<ColumnOption[]>(() => {
     if (!activeModalEntity) return [];
     if (activeModalEntity.id === "departments") {
@@ -435,7 +453,7 @@ export default function CoreSharedPage() {
         { id: "status", label: "Status", category: "core" },
       ];
     }
-    const rows = tableData[activeModalEntity.id] || [];
+    const rows = activeModalEntity.id === "contracts" ? contractRows : (tableData[activeModalEntity.id] || []);
     if (rows.length === 0) return [];
     return Object.keys(rows[0])
       .filter((k) => k !== "id" && k !== "display_order_no")
@@ -445,7 +463,7 @@ export default function CoreSharedPage() {
         isMandatory: k === "code" || k === "name",
         category: (k === "status" ? "core" : "employment") as "core" | "employment",
       }));
-  }, [activeModalEntity, tableData]);
+  }, [activeModalEntity, tableData, contractRows]);
 
   // Load saved column visibility for active catalog modal from backend and local storage
   const activeModalSettingQuery = useUserTableSettingQuery(
@@ -511,7 +529,6 @@ export default function CoreSharedPage() {
 
   const [isContractFormOpen, setIsContractFormOpen] = useState(false);
   const [editingContractItem, setEditingContractItem] = useState<EmploymentContractItemDTO | null>(null);
-  const contractsQuery = useEmploymentContractsQuery();
 
   // Drag-and-drop reordering for entities with a display_order_no field (currently only "lines")
   // — the raw display_order_no column is hidden from the table (see the ORDERABLE_ENTITY_IDS
@@ -567,24 +584,7 @@ export default function CoreSharedPage() {
     void reloadProductionLines();
   }, [reloadProductionLines]);
 
-  useEffect(() => {
-    if (contractsQuery.data && contractsQuery.data.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTableData((prev) => ({
-        ...prev,
-        contracts: contractsQuery.data.map((c) => ({
-          id: c.id,
-          code: c.code,
-          name: c.name,
-          other_name: c.other_name || "",
-          default_duration: c.default_duration_months ? `${c.default_duration_months} Months` : "Indefinite",
-          base_wage: String(c.default_basic_wage_monthly ?? 0),
-          next_contract: c.next_contract ? `${c.next_contract.name} (${c.next_contract.code})` : (c.next_employment_contract_id ? "Configured" : "None (Cap Policy)"),
-          status: c.is_active ? "ACTIVE" : "INACTIVE",
-        })),
-      }));
-    }
-  }, [contractsQuery.data]);
+
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -1107,7 +1107,7 @@ export default function CoreSharedPage() {
               <span className="font-mono text-slate-500">
                 Total Records:{" "}
                 <strong className="text-slate-900 dark:text-slate-100">
-                  {activeModalEntity.id === "departments" ? departmentRows.length : (tableData[activeModalEntity.id] || []).length}
+                  {activeModalEntity.id === "departments" ? departmentRows.length : (activeModalEntity.id === "contracts" ? contractRows.length : (tableData[activeModalEntity.id] || []).length)}
                 </strong>
               </span>
 
@@ -1126,18 +1126,19 @@ export default function CoreSharedPage() {
             {/* Modal Table Content */}
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               {(() => {
+                const currentRows = activeModalEntity.id === "contracts" ? contractRows : (tableData[activeModalEntity.id] ?? []);
                 const isOrderableEntity = Boolean(
-                  tableData[activeModalEntity.id]?.[0] && "display_order_no" in tableData[activeModalEntity.id][0]
+                  currentRows?.[0] && "display_order_no" in currentRows[0]
                 );
                 return activeModalEntity.id === "departments" ? (
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-slate-800">
                     <tr>
-                      <th className="p-3 w-8" aria-label="Reorder" />
+                      <th className="p-3">Department Name</th>
                       <th className="p-3">Code</th>
-                      <th className="p-3">Name</th>
                       <th className="p-3">Plant</th>
                       <th className="p-3">Authorized Headcount</th>
+                      <th className="p-3">Cost Centers</th>
                       <th className="p-3">Status</th>
                       <th className="p-3 text-right">
                         <div className="flex items-center justify-end">
@@ -1226,9 +1227,9 @@ export default function CoreSharedPage() {
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       {isOrderableEntity && <th className="p-3 w-8" aria-label="Reorder" />}
-                      {tableData[activeModalEntity.id] &&
-                        tableData[activeModalEntity.id].length > 0 &&
-                        Object.keys(tableData[activeModalEntity.id][0] ?? {})
+                      {currentRows &&
+                        currentRows.length > 0 &&
+                        Object.keys(currentRows[0] ?? {})
                           .filter((key) => key !== "id" && key !== "display_order_no" && (modalColumnVisibility[activeModalEntity.id]?.[key] !== false))
                           .map((key) => (
                             <th key={key} className="p-3">
@@ -1251,7 +1252,7 @@ export default function CoreSharedPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-slate-950/40">
-                    {(tableData[activeModalEntity.id] ?? []).map((row, rIdx) => (
+                    {currentRows.map((row, rIdx) => (
                       <tr
                         key={rIdx}
                         className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"

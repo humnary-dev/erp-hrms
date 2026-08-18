@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { X, Save, AlertCircle, Plus, Check, Loader2, ArrowRight } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import {
   useEmploymentContractsQuery,
   useCreateEmploymentContractMutation,
@@ -25,8 +25,7 @@ export default function ContractFormModal({
   onSaved,
   editingContract,
 }: ContractFormModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const isEdit = !!editingContract;
   const contractsQuery = useEmploymentContractsQuery();
@@ -91,10 +90,10 @@ export default function ContractFormModal({
           payload: {
             code: code.trim(),
             name: name.trim(),
-            other_name: otherName.trim() || undefined,
-            default_duration_months: defaultDurationMonths > 0 ? defaultDurationMonths : undefined,
+            other_name: otherName.trim(),
+            default_duration_months: defaultDurationMonths >= 0 ? defaultDurationMonths : 0,
             default_basic_wage_monthly: defaultBasicWageMonthly,
-            next_employment_contract_id: nextEmploymentContractId || undefined,
+            next_employment_contract_id: nextEmploymentContractId.trim(),
             is_active: isActive,
           },
         },
@@ -114,10 +113,10 @@ export default function ContractFormModal({
         {
           code: code.trim(),
           name: name.trim(),
-          other_name: otherName.trim() || undefined,
-          default_duration_months: defaultDurationMonths > 0 ? defaultDurationMonths : undefined,
+          other_name: otherName.trim(),
+          default_duration_months: defaultDurationMonths >= 0 ? defaultDurationMonths : 0,
           default_basic_wage_monthly: defaultBasicWageMonthly,
-          next_employment_contract_id: nextEmploymentContractId || undefined,
+          next_employment_contract_id: nextEmploymentContractId.trim() || undefined,
           is_active: isActive,
         },
         {
