@@ -47,4 +47,7 @@ export const workforceKeys = {
   duplicates: (page: number) => [...workforceKeys.all, "duplicates", page] as const,
   bulkImportStatus: (jobId: string) => [...workforceKeys.all, "bulk-import", jobId] as const,
   userTableSetting: (tableKey: string) => [...workforceKeys.all, "user-settings", "table-columns", tableKey] as const,
+  notifications: (params?: { unread_only?: boolean; page?: number; page_size?: number }) =>
+    [...workforceKeys.all, "notifications", params] as const,
+  notificationRules: () => [...workforceKeys.all, "settings", "notification-rules"] as const,
 };

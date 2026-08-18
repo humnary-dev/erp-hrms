@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Shield, User, HelpCircle, FileText, KeyRound, LogOut, PanelLeft } from "lucide-react";
+import { Shield, User, HelpCircle, FileText, KeyRound, LogOut, PanelLeft } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { THEME_CONFIGS } from "@/lib/theme";
 import ThemeSelector from "./ThemeSelector";
@@ -12,6 +12,8 @@ import { logout as logoutRequest } from "@/lib/api/auth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { ALL_ROLES, UserRole, hasPermission } from "@/lib/rbac";
 import { formatLabel } from "@/lib/formatters";
+import NotificationCenterDropdown from "./NotificationCenterDropdown";
+import NotificationRulesModal from "../workforce/settings/NotificationRulesModal";
 
 /** Live "expires in Xm Ys" countdown for the current role's bearer token, decoded client-side from
  *  the JWT's exp claim — see session.ts's doc comment on the 15-minute dev-token TTL. */
@@ -38,6 +40,7 @@ export default function Header() {
   const tokenRemaining = useTokenCountdown(currentRole);
   const [isTokenBoxOpen, setIsTokenBoxOpen] = useState(false);
   const [pastedToken, setPastedToken] = useState("");
+  const [isNotificationRulesModalOpen, setIsNotificationRulesModalOpen] = useState(false);
   const sessionUser = React.useSyncExternalStore(
     () => () => {},
     getSessionUserDisplay,
@@ -170,10 +173,8 @@ export default function Header() {
           </button>
         )}
 
-        <button className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors relative">
-          <Bell className="w-4 h-4" />
-          <span className={`w-2 h-2 rounded-full ${themeConfig.dotColor} absolute top-1.5 right-1.5 ring-2 ring-white dark:ring-slate-900`} />
-        </button>
+        {/* In-App Notification Center */}
+        <NotificationCenterDropdown onOpenRulesModal={() => setIsNotificationRulesModalOpen(true)} />
 
         <button className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
           <HelpCircle className="w-4 h-4" />
@@ -201,6 +202,12 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {/* Notification Routing Rules Modal (HR_ADMIN / SYSTEM_ADMIN) */}
+      <NotificationRulesModal
+        isOpen={isNotificationRulesModalOpen}
+        onClose={() => setIsNotificationRulesModalOpen(false)}
+      />
     </header>
   );
 }

@@ -700,6 +700,8 @@ export interface ProfileSettingDTO {
   max_basic_wage_monthly?: number;
   contract_end_pattern?: "NORMAL" | "ROUND_DOWN_MONTH_END" | "DAY_THRESHOLD_SPLIT";
   contract_end_day_threshold?: number;
+  contract_expiry_alert_days?: number;
+  auto_promote_basic_wage_monthly?: boolean;
   updated_at?: string;
 }
 
@@ -938,4 +940,49 @@ export interface SaveUserTableSettingRequest {
   column_order: string[];
   page_size?: number;
 }
+
+// --- In-App Notifications & Role Routing ---
+export interface NotificationItemDTO {
+  id: string;
+  recipient_user_id: string;
+  event_name: string;
+  title: string;
+  body: string;
+  aggregate_id?: string;
+  actor_user_id?: string;
+  read_at?: string;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItemDTO[];
+  total: number;
+  unread_count: number;
+  page: number;
+  page_size: number;
+}
+
+export interface NotificationRuleItemDTO {
+  id?: string;
+  event_name: string;
+  role: string;
+  is_active: boolean;
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export interface NotificationRulesResponse {
+  rules: NotificationRuleItemDTO[];
+  available_events: string[];
+  available_roles: string[];
+}
+
+export interface SaveNotificationRulesRequest {
+  rules: Array<{
+    event_name: string;
+    role: string;
+    is_active: boolean;
+  }>;
+}
+
 
