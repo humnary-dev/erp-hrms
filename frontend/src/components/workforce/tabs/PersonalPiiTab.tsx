@@ -209,7 +209,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
 
     const payload: EmployeePatchRequest = {
       full_name: form.fullName.trim(),
-      preferred_name: form.preferredName.trim() || undefined,
+      preferred_name: form.preferredName.trim() || form.fullName.trim(),
       gender: form.gender || undefined,
       blood_type: form.bloodType || undefined,
       marital_status: form.maritalStatus || undefined,
