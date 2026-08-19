@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, User, HelpCircle, FileText, KeyRound, LogOut, PanelLeft } from "lucide-react";
+import { Shield, User, HelpCircle, FileText, KeyRound, LogOut } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import ThemeSelector from "./ThemeSelector";
 import GlobalSearch from "./GlobalSearch";
 import { clearSession, getActiveTokenExpiry, getRefreshToken, getSessionUserDisplay, setTokenForRole, setUserRole } from "@/lib/api/session";
@@ -34,8 +34,8 @@ function useTokenCountdown(role: UserRole) {
 
 export default function Header() {
   const router = useRouter();
-  const { theme, setAuditLogOpen, isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { setAuditLogOpen } = useWorkforceStore();
+  const { themeConfig } = useThemeConfig();
   const currentRole = useUserRole();
   const tokenRemaining = useTokenCountdown(currentRole);
   const [isTokenBoxOpen, setIsTokenBoxOpen] = useState(false);
@@ -80,19 +80,9 @@ export default function Header() {
     // exactly the class of bug "content jumps/flickers while scrolling" describes. z-30 stays: the
     // role selector and Dev JWT popovers still need to layer above the sidebar/content below.
     <header className="h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between z-30 transition-colors">
-      {/* Global Search Bar & Mini Sidebar Toggle */}
-      <div className="flex items-center gap-2.5 flex-1 max-w-md">
-        <button
-          onClick={toggleSidebarCollapsed}
-          title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse to Mini Sidebar"}
-          aria-label="Toggle Mini Sidebar"
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        >
-          <PanelLeft className="w-4 h-4" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <GlobalSearch />
-        </div>
+      {/* Global Search Bar */}
+      <div className="flex-1 max-w-md min-w-0">
+        <GlobalSearch />
       </div>
 
       {/* Right User & Role Toolbar */}
@@ -100,66 +90,75 @@ export default function Header() {
         {/* Theme Selector */}
         <ThemeSelector />
 
-        {/* Interactive Dev Role Selector */}
-        <div className={`flex items-center gap-1.5 ${themeConfig.bgSoft} border ${themeConfig.borderAccent} px-2 py-0.5 rounded-md ${themeConfig.textAccent} text-xs font-mono`}>
-          <Shield className="w-3.5 h-3.5" />
-          <select
-            value={currentRole}
-            onChange={handleRoleChange}
-            className="bg-transparent font-semibold cursor-pointer focus:outline-none text-xs"
-            title="Switch RBAC Dev Role"
-          >
-            {ALL_ROLES.map((r) => (
-              <option key={r.value} value={r.value} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-                {r.label} ({formatLabel(r.value)})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Dev JWT status + paste-override — real backend rejects the placeholder token that used
-            to live here; see session.ts's doc comment for `hack/dev-token` usage. */}
-        <div className="relative">
-          <button
-            onClick={() => setIsTokenBoxOpen((v) => !v)}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-xs font-mono transition-colors ${
-              tokenRemaining === null
-                ? "border-rose-500/40 bg-rose-500/10 text-rose-400"
-                : tokenRemaining <= 60
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
-                : "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-            }`}
-            title="Dev JWT bearer token status — click to paste a freshly-minted one"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            {tokenRemaining === null ? "no token" : tokenRemaining > 0 ? `${Math.floor(tokenRemaining / 60)}m ${tokenRemaining % 60}s` : "expired"}
-          </button>
-          {isTokenBoxOpen && (
-            <div className="absolute right-0 mt-1 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl p-3 z-30 text-xs space-y-2">
-              <p className="text-slate-500 dark:text-slate-400">
-                Mint a token for <span className="font-mono font-semibold">{currentRole}</span> (from <code className="font-mono">backend/</code>):
-              </p>
-              <code className="block bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded p-1.5 font-mono text-[10px] break-all">
-                JWT_SECRET=dev_insecure_secret_change_me go run ./hack/dev-token -role {currentRole}
-              </code>
-              <textarea
-                value={pastedToken}
-                onChange={(e) => setPastedToken(e.target.value)}
-                placeholder="Paste the minted JWT here"
-                rows={3}
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded p-1.5 font-mono text-[10px] text-slate-800 dark:text-slate-200"
-              />
-              <div className="flex justify-end gap-2">
-                <button onClick={() => setIsTokenBoxOpen(false)} className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  Cancel
-                </button>
-                <button onClick={handleTokenPaste} className="px-2 py-1 rounded bg-blue-600 text-white font-semibold">
-                  Use Token
-                </button>
-              </div>
+        {/* Interactive Dev Role Selector + Dev JWT paste-override — instant role-swapping and
+            manual token minting for QA against roles with no real seeded login yet (see
+            session.ts's doc comment). Gated out of production builds: neither has any business
+            being reachable by a real end user, and `NODE_ENV` is statically inlined by Next.js so
+            this whole block (including the imports/hooks it alone needs) is dead-code-eliminated
+            from the production bundle, not just hidden at runtime. */}
+        {process.env.NODE_ENV !== "production" && (
+          <>
+            <div className={`flex items-center gap-1.5 ${themeConfig.bgSoft} border ${themeConfig.borderAccent} px-2 py-0.5 rounded-md ${themeConfig.textAccent} text-xs font-mono`}>
+              <Shield className="w-3.5 h-3.5" />
+              <select
+                value={currentRole}
+                onChange={handleRoleChange}
+                className="bg-transparent font-semibold cursor-pointer focus:outline-none text-xs"
+                title="Switch RBAC Dev Role"
+              >
+                {ALL_ROLES.map((r) => (
+                  <option key={r.value} value={r.value} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    {r.label} ({formatLabel(r.value)})
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </div>
+
+            {/* Dev JWT status + paste-override — real backend rejects the placeholder token that used
+                to live here; see session.ts's doc comment for `hack/dev-token` usage. */}
+            <div className="relative">
+              <button
+                onClick={() => setIsTokenBoxOpen((v) => !v)}
+                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-xs font-mono transition-colors ${
+                  tokenRemaining === null
+                    ? "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                    : tokenRemaining <= 60
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
+                    : "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                }`}
+                title="Dev JWT bearer token status — click to paste a freshly-minted one"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {tokenRemaining === null ? "no token" : tokenRemaining > 0 ? `${Math.floor(tokenRemaining / 60)}m ${tokenRemaining % 60}s` : "expired"}
+              </button>
+              {isTokenBoxOpen && (
+                <div className="absolute right-0 mt-1 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl p-3 z-30 text-xs space-y-2">
+                  <p className="text-slate-500 dark:text-slate-400">
+                    Mint a token for <span className="font-mono font-semibold">{currentRole}</span> (from <code className="font-mono">backend/</code>):
+                  </p>
+                  <code className="block bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded p-1.5 font-mono text-[10px] break-all">
+                    JWT_SECRET=dev_insecure_secret_change_me go run ./hack/dev-token -role {currentRole}
+                  </code>
+                  <textarea
+                    value={pastedToken}
+                    onChange={(e) => setPastedToken(e.target.value)}
+                    placeholder="Paste the minted JWT here"
+                    rows={3}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded p-1.5 font-mono text-[10px] text-slate-800 dark:text-slate-200"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setIsTokenBoxOpen(false)} className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      Cancel
+                    </button>
+                    <button onClick={handleTokenPaste} className="px-2 py-1 rounded bg-blue-600 text-white font-semibold">
+                      Use Token
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
         {/* Global Audit Log Button (SYSTEM_ADMIN only) */}
         {canViewGlobalAudit && (
