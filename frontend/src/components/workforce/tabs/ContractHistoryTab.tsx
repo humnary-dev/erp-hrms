@@ -53,12 +53,12 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
             <div>
               <p className="text-[10px] text-slate-500">Contract Type</p>
               <p className="font-medium text-slate-900 dark:text-slate-200">{activeContract.contractType}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-slate-500">Other Name (Khmer/Chinese)</p>
-              <p className="font-medium text-amber-600 dark:text-amber-400 font-sans">
-                {(activeContract as unknown as { otherName?: string }).otherName || "កិច្ចសន្យាការងារមិនកំណត់រយះពេល (UDC)"}
-              </p>
+              {/* otherName (Khmer/Chinese) is secondary metadata — shown only as a subtle badge, never the primary value */}
+              {(activeContract as unknown as { otherName?: string }).otherName && (
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-sans">
+                  {(activeContract as unknown as { otherName?: string }).otherName}
+                </p>
+              )}
             </div>
             <div>
               <p className="text-[10px] text-slate-500">Valid From</p>

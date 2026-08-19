@@ -135,8 +135,8 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
 
   // Contract Information Resolution
   const contractInfo = employee.latestContract;
+  // MT-01: lookup fields show name (English) only — otherName (Khmer/Chinese) must NOT be the primary display value.
   const contractTitle =
-    contractInfo?.otherName ||
     contractInfo?.contractType ||
     (employee.employeeType ? `${employee.employeeType} Contract` : "Standard Contract");
 
