@@ -15,11 +15,9 @@ import {
   Sliders,
   MapPin,
   CalendarDays,
-  Search,
   Plus,
   Shield,
   Layers,
-  ArrowRight,
   X,
   Edit2,
   Trash2,
@@ -31,8 +29,7 @@ import {
   Globe,
   Columns,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel, renderBooleanCheckVector, isTrueValue, isFalseValue } from "@/lib/formatters";
 import { formatCurrency } from "@/lib/utils";
@@ -411,11 +408,11 @@ export default function CoreSharedPage() {
   const { showDependencyBlocked } = useDependencyBlockedDialog();
   const queryClient = useQueryClient();
 
+  const searchParams = useSearchParams();
   const [tableData, setTableData] = useState<Record<string, Array<Record<string, string>>>>(
     INITIAL_MOCK_TABLE_DATA
   );
 
-  const [search, setSearch] = useState<string>("");
   const [selectedDomain, setSelectedDomain] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"directory" | "matrix">("directory");
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
@@ -423,6 +420,29 @@ export default function CoreSharedPage() {
   const [masterDataCategory, setMasterDataCategory] = useState<"positions" | "grades" | "skills">("positions");
   const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
   const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
+
+  // Deep-link integration from URL query parameters (e.g. ?entity=departments&recordId=xxx)
+  useEffect(() => {
+    const entityParam = searchParams.get("entity");
+    if (!entityParam) return;
+
+    if (entityParam === "positions" || entityParam === "grades" || entityParam === "skills") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMasterDataCategory(entityParam as "positions" | "grades" | "skills");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsMasterDataModalOpen(true);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActiveModalEntity(null);
+    } else {
+      const matched = CORE_ENTITIES.find((e) => e.id === entityParam);
+      if (matched) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setActiveModalEntity(matched);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsMasterDataModalOpen(false);
+      }
+    }
+  }, [searchParams]);
 
   const contractsQuery = useEmploymentContractsQuery();
 
@@ -827,13 +847,7 @@ export default function CoreSharedPage() {
   };
 
   const filteredEntities = CORE_ENTITIES.filter((entity) => {
-    const matchesDomain = selectedDomain === "ALL" || entity.domain === selectedDomain;
-    const matchesSearch =
-      entity.name.toLowerCase().includes(search.toLowerCase()) ||
-      entity.code.toLowerCase().includes(search.toLowerCase()) ||
-      entity.description.toLowerCase().includes(search.toLowerCase()) ||
-      entity.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
-    return matchesDomain && matchesSearch;
+    return selectedDomain === "ALL" || entity.domain === selectedDomain;
   });
 
   const domainGroups = [
@@ -923,20 +937,9 @@ export default function CoreSharedPage() {
         <RolePermissionsMatrix />
       ) : (
         <>
-          {/* Universal Search & Domain Filter Bar */}
+          {/* Domain Filter Bar */}
           <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between flex-wrap gap-3 shadow-xs">
-            <div className="relative flex-1 min-w-[280px]">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search across all 12 master entities (e.g. DEPARTMENTS, Biometrics, Shifts, PU2)..."
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="flex items-center gap-1 overflow-x-auto w-full">
               {CORE_DOMAINS.map((domain) => (
                 <button
                   key={domain.id}
@@ -990,81 +993,28 @@ export default function CoreSharedPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {group.entities.map((entity) => {
                         const Icon = entity.icon;
-                        const recordCount = entity.id === "departments" ? departmentRows.length : (tableData[entity.id] || []).length;
 
                         return (
-                          <div
+                          <button
                             key={entity.id}
-                            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[5px] ${entity.accentColor.borderLeft} hover:border-slate-300 dark:hover:border-slate-700 rounded-lg p-4 transition-all hover:shadow-md flex flex-col justify-between group`}
+                            type="button"
+                            onClick={() => {
+                              if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
+                                setMasterDataCategory(entity.id as "positions" | "grades" | "skills");
+                                setIsMasterDataModalOpen(true);
+                                return;
+                              }
+                              setActiveModalEntity(entity);
+                            }}
+                            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-[5px] ${entity.accentColor.borderLeft} hover:border-slate-300 dark:hover:border-slate-700 rounded-lg p-4 transition-all hover:shadow-md flex items-center gap-3 group text-left w-full`}
                           >
-                            <div className="space-y-3">
-                              {/* Top Bar: Icon, Code Badge, Count */}
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2.5">
-                                  <div className={`p-2 rounded-lg ${entity.accentColor.iconBg} border shadow-2xs`}>
-                                    <Icon className="w-4 h-4" />
-                                  </div>
-                                  <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                    {formatLabel(entity.code)}
-                                  </span>
-                                </div>
-
-                                <span className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${entity.accentColor.badgeBg}`}>
-                                  {recordCount} Records
-                                </span>
-                              </div>
-
-                              {/* Title & Description */}
-                              <div>
-                                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-500 transition-colors">
-                                  {entity.name}
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                                  {entity.description}
-                                </p>
-                              </div>
-
-                              {/* Tags */}
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {entity.tags.map((tag, tIdx) => (
-                                  <span
-                                    key={tIdx}
-                                    className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
+                            <div className={`p-2 rounded-lg ${entity.accentColor.iconBg} border shadow-2xs shrink-0`}>
+                              <Icon className="w-4 h-4" />
                             </div>
-
-                            {/* Card Footer Actions */}
-                            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between gap-2">
-                              {!(entity.id === "departments" && !canCreateDepartment) && (
-                                <button
-                                  onClick={() => handleOpenAdd(entity)}
-                                  className="px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
-                                >
-                                  <Plus className="w-3 h-3 text-blue-500" />
-                                  <span>Add New</span>
-                                </button>
-                              )}
-
-                              <button
-                                onClick={() => {
-                                  if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
-                                    setMasterDataCategory(entity.id as "positions" | "grades" | "skills");
-                                    setIsMasterDataModalOpen(true);
-                                    return;
-                                  }
-                                  setActiveModalEntity(entity);
-                                }}
-                                className={`px-3 py-1 rounded text-xs font-semibold ${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent} hover:opacity-90 transition-all flex items-center gap-1.5 group-hover:translate-x-0.5`}
-                              >
-                                <span>Manage Catalog</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-500 transition-colors truncate">
+                              {entity.name}
+                            </h3>
+                          </button>
                         );
                       })}
                     </div>

@@ -14,10 +14,21 @@ import {
   ArrowRight,
   Sparkles,
   Loader2,
+  FileText,
+  Award,
+  Boxes,
+  Globe,
+  GitCommit,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { fetchEmployees } from "@/lib/api/employees";
+import { usePlantsQuery, useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
+import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
+import { useNationalitiesQuery } from "@/hooks/useEmployees";
+import { fetchPositions, fetchGrades, fetchSkills } from "@/lib/api/masterData";
+import { fetchProductionLines } from "@/lib/api/lines";
+import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 
 interface SearchResultItem {
   id: string;
@@ -29,32 +40,12 @@ interface SearchResultItem {
   action: () => void;
 }
 
-// Fixed catalog definitions for Departments, Plants, Master Data & Policy Settings
-const DEPARTMENTS_CATALOG = [
-  { id: "dept-1", code: "SEW-01", name: "Garment Sewing Floor 1", costCenter: "CC-SEW-PPSEZ" },
-  { id: "dept-2", code: "CUT-01", name: "Fabric Cutting & Spreading", costCenter: "CC-CUT-PPSEZ" },
-  { id: "dept-3", code: "QA-01", name: "Quality Assurance & Inspection", costCenter: "CC-QC-PPSEZ" },
-  { id: "dept-4", code: "LOG-01", name: "Raw Fabric & Accessories Warehouse", costCenter: "CC-LOG-PPSEZ" },
-  { id: "dept-5", code: "HR-01", name: "HR, Payroll & Labor Compliance", costCenter: "CC-ADM-PPSEZ" },
-  { id: "dept-6", code: "PAK-01", name: "Ironing, Packing & Export", costCenter: "CC-PAK-PPSEZ" },
-];
-
-const PLANTS_CATALOG = [
-  { id: "1", code: "PU1", name: "Plant 1 — PPSEZ Garment Assembly", location: "Phnom Penh SEZ, National Road 4" },
-  { id: "2", code: "PU2", name: "Plant 2 — Bavet Textile & Knitting Hub", location: "Manhattan SEZ, Svay Rieng" },
-  { id: "3", code: "PU3", name: "Plant 3 — Sihanoukville Logistics & Export Site", location: "Sihanoukville Port Zone" },
-];
-
-const MASTER_DATA_CATALOG = [
-  { id: "pos-1", name: "Senior Sewing Line Technician", otherName: "អ្នកបច្ចេកទេសខ្សែសង្វាក់ដេរ", type: "Job Position" },
-  { id: "pos-2", name: "Fabric Laser Cutting Specialist", otherName: "អ្នកជំនាញកាត់ឡាស៊ែរសំពត់", type: "Job Position" },
-  { id: "pos-3", name: "Garment Quality Inspector", otherName: "អ្នកត្រួតពិនិត្យគុណភាពសម្លៀកបំពាក់", type: "Job Position" },
-  { id: "sk-1", name: "Automated Laser Cutting", otherName: "ការកាត់ឡាស៊ែរស្វ័យប្រវត្តិ", type: "Skill" },
-  { id: "sk-2", name: "Heavy Sewing Machine Operation", otherName: "ការប្រតិបត្តិការម៉ាស៊ីនដេរធ្ងន់", type: "Skill" },
-  { id: "gr-1", name: "L1 — Entry Apprentice", otherName: "កម្រិត L1", type: "Grade" },
-  { id: "gr-2", name: "L2 — Junior Operator", otherName: "កម្រិត L2", type: "Grade" },
-  { id: "gr-5", name: "L5 — Master Specialist", otherName: "កម្រិត L5", type: "Grade" },
-];
+function flattenTreeForSearch(nodes: DepartmentTreeNodeDTO[]): { id: string; name: string; code: string; plantName?: string }[] {
+  return nodes.flatMap((node) => [
+    { id: node.id, name: node.name, code: node.code, plantName: node.plant?.name },
+    ...flattenTreeForSearch(node.children ?? []),
+  ]);
+}
 
 const POLICY_SETTINGS_CATALOG = [
   { id: "pol-meal", name: "Meal Allowance Payment Setting", section: "meal_allowance", group: "payment" as const, desc: "Separate payment toggle & OT meal inclusion" },
@@ -70,8 +61,8 @@ const POLICY_SETTINGS_CATALOG = [
 
 export default function GlobalSearch() {
   const router = useRouter();
-  const { searchQuery, setSearchQuery, theme, setDeptFilter, setPolicySettingsOpen } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { searchQuery, setSearchQuery, setDeptFilter, setPolicySettingsOpen } = useWorkforceStore();
+  const { themeConfig } = useThemeConfig();
 
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -88,7 +79,7 @@ export default function GlobalSearch() {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  // Live Database Employee Search Query
+  // Live Database Queries for Core-Shared Entities
   const { data: employeeResults, isFetching: isSearchingEmployees } = useQuery({
     queryKey: ["global-search-employees", debouncedQuery],
     queryFn: async () => {
@@ -98,6 +89,35 @@ export default function GlobalSearch() {
     },
     enabled: debouncedQuery.length >= 1,
     staleTime: 10 * 1000,
+  });
+
+  const { data: departmentTree } = useDepartmentTreeQuery();
+  const { data: plants } = usePlantsQuery();
+  const { data: contracts } = useEmploymentContractsQuery();
+  const { data: nationalities } = useNationalitiesQuery();
+
+  const { data: positions } = useQuery({
+    queryKey: ["global-search-positions"],
+    queryFn: fetchPositions,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: grades } = useQuery({
+    queryKey: ["global-search-grades"],
+    queryFn: fetchGrades,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: skills } = useQuery({
+    queryKey: ["global-search-skills"],
+    queryFn: fetchSkills,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: productionLines } = useQuery({
+    queryKey: ["global-search-lines"],
+    queryFn: () => fetchProductionLines(),
+    staleTime: 5 * 60 * 1000,
   });
 
   // Keyboard shortcut listener for Cmd+K, Ctrl+K or "/"
@@ -156,71 +176,173 @@ export default function GlobalSearch() {
       });
     }
 
-    // 2. Departments & Cost Centers
-    DEPARTMENTS_CATALOG.forEach((dept) => {
-      if (
-        dept.name.toLowerCase().includes(q) ||
-        dept.code.toLowerCase().includes(q) ||
-        dept.costCenter.toLowerCase().includes(q)
-      ) {
-        list.push({
-          id: `dept-${dept.id}`,
-          category: "Department",
-          title: `${dept.name} (${dept.code})`,
-          subtitle: `Cost Center: ${dept.costCenter}`,
-          code: dept.code,
-          icon: Building2,
-          action: () => {
-            setDeptFilter(dept.name);
-            setSearchQuery("");
-            router.push("/workforce");
-          },
-        });
-      }
-    });
+    // 2. Live Departments & Sub-Units from Database Tree
+    if (departmentTree && departmentTree.length > 0) {
+      const flatDepts = flattenTreeForSearch(departmentTree);
+      flatDepts.forEach((dept) => {
+        if (
+          dept.name.toLowerCase().includes(q) ||
+          dept.code.toLowerCase().includes(q)
+        ) {
+          list.push({
+            id: `dept-${dept.id}`,
+            category: "Department",
+            title: `${dept.name} (${dept.code})`,
+            subtitle: dept.plantName ? `Plant: ${dept.plantName}` : "Department & Sub-Unit",
+            code: dept.code,
+            icon: Building2,
+            action: () => {
+              router.push(`/core-shared?entity=departments&recordId=${dept.id}`);
+            },
+          });
+        }
+      });
+    }
 
-    // 3. Plants & Factory Sites
-    PLANTS_CATALOG.forEach((plant) => {
-      if (
-        plant.name.toLowerCase().includes(q) ||
-        plant.code.toLowerCase().includes(q) ||
-        plant.location.toLowerCase().includes(q)
-      ) {
-        list.push({
-          id: `plant-${plant.id}`,
-          category: "Plant",
-          title: `${plant.name}`,
-          subtitle: `Code: ${plant.code} • ${plant.location}`,
-          code: plant.code,
-          icon: Factory,
-          action: () => {
-            router.push(`/core-shared/plants/${plant.id}`);
-          },
-        });
-      }
-    });
+    // 3. Live Plants & Factory Sites
+    if (plants && plants.length > 0) {
+      plants.forEach((plant) => {
+        if (
+          plant.name.toLowerCase().includes(q) ||
+          plant.code.toLowerCase().includes(q)
+        ) {
+          list.push({
+            id: `plant-${plant.id}`,
+            category: "Plant",
+            title: plant.name,
+            subtitle: `Code: ${plant.code} • Headcount: ${plant.headcount || 0}`,
+            code: plant.code,
+            icon: Factory,
+            action: () => {
+              router.push(`/core-shared/plants/${plant.id}`);
+            },
+          });
+        }
+      });
+    }
 
-    // 4. Master Data Catalog
-    MASTER_DATA_CATALOG.forEach((md) => {
-      if (
-        md.name.toLowerCase().includes(q) ||
-        (md.otherName && md.otherName.toLowerCase().includes(q)) ||
-        md.type.toLowerCase().includes(q)
-      ) {
-        list.push({
-          id: `md-${md.id}`,
-          category: "Master Data",
-          title: md.name,
-          subtitle: `${md.type} ${md.otherName ? `• ${md.otherName}` : ""}`,
-          icon: Briefcase,
-          action: () => {
-            router.push("/core-shared");
-          },
-        });
-      }
-    });
+    // 4. Live Production Lines & Bays
+    if (productionLines && productionLines.length > 0) {
+      productionLines.forEach((line) => {
+        if (
+          line.name.toLowerCase().includes(q) ||
+          line.code.toLowerCase().includes(q) ||
+          (line.section && line.section.toLowerCase().includes(q))
+        ) {
+          list.push({
+            id: `line-${line.id}`,
+            category: "Department",
+            title: `${line.name} (${line.code})`,
+            subtitle: line.section ? `Section: ${line.section}` : (line.department?.name ? `Dept: ${line.department.name}` : "Production Line & Bay"),
+            code: line.code,
+            icon: GitCommit,
+            action: () => {
+              router.push(`/core-shared?entity=lines&recordId=${line.id}`);
+            },
+          });
+        }
+      });
+    }
 
-    // 5. Policy Settings
+    // 5. Live Employment Contracts
+    if (contracts && contracts.length > 0) {
+      contracts.forEach((c) => {
+        if (
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q)
+        ) {
+          list.push({
+            id: `contract-${c.id}`,
+            category: "Master Data",
+            title: `${c.name} (${c.code})`,
+            subtitle: `Duration: ${c.default_duration_months ? `${c.default_duration_months}m` : "Indefinite"}${c.default_basic_wage_monthly ? ` • Wage: $${c.default_basic_wage_monthly}` : ""}`,
+            code: c.code,
+            icon: FileText,
+            action: () => {
+              router.push(`/core-shared?entity=contracts&recordId=${c.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 6. Live Job Positions
+    if (positions && positions.length > 0) {
+      positions.forEach((pos) => {
+        if (pos.name.toLowerCase().includes(q)) {
+          list.push({
+            id: `pos-${pos.id}`,
+            category: "Master Data",
+            title: pos.name,
+            subtitle: `Job Position${pos.default_basic_wage_monthly ? ` • Base: $${pos.default_basic_wage_monthly}` : ""}`,
+            icon: Briefcase,
+            action: () => {
+              router.push(`/core-shared?entity=positions&recordId=${pos.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 7. Live Pay Grades
+    if (grades && grades.length > 0) {
+      grades.forEach((gr) => {
+        if (gr.name.toLowerCase().includes(q)) {
+          list.push({
+            id: `grade-${gr.id}`,
+            category: "Master Data",
+            title: gr.name,
+            subtitle: `Pay Grade${gr.point ? ` • ${gr.point} pts` : ""}`,
+            icon: Award,
+            action: () => {
+              router.push(`/core-shared?entity=grades&recordId=${gr.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 8. Live Skills & Competencies
+    if (skills && skills.length > 0) {
+      skills.forEach((sk) => {
+        if (sk.name.toLowerCase().includes(q)) {
+          list.push({
+            id: `skill-${sk.id}`,
+            category: "Master Data",
+            title: sk.name,
+            subtitle: `Skill & Competency${sk.default_skill_bonus ? ` • Bonus: $${sk.default_skill_bonus}` : ""}`,
+            icon: Boxes,
+            action: () => {
+              router.push(`/core-shared?entity=skills&recordId=${sk.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 9. Live Nationalities
+    if (nationalities && nationalities.length > 0) {
+      nationalities.forEach((nat) => {
+        if (
+          nat.name.toLowerCase().includes(q) ||
+          nat.iso_code.toLowerCase().includes(q)
+        ) {
+          list.push({
+            id: `nat-${nat.id}`,
+            category: "Master Data",
+            title: `${nat.name} (${nat.iso_code})`,
+            subtitle: nat.is_non_expat ? "Local Citizen (Non-Expat)" : "Expatriate",
+            code: nat.iso_code,
+            icon: Globe,
+            action: () => {
+              router.push(`/core-shared?entity=nationalities&recordId=${nat.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 10. Policy Settings Catalog
     POLICY_SETTINGS_CATALOG.forEach((pol) => {
       if (
         pol.name.toLowerCase().includes(q) ||
@@ -241,8 +363,21 @@ export default function GlobalSearch() {
       }
     });
 
-    return list.slice(0, 12); // Limit to top 12 matches
-  }, [searchQuery, employeeResults, router, setDeptFilter, setSearchQuery, setPolicySettingsOpen]);
+    return list.slice(0, 15); // Limit to top 15 matches
+  }, [
+    searchQuery,
+    employeeResults,
+    departmentTree,
+    plants,
+    productionLines,
+    contracts,
+    positions,
+    grades,
+    skills,
+    nationalities,
+    router,
+    setPolicySettingsOpen,
+  ]);
 
   const handleSelectResult = useCallback((item: SearchResultItem) => {
     item.action();
