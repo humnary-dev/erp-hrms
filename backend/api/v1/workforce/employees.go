@@ -7,60 +7,70 @@ import (
 
 // EmployeeListItem is §4.4's per-row response shape.
 type EmployeeListItem struct {
-	ID                 string    `json:"id"`
-	EmpCode            string    `json:"emp_code"`
-	BadgeNo            string    `json:"badge_no"`
-	FullName           string    `json:"full_name"`
-	Department         *RefBrief `json:"department,omitempty"`
-	Plant              *RefBrief `json:"plant,omitempty"`
-	Line               *RefBrief `json:"line,omitempty"`
-	Shift              *RefBrief `json:"shift,omitempty"`
-	Grade              *RefBrief `json:"grade,omitempty"`
-	Position           *RefBrief `json:"position,omitempty"`
-	EmploymentContract *RefBrief `json:"employment_contract,omitempty"` // replaces stale employee_type, docs/DECISIONS.md §3
-	EmployeeStatus     string    `json:"employee_status"`
-	JoinDate           string    `json:"join_date"`
-	BiometricEnrolled  bool      `json:"biometric_enrolled"`
-	PhotoURL           string    `json:"photo_url,omitempty"`
-	MobilePrimary      string    `json:"mobile_primary,omitempty"`
-	CreatedAt          string    `json:"created_at"`
-	UpdatedAt          string    `json:"updated_at"`
+	ID                       string    `json:"id"`
+	EmpCode                  string    `json:"emp_code"`
+	BadgeNo                  string    `json:"badge_no"`
+	FullName                 string    `json:"full_name"`
+	PreferredName            string    `json:"preferred_name,omitempty"`
+	Gender                   string    `json:"gender,omitempty"`
+	DateOfBirth              string    `json:"date_of_birth,omitempty"`
+	State                    string    `json:"state,omitempty"`
+	City                     string    `json:"city,omitempty"`
+	Department               *RefBrief `json:"department,omitempty"`
+	Plant                    *RefBrief `json:"plant,omitempty"`
+	Line                     *RefBrief `json:"line,omitempty"`
+	CostCenter               *RefBrief `json:"cost_center,omitempty"`
+	Shift                    *RefBrief `json:"shift,omitempty"`
+	Grade                    *RefBrief `json:"grade,omitempty"`
+	Position                 *RefBrief `json:"position,omitempty"`
+	EmploymentContract       *RefBrief `json:"employment_contract,omitempty"` // replaces stale employee_type, docs/DECISIONS.md §3
+	BasicWageMonthly         float64   `json:"basic_wage_monthly,omitempty"`
+	OvertimeBasicWageMonthly float64   `json:"overtime_basic_wage_monthly,omitempty"`
+	EmployeeStatus           string    `json:"employee_status"`
+	JoinDate                 string    `json:"join_date"`
+	BiometricEnrolled        bool      `json:"biometric_enrolled"`
+	PhotoURL                 string    `json:"photo_url,omitempty"`
+	MobilePrimary            string    `json:"mobile_primary,omitempty"`
+	CreatedBy                string    `json:"created_by,omitempty"`
+	CreatedByUser            *RefBrief `json:"created_by_user,omitempty"`
+	CreatedAt                string    `json:"created_at"`
+	UpdatedAt                string    `json:"updated_at"`
 }
 
 // EmployeeDetail is the full profile returned by GET /employees/:id — everything in
 // EmployeeListItem plus the rest of §3.1's PII/contact/employment fields.
 type EmployeeDetail struct {
 	EmployeeListItem
-	PreferredName                string    `json:"preferred_name,omitempty"`
-	DateOfBirth                  string    `json:"date_of_birth"`
-	Gender                       string    `json:"gender,omitempty"`
-	BloodType                    string    `json:"blood_type,omitempty"`
-	NationalID                   string    `json:"national_id"`
-	MobileSecondary              string    `json:"mobile_secondary,omitempty"`
-	EmergencyContactName         string    `json:"emergency_contact_name,omitempty"`
-	EmergencyContactMobile       string    `json:"emergency_contact_mobile,omitempty"`
-	AddressLine1                 string    `json:"address_line1,omitempty"`
-	AddressLine2                 string    `json:"address_line2,omitempty"`
-	City                         string    `json:"city,omitempty"`
-	State                        string    `json:"state,omitempty"`
-	PostalCode                   string    `json:"postal_code,omitempty"`
-	Nationality                  *RefBrief `json:"nationality,omitempty"`
-	BasicWageMonthly             float64   `json:"basic_wage_monthly"`
-	OvertimeBasicWageMonthly     float64   `json:"overtime_basic_wage_monthly"`
-	ProbationEndDate             string    `json:"probation_end_date,omitempty"`
-	LaborBookNo                  string    `json:"labor_book_no,omitempty"`
-	PayFrequency                 string    `json:"pay_frequency"`
-	Currency                     string    `json:"currency"`
-	ReportsTo                    *RefBrief `json:"reports_to,omitempty"`
-	HazardousDutyFlag            bool      `json:"hazardous_duty_flag"`
-	BiometricMethod              string    `json:"biometric_method,omitempty"`
-	IsArchived                   bool      `json:"is_archived"`
-	NssfNo                       string    `json:"nssf_no,omitempty"`
-	MaritalStatus                string    `json:"marital_status,omitempty"`
-	EmergencyContactRelationship string    `json:"emergency_contact_relationship,omitempty"`
-	IsNonExpat                   bool      `json:"is_non_expat"`
-	EducationSchoolName          string    `json:"education_school_name,omitempty"`
-	EducationDegree              string    `json:"education_degree,omitempty"`
+	PreferredName                string                 `json:"preferred_name,omitempty"`
+	DateOfBirth                  string                 `json:"date_of_birth"`
+	Gender                       string                 `json:"gender,omitempty"`
+	BloodType                    string                 `json:"blood_type,omitempty"`
+	NationalID                   string                 `json:"national_id"`
+	MobileSecondary              string                 `json:"mobile_secondary,omitempty"`
+	EmergencyContactName         string                 `json:"emergency_contact_name,omitempty"`
+	EmergencyContactMobile       string                 `json:"emergency_contact_mobile,omitempty"`
+	AddressLine1                 string                 `json:"address_line1,omitempty"`
+	AddressLine2                 string                 `json:"address_line2,omitempty"`
+	City                         string                 `json:"city,omitempty"`
+	State                        string                 `json:"state,omitempty"`
+	PostalCode                   string                 `json:"postal_code,omitempty"`
+	Nationality                  *RefBrief              `json:"nationality,omitempty"`
+	BasicWageMonthly             float64                `json:"basic_wage_monthly"`
+	OvertimeBasicWageMonthly     float64                `json:"overtime_basic_wage_monthly"`
+	ProbationEndDate             string                 `json:"probation_end_date,omitempty"`
+	LaborBookNo                  string                 `json:"labor_book_no,omitempty"`
+	PayFrequency                 string                 `json:"pay_frequency"`
+	Currency                     string                 `json:"currency"`
+	ReportsTo                    *RefBrief              `json:"reports_to,omitempty"`
+	HazardousDutyFlag            bool                   `json:"hazardous_duty_flag"`
+	BiometricMethod              string                 `json:"biometric_method,omitempty"`
+	IsArchived                   bool                   `json:"is_archived"`
+	NssfNo                       string                 `json:"nssf_no,omitempty"`
+	MaritalStatus                string                 `json:"marital_status,omitempty"`
+	EmergencyContactRelationship string                 `json:"emergency_contact_relationship,omitempty"`
+	IsNonExpat                   bool                   `json:"is_non_expat"`
+	EducationSchoolName          string                 `json:"education_school_name,omitempty"`
+	EducationDegree              string                 `json:"education_degree,omitempty"`
 	EducationFieldOfStudy        string                 `json:"education_field_of_study,omitempty"`
 	EducationGraduationDate      string                 `json:"education_graduation_date,omitempty"`
 	LatestContract               *EmployeeContractBrief `json:"latest_contract,omitempty"`

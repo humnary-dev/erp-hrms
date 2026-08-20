@@ -29,9 +29,11 @@ func init() {
 }
 
 var employeeListFields = []string{
-	"id", "emp_code", "badge_no", "full_name", "department_id", "plant_id", "line_id", "shift_id",
-	"grade_id", "position_id", "employment_contract_id", "employee_status", "join_date", "biometric_enrolled",
-	"photo_url", "mobile_primary", "created_at", "updated_at",
+	"id", "emp_code", "badge_no", "full_name", "preferred_name", "gender", "date_of_birth",
+	"state", "city", "department_id", "plant_id", "line_id", "shift_id", "grade_id",
+	"position_id", "employment_contract_id", "basic_wage_monthly", "overtime_basic_wage_monthly",
+	"employee_status", "join_date", "biometric_enrolled", "photo_url", "mobile_primary",
+	"created_by", "created_at", "updated_at",
 }
 
 func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeListReq) (*v1.EmployeeListRes, error) {

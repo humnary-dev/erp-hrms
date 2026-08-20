@@ -27,6 +27,7 @@ var employeeRefSpecs = []refSpec{
 	{"grade_id", "tbl_grade", "name", ""},
 	{"position_id", "tbl_position", "name", ""},
 	{"employment_contract_id", "tbl_employment_contract", "name", "code"},
+	{"created_by", "users", "full_name", "email"},
 }
 
 func toRefBrief(r *RefBrief) *v1.RefBrief {
@@ -34,6 +35,38 @@ func toRefBrief(r *RefBrief) *v1.RefBrief {
 		return nil
 	}
 	return &v1.RefBrief{ID: r.ID, Name: r.Name, Code: r.Code, OtherName: r.OtherName}
+}
+
+// loadCostCentersByDept batch-fetches each department's cost center for a page of employee rows.
+// employees has no direct cost_center_id FK — cost_centers.department_id is the only link, and
+// it's nullable/non-unique (a cost center can span departments), so this takes the first active
+// match per department rather than assuming a strict 1:1 relationship.
+func loadCostCentersByDept(ctx context.Context, rows gdb.Result) (map[string]RefBrief, error) {
+	deptIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		deptIDs = append(deptIDs, row["department_id"].String())
+	}
+	unique := dedupeNonEmpty(deptIDs)
+	out := make(map[string]RefBrief, len(unique))
+	if len(unique) == 0 {
+		return out, nil
+	}
+	ccRows, err := dbkit.Model(ctx, "cost_centers").
+		Fields("id", "department_id", "name", "code").
+		WhereIn("department_id", unique).
+		Where("is_active", true).
+		All()
+	if err != nil {
+		return nil, fmt.Errorf("load cost centers by department: %w", err)
+	}
+	for _, row := range ccRows {
+		deptID := row["department_id"].String()
+		if _, exists := out[deptID]; exists {
+			continue // first active cost center wins when a department has more than one
+		}
+		out[deptID] = RefBrief{ID: row["id"].String(), Name: row["name"].String(), Code: row["code"].String()}
+	}
+	return out, nil
 }
 
 // loadEmployeeRefs runs one LookupRefs call per refSpec across every row, returning
@@ -71,27 +104,46 @@ func mapEmployeeListItems(ctx context.Context, rows gdb.Result) ([]v1.EmployeeLi
 	if err != nil {
 		return nil, err
 	}
+	costCentersByDept, err := loadCostCentersByDept(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]v1.EmployeeListItem, 0, len(rows))
 	for _, row := range rows {
+		deptID := row["department_id"].String()
+		var costCenter *v1.RefBrief
+		if cc, ok := costCentersByDept[deptID]; ok {
+			costCenter = toRefBrief(&cc)
+		}
 		items = append(items, v1.EmployeeListItem{
-			ID:                 row["id"].String(),
-			EmpCode:            row["emp_code"].String(),
-			BadgeNo:            row["badge_no"].String(),
-			FullName:           row["full_name"].String(),
-			Department:         refFor(refs, "department_id", row["department_id"].String()),
-			Plant:              refFor(refs, "plant_id", row["plant_id"].String()),
-			Line:               refFor(refs, "line_id", row["line_id"].String()),
-			Shift:              refFor(refs, "shift_id", row["shift_id"].String()),
-			Grade:              refFor(refs, "grade_id", row["grade_id"].String()),
-			Position:           refFor(refs, "position_id", row["position_id"].String()),
-			EmploymentContract: refFor(refs, "employment_contract_id", row["employment_contract_id"].String()),
-			EmployeeStatus:     row["employee_status"].String(),
-			JoinDate:           row["join_date"].String(),
-			BiometricEnrolled:  row["biometric_enrolled"].Bool(),
-			PhotoURL:           row["photo_url"].String(),
-			MobilePrimary:      row["mobile_primary"].String(),
-			CreatedAt:          row["created_at"].String(),
-			UpdatedAt:          row["updated_at"].String(),
+			ID:                       row["id"].String(),
+			EmpCode:                  row["emp_code"].String(),
+			BadgeNo:                  row["badge_no"].String(),
+			FullName:                 row["full_name"].String(),
+			PreferredName:            row["preferred_name"].String(),
+			Gender:                   row["gender"].String(),
+			DateOfBirth:              row["date_of_birth"].String(),
+			State:                    row["state"].String(),
+			City:                     row["city"].String(),
+			Department:               refFor(refs, "department_id", deptID),
+			Plant:                    refFor(refs, "plant_id", row["plant_id"].String()),
+			Line:                     refFor(refs, "line_id", row["line_id"].String()),
+			CostCenter:               costCenter,
+			Shift:                    refFor(refs, "shift_id", row["shift_id"].String()),
+			Grade:                    refFor(refs, "grade_id", row["grade_id"].String()),
+			Position:                 refFor(refs, "position_id", row["position_id"].String()),
+			EmploymentContract:       refFor(refs, "employment_contract_id", row["employment_contract_id"].String()),
+			BasicWageMonthly:         row["basic_wage_monthly"].Float64(),
+			OvertimeBasicWageMonthly: row["overtime_basic_wage_monthly"].Float64(),
+			EmployeeStatus:           row["employee_status"].String(),
+			JoinDate:                 row["join_date"].String(),
+			BiometricEnrolled:        row["biometric_enrolled"].Bool(),
+			PhotoURL:                 row["photo_url"].String(),
+			MobilePrimary:            row["mobile_primary"].String(),
+			CreatedBy:                row["created_by"].String(),
+			CreatedByUser:            refFor(refs, "created_by", row["created_by"].String()),
+			CreatedAt:                row["created_at"].String(),
+			UpdatedAt:                row["updated_at"].String(),
 		})
 	}
 	return items, nil
