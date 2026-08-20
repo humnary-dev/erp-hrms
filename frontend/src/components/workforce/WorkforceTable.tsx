@@ -41,13 +41,14 @@ const SORTABLE_COLUMNS: Record<string, string> = {
 
 const WORKFORCE_COLUMN_OPTIONS: ColumnOption[] = [
   // --- Identity & Demographics ---
-  { id: "empCode", label: "Employee ID & Join Date (ID និងថ្ងៃចូលបម្រើការងារ)", category: "core", description: "Unique employee identification code and onboarding join date", isMandatory: false },
+  { id: "empCode", label: "Employee ID (ID បុគ្គលិក)", category: "core", description: "Unique employee identification code / Smartcard", isMandatory: false },
   { id: "badgeNo", label: "Badge No (លេខកាតសម្គាល់)", category: "core", description: "Physical HR factory badge card number", isMandatory: false },
   { id: "lastName", label: "Full Name [EN] (ឈ្មោះបុគ្គលិក)", category: "core", description: "Full legal name in Latin alphabet & contract type", isMandatory: false },
   { id: "preferredName", label: "Other / Khmer Name (ឈ្មោះខ្មែរ)", category: "core", description: "Native Khmer language name", isMandatory: false },
   { id: "gender", label: "Gender (ភេទ)", category: "core", description: "Male, Female, or Other", isMandatory: false },
   { id: "age", label: "Age (អាយុ)", category: "core", description: "Age calculated from date of birth", isMandatory: false },
   { id: "province", label: "Province / City (ខេត្ត/រាជធានី)", category: "core", description: "Birthplace or residential province/state", isMandatory: false },
+  { id: "joinDate", label: "Date of Joined (ថ្ងៃចូលបម្រើការងារ)", category: "core", description: "Official company onboarding / join date", isMandatory: false },
   { id: "hrUser", label: "HR User / Created By (អ្នកបង្កើត)", category: "core", description: "Admin user who registered the employee", isMandatory: false },
 
   // --- Organization & Placement ---
@@ -142,13 +143,14 @@ export default function WorkforceTable() {
   // Build projected fields parameter string for backend Lister projection.
   const visibleFieldsParam = useMemo(() => {
     const keys: string[] = ["id"];
-    if (columnVisibility.empCode !== false) keys.push("emp_code", "join_date");
+    if (columnVisibility.empCode !== false) keys.push("emp_code");
     if (columnVisibility.badgeNo !== false) keys.push("badge_no");
     if (columnVisibility.lastName !== false) keys.push("full_name", "employment_contract_id");
     if (columnVisibility.preferredName !== false) keys.push("preferred_name");
     if (columnVisibility.gender !== false) keys.push("gender");
     if (columnVisibility.age !== false) keys.push("date_of_birth");
     if (columnVisibility.province !== false) keys.push("state", "city");
+    if (columnVisibility.joinDate !== false) keys.push("join_date");
     if (columnVisibility.deptName !== false) keys.push("department_id", "line_id");
     if (columnVisibility.position !== false) keys.push("position_id");
     if (columnVisibility.shiftGroup !== false) keys.push("shift_id");
@@ -209,18 +211,13 @@ export default function WorkforceTable() {
       {
         id: "empCode",
         accessorKey: "empCode",
-        header: "ID & Join Date",
+        header: "Employee ID",
         cell: ({ row }) => (
-          <div>
-            <p className={`font-mono font-bold text-xs leading-tight ${themeConfig.textAccent}`}>
-              {row.original.empCode}
-            </p>
-            <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-              {row.original.joinDate || "—"}
-            </p>
-          </div>
+          <span className={`font-mono font-bold text-xs whitespace-nowrap ${themeConfig.textAccent}`}>
+            {row.original.empCode}
+          </span>
         ),
-        size: 120,
+        size: 110,
       },
       {
         id: "badgeNo",
@@ -297,11 +294,22 @@ export default function WorkforceTable() {
         header: "Province / City",
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="text-xs text-slate-700 dark:text-slate-300 truncate max-w-[120px] block" title={row.original.province}>
+          <span className="text-xs text-slate-700 dark:text-slate-300 truncate max-w-[120px] block whitespace-nowrap" title={row.original.province}>
             {row.original.province || "—"}
           </span>
         ),
         size: 120,
+      },
+      {
+        id: "joinDate",
+        accessorKey: "joinDate",
+        header: "Joined Date",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            {row.original.joinDate || "—"}
+          </span>
+        ),
+        size: 105,
       },
       {
         id: "deptName",
@@ -545,10 +553,10 @@ export default function WorkforceTable() {
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className={`px-3 py-2.5 select-none transition-colors ${header.column.getCanSort() ? "cursor-pointer hover:text-slate-900 dark:hover:text-slate-200" : ""}`}
+                    className={`px-3 py-2.5 select-none transition-colors whitespace-nowrap ${header.column.getCanSort() ? "cursor-pointer hover:text-slate-900 dark:hover:text-slate-200" : ""}`}
                     style={{ width: header.getSize() }}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 whitespace-nowrap">
                       {flexRender(header.column.columnDef.header, header.getContext())}
                       {header.column.getIsSorted() === "asc" && <ChevronUp className={`w-3 h-3 ${themeConfig.textAccent}`} />}
                       {header.column.getIsSorted() === "desc" && <ChevronDown className={`w-3 h-3 ${themeConfig.textAccent}`} />}
@@ -588,7 +596,7 @@ export default function WorkforceTable() {
                           e.stopPropagation();
                         }
                       }}
-                      className="px-3 py-2 text-slate-800 dark:text-slate-300"
+                      className="px-3 py-2 text-slate-800 dark:text-slate-300 whitespace-nowrap"
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
