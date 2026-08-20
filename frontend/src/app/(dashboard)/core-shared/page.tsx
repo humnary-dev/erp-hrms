@@ -71,13 +71,6 @@ interface CoreEntity {
   };
 }
 
-const CORE_DOMAINS = [
-  { id: "ALL", name: "All Domains", count: 16 },
-  { id: "Organization", name: "Organization & Structure", count: 5 },
-  { id: "Workforce", name: "Employment & Contracts", count: 6 },
-  { id: "Time & Devices", name: "Time, Shifts & Hardware", count: 4 },
-  { id: "Location", name: "Facilities & Location", count: 1 },
-];
 
 const CORE_ENTITIES: CoreEntity[] = [
   {
@@ -413,7 +406,7 @@ export default function CoreSharedPage() {
     INITIAL_MOCK_TABLE_DATA
   );
 
-  const [selectedDomain, setSelectedDomain] = useState<string>("ALL");
+
   const [viewMode, setViewMode] = useState<"directory" | "matrix">("directory");
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
   const [isMasterDataModalOpen, setIsMasterDataModalOpen] = useState(false);
@@ -846,34 +839,32 @@ export default function CoreSharedPage() {
     }
   };
 
-  const filteredEntities = CORE_ENTITIES.filter((entity) => {
-    return selectedDomain === "ALL" || entity.domain === selectedDomain;
-  });
+
 
   const domainGroups = [
     {
       domain: "Organization",
       title: "1. Organization & Structure",
       description: "Company hierarchy, manufacturing plants, departments, bays & financial cost centers",
-      entities: filteredEntities.filter((e) => e.domain === "Organization"),
+      entities: CORE_ENTITIES.filter((e) => e.domain === "Organization"),
     },
     {
       domain: "Workforce",
       title: "2. Employment & Contracts",
       description: "Statutory contract templates, probation policies & labor union chapter setup",
-      entities: filteredEntities.filter((e) => e.domain === "Workforce"),
+      entities: CORE_ENTITIES.filter((e) => e.domain === "Workforce"),
     },
     {
       domain: "Time & Devices",
       title: "3. Time, Shifts & Hardware Devices",
       description: "Gate terminals, biometric hardware, shift schedules & tardiness penalty rules",
-      entities: filteredEntities.filter((e) => e.domain === "Time & Devices"),
+      entities: CORE_ENTITIES.filter((e) => e.domain === "Time & Devices"),
     },
     {
       domain: "Location",
       title: "4. Facilities & Location",
       description: "Physical campuses, geolocation markers & site facility boundaries",
-      entities: filteredEntities.filter((e) => e.domain === "Location"),
+      entities: CORE_ENTITIES.filter((e) => e.domain === "Location"),
     },
   ];
 
@@ -937,27 +928,7 @@ export default function CoreSharedPage() {
         <RolePermissionsMatrix />
       ) : (
         <>
-          {/* Domain Filter Bar */}
-          <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between flex-wrap gap-3 shadow-xs">
-            <div className="flex items-center gap-1 overflow-x-auto w-full">
-              {CORE_DOMAINS.map((domain) => (
-                <button
-                  key={domain.id}
-                  onClick={() => setSelectedDomain(domain.id)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-                    selectedDomain === domain.id
-                      ? `${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                  }`}
-                >
-                  <span>{domain.name}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {domain.count}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+
 
           {/* Categorized Visual Domain Cards Directory */}
           <div className="space-y-6">
