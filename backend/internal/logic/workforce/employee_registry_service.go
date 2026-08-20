@@ -3,6 +3,7 @@ package workforce
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
@@ -14,6 +15,7 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/audit"
 	"github.com/factoryhrms/hrms-backend/internal/consts"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
+	"github.com/factoryhrms/hrms-backend/internal/notify"
 	"github.com/factoryhrms/hrms-backend/internal/outbox"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 	"github.com/factoryhrms/hrms-backend/internal/service"
@@ -54,8 +56,27 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 		if req.PlantID != "" {
 			base = base.Where("plant_id", req.PlantID)
 		}
-		if req.DepartmentID != "" {
-			base = base.Where("department_id", req.DepartmentID)
+		if req.DepartmentIDs != "" && req.LineIDs != "" {
+			deptIDs := strings.Split(req.DepartmentIDs, ",")
+			lineIDs := strings.Split(req.LineIDs, ",")
+			base = base.Where(
+				"(department_id IN (WITH RECURSIVE dt AS (SELECT id FROM departments WHERE id IN (?) UNION ALL SELECT d.id FROM departments d JOIN dt ON d.parent_department_id = dt.id) SELECT id FROM dt) OR line_id IN (?))",
+				deptIDs,
+				lineIDs,
+			)
+		} else if req.DepartmentIDs != "" {
+			deptIDs := strings.Split(req.DepartmentIDs, ",")
+			base = base.Where(
+				"department_id IN (WITH RECURSIVE dt AS (SELECT id FROM departments WHERE id IN (?) UNION ALL SELECT d.id FROM departments d JOIN dt ON d.parent_department_id = dt.id) SELECT id FROM dt)",
+				deptIDs,
+			)
+		} else if req.DepartmentID != "" {
+			base = base.Where(
+				"department_id IN (WITH RECURSIVE dt AS (SELECT id FROM departments WHERE id = ? UNION ALL SELECT d.id FROM departments d JOIN dt ON d.parent_department_id = dt.id) SELECT id FROM dt)",
+				req.DepartmentID,
+			)
+		} else if req.LineIDs != "" {
+			base = base.WhereIn("line_id", strings.Split(req.LineIDs, ","))
 		}
 		if req.EmployeeStatus != "" {
 			base = base.Where("employee_status", req.EmployeeStatus)
@@ -78,6 +99,37 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 				"id IN (SELECT employee_id FROM tbl_employee_union WHERE union_id = ? AND dis_active = TRUE)",
 				req.UnionID,
 			)
+		}
+		if req.TerminationType != "" {
+			base = base.Where(
+				"id IN (SELECT employee_id FROM tbl_termination WHERE termination_type = ?)",
+				req.TerminationType,
+			)
+		}
+		if req.Sex != "" {
+			base = base.Where("gender", req.Sex)
+		}
+		if req.AgeMin > 0 {
+			base = base.Where("EXTRACT(YEAR FROM AGE(date_of_birth)) >= ?", req.AgeMin)
+		}
+		if req.AgeMax > 0 {
+			base = base.Where("EXTRACT(YEAR FROM AGE(date_of_birth)) <= ?", req.AgeMax)
+		}
+		if req.NationalityID != "" {
+			base = base.Where("nationality_id", req.NationalityID)
+		}
+		if req.NssfStatus == "HAS" {
+			base = base.Where("nssf_no IS NOT NULL AND nssf_no != ''")
+		} else if req.NssfStatus == "NOT_YET" {
+			base = base.Where("(nssf_no IS NULL OR nssf_no = '')")
+		}
+		if req.BankStatus == "HAS" {
+			base = base.Where("id IN (SELECT employee_id FROM employee_bank_accounts WHERE is_active = TRUE)")
+		} else if req.BankStatus == "NOT_YET" {
+			base = base.Where("id NOT IN (SELECT employee_id FROM employee_bank_accounts WHERE is_active = TRUE)")
+		}
+		if req.EducationDegree != "" {
+			base = base.Where("education_degree", req.EducationDegree)
 		}
 
 		cnt, err := lister.Count(base).Count()
@@ -246,6 +298,10 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 			return err
 		}
 
+		if err := notify.Dispatch(ctx, consts.EventEmployeeCreated, "New employee registered", "", id); err != nil {
+			return err
+		}
+
 		result = v1.EmployeeCreateRes{ID: id, EmpCode: gen.EmpCode}
 		return nil
 	})
@@ -357,11 +413,16 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 			})
 		}
 
-		return outbox.Publish(ctx, consts.EventEmployeeUpdated, req.ID, g.Map{
+		if err := outbox.Publish(ctx, consts.EventEmployeeUpdated, req.ID, g.Map{
 			"employee_id":    req.ID,
 			"changed_fields": changedFields,
 			"effective_date": time.Now().Format("2006-01-02"),
-		})
+		}); err != nil {
+			return err
+		}
+
+		return notify.Dispatch(ctx, consts.EventEmployeeUpdated, "Employee profile updated",
+			fmt.Sprintf("%d field(s) changed", len(changedFields)), req.ID)
 	})
 	if err != nil {
 		return nil, err
@@ -445,4 +506,3 @@ func (s *employeeRegistryService) NationalityList(ctx context.Context, req *v1.N
 	}
 	return &v1.NationalityListRes{Data: out}, nil
 }
-
