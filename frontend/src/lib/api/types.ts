@@ -26,18 +26,28 @@ export interface EmployeeListItemDTO {
   emp_code: string;
   badge_no: string;
   full_name: string;
+  preferred_name?: string;
+  gender?: string;
+  date_of_birth?: string;
+  state?: string;
+  city?: string;
   department?: RefDTO;
   plant?: RefDTO;
   line?: RefDTO;
+  cost_center?: RefDTO;
   shift?: RefDTO;
   grade?: RefDTO;
   position?: RefDTO;
   employment_contract?: RefDTO;
+  basic_wage_monthly?: number;
+  overtime_basic_wage_monthly?: number;
   employee_status: string;
   join_date: string;
   biometric_enrolled: boolean;
   photo_url?: string;
   mobile_primary?: string;
+  created_by?: string;
+  created_by_user?: RefDTO;
   created_at: string;
   updated_at: string;
 }
@@ -405,6 +415,22 @@ export interface DepartmentCreateRequest {
 
 export type DepartmentUpdateRequest = DepartmentCreateRequest;
 
+// GET /org/headcount — authorized vs. actual headcount per department, with production lines
+// nested under their owning department (api/v1/workforce/org_structure.go's HeadcountRow /
+// LineHeadcountRow).
+export interface LineHeadcountRowDTO {
+  line: RefDTO;
+  actual_headcount: number;
+}
+
+export interface HeadcountRowDTO {
+  department: RefDTO;
+  plant: RefDTO;
+  authorized_headcount: number;
+  actual_headcount: number;
+  lines: LineHeadcountRowDTO[];
+}
+
 export type EmployeeListQuery = {
   page?: number;
   page_size?: number;
@@ -413,6 +439,10 @@ export type EmployeeListQuery = {
   fields?: string;
   plant_id?: string;
   department_id?: string;
+  // Comma-separated multi-select variants for the department/line treeview — take precedence over
+  // department_id server-side when present (api/v1/workforce/employees.go's EmployeeListReq).
+  department_ids?: string;
+  line_ids?: string;
   employee_type?: string; // alias, resolved server-side against tbl_employment_contract.code
   employee_status?: string;
   shift_id?: string;

@@ -27,6 +27,19 @@ function splitFullName(fullName: string | undefined): { lastName: string; firstN
   return { lastName: lastName ?? "", firstName: rest.join(" ") || name };
 }
 
+function calculateAge(dobStr?: string): number | undefined {
+  if (!dobStr) return undefined;
+  const dob = new Date(dobStr);
+  if (isNaN(dob.getTime())) return undefined;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+    age--;
+  }
+  return age >= 0 ? age : undefined;
+}
+
 /**
  * Shared by both the list-row and detail mappers — every field here comes from
  * EmployeeListItemDTO, which EmployeeDetailDTO extends. Table rows only ever carry this subset;
@@ -44,8 +57,15 @@ function mapListFields(dto: EmployeeListItemDTO): Omit<Employee, "isErased" | De
     badgeNo: dto.badge_no,
     firstName,
     lastName,
+    preferredName: dto.preferred_name,
     firstNameEn: firstName,
     lastNameEn: lastName,
+    gender: (dto.gender ?? "") as Employee["gender"],
+    dateOfBirth: dto.date_of_birth ?? "",
+    age: calculateAge(dto.date_of_birth),
+    state: dto.state,
+    city: dto.city,
+    province: dto.state || dto.city || "",
     mobilePrimary: dto.mobile_primary ?? "",
     photoUrl: dto.photo_url ?? undefined,
     joinDate: dto.join_date ?? "",
@@ -60,17 +80,18 @@ function mapListFields(dto: EmployeeListItemDTO): Omit<Employee, "isErased" | De
     deptName: dto.department?.name ?? "",
     lineId: dto.line?.id,
     lineName: dto.line?.name ?? "",
+    costCenter: dto.cost_center ? { id: dto.cost_center.id, code: dto.cost_center.code ?? "", name: dto.cost_center.name } : undefined,
     shiftGroup: dto.shift?.name ?? "",
     grade: dto.grade?.name ?? "",
     position: dto.position ? { id: dto.position.id, name: dto.position.name } : undefined,
+    basicWageMonthly: dto.basic_wage_monthly ?? 0,
+    overtimeBasicWageMonthly: dto.overtime_basic_wage_monthly ?? 0,
+    createdByUser: dto.created_by_user ? { id: dto.created_by_user.id, name: dto.created_by_user.name, email: dto.created_by_user.code } : undefined,
   };
 }
 
 type DetailOnlyFields =
-  | "preferredName"
   | "nationalId"
-  | "gender"
-  | "dateOfBirth"
   | "bloodType"
   | "nationality"
   | "maritalStatus"
@@ -79,15 +100,11 @@ type DetailOnlyFields =
   | "emergencyContactMobile"
   | "addressLine1"
   | "addressLine2"
-  | "city"
-  | "state"
   | "postalCode"
   | "currentAddress"
   | "educationDegree"
   | "probationEndDate"
-  | "basicWageMonthly"
   | "overtimeHourlyRate"
-  | "overtimeBasicWageMonthly"
   | "supervisorId"
   | "supervisorName"
   | "laborBookNo"
@@ -100,10 +117,7 @@ type DetailOnlyFields =
 export function mapEmployeeListItem(dto: EmployeeListItemDTO): Employee {
   return {
     ...mapListFields(dto),
-    preferredName: undefined,
     nationalId: "",
-    gender: "",
-    dateOfBirth: "",
     bloodType: "",
     nationality: "",
     maritalStatus: "",
@@ -111,9 +125,7 @@ export function mapEmployeeListItem(dto: EmployeeListItemDTO): Employee {
     emergencyContactMobile: "",
     currentAddress: "",
     educationDegree: "",
-    basicWageMonthly: 0,
     overtimeHourlyRate: 0,
-    overtimeBasicWageMonthly: 0,
     payFrequency: "",
     currency: "",
     hazardousDutyFlag: false,

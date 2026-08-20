@@ -14,7 +14,7 @@ import {
   Save,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useSaveUserTableSettingMutation, useResetUserTableSettingMutation } from "@/hooks/useUserSettings";
 import {
   getStoredTableColumnVisibility,
@@ -25,7 +25,7 @@ import {
 export interface ColumnOption {
   id: string;
   label: string;
-  category?: "core" | "org" | "employment" | "contact";
+  category?: "core" | "org" | "employment" | "contact" | "allowance";
   description?: string;
   isMandatory?: boolean;
 }
@@ -41,10 +41,11 @@ interface TableColumnCustomizerModalProps {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  core: "Identity & General",
-  org: "Organization & Placement",
-  employment: "Employment & Contract",
-  contact: "Contact & Extra",
+  core: "Identity & Demographics (ព័ត៌មានផ្ទាល់ខ្លួន)",
+  org: "Organization & Placement (អង្គការលេខ និងទីតាំង)",
+  employment: "Compensation & Contract (ប្រាក់ឈ្នួល និងកិច្ចសន្យា)",
+  allowance: "Plant Allowances & Bonuses (ប្រាក់ឧបត្ថម្ភ និងរង្វាន់)",
+  contact: "Contact & Extra (ទំនាក់ទំនង)",
 };
 
 export default function TableColumnCustomizerModal({
@@ -56,8 +57,7 @@ export default function TableColumnCustomizerModal({
   onVisibilityChange,
   onSavedToast,
 }: TableColumnCustomizerModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const saveMutation = useSaveUserTableSettingMutation();
   const resetMutation = useResetUserTableSettingMutation();

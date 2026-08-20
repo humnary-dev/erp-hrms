@@ -1,5 +1,5 @@
 # EL-HR-03 — Frontend: Column Customizer Options & Category Expansion
-**Status:** [ ] TODO  
+**Status:** [x] DONE  
 **Files:**
 - `frontend/src/components/workforce/TableColumnCustomizerModal.tsx`
 - `frontend/src/components/workforce/WorkforceTable.tsx`

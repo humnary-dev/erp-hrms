@@ -158,6 +158,18 @@ export interface Employee {
   // Supervisor & Reporting
   supervisorId?: string;
   supervisorName?: string;
+  createdByUser?: {
+    id: string;
+    name: string;
+    email?: string;
+  };
+  age?: number;
+  province?: string;
+  costCenter?: {
+    id: string;
+    code: string;
+    name: string;
+  };
 
   // Employment extras — returned by GET /employees/:id but unused by the frontend until now.
   laborBookNo?: string;

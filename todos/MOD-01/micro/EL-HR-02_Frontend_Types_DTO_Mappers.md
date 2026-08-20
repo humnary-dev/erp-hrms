@@ -1,5 +1,5 @@
 # EL-HR-02 — Frontend: Types, DTOs & Mappers for HR Fields
-**Status:** [ ] TODO  
+**Status:** [x] DONE  
 **Files:**
 - `frontend/src/lib/api/types.ts`
 - `frontend/src/types/workforce.ts`

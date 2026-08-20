@@ -1,5 +1,5 @@
 # EL-HR-01 — Backend: DTO, Lister Whitelist & Mapping for HR Fields
-**Status:** [ ] TODO  
+**Status:** [x] DONE  
 **Files:**
 - `backend/api/v1/workforce/employees.go`
 - `backend/internal/logic/workforce/employee_registry_service.go`
@@ -80,7 +80,7 @@ var employeeRefSpecs = []refSpec{
 	{"grade_id", "tbl_grade", "name", ""},
 	{"position_id", "tbl_position", "name", ""},
 	{"employment_contract_id", "tbl_employment_contract", "name", "code"},
-	{"created_by", "users", "name", "email"},
+	{"created_by", "users", "full_name", "email"},
 }
 ```
 

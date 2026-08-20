@@ -1,5 +1,5 @@
 # EL-HR-04 — Frontend: Workforce Table Column Definitions & Formatting
-**Status:** [ ] TODO  
+**Status:** [x] DONE  
 **Files:**
 - `frontend/src/components/workforce/WorkforceTable.tsx`
 

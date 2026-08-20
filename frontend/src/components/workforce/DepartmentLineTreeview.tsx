@@ -11,9 +11,9 @@ import {
   X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
+import { useDepartmentTreeQuery, useHeadcountQuery } from "@/hooks/useOrgStructure";
 import { fetchProductionLines, ProductionLineDTO } from "@/lib/api/lines";
-import { DepartmentTreeNodeDTO } from "@/lib/api/types";
+import { DepartmentTreeNodeDTO, HeadcountRowDTO } from "@/lib/api/types";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 
@@ -59,6 +59,22 @@ function buildMergedTree(
 }
 
 // ---------------------------------------------------------------------------
+// Flatten GET /org/headcount into a single {nodeId: actualHeadcount} lookup — its rows only cover
+// departments that have at least one line/employee, so nodes with no entry here render as 0.
+// ---------------------------------------------------------------------------
+function buildHeadcountMap(rows: HeadcountRowDTO[] | undefined): Map<string, number> {
+  const map = new Map<string, number>();
+  if (!rows) return map;
+  for (const row of rows) {
+    map.set(row.department.id, row.actual_headcount);
+    for (const line of row.lines) {
+      map.set(line.line.id, line.actual_headcount);
+    }
+  }
+  return map;
+}
+
+// ---------------------------------------------------------------------------
 // Skeleton loader
 // ---------------------------------------------------------------------------
 function TreeSkeleton() {
@@ -83,6 +99,7 @@ function TreeNodeRow({
   depth,
   isExpanded,
   isChecked,
+  count,
   onToggleExpand,
   onToggleCheck,
   themeConfig,
@@ -91,6 +108,7 @@ function TreeNodeRow({
   depth: number;
   isExpanded: boolean;
   isChecked: boolean;
+  count: number;
   onToggleExpand: () => void;
   onToggleCheck: () => void;
   themeConfig: ReturnType<typeof useThemeConfig>["themeConfig"];
@@ -158,6 +176,18 @@ function TreeNodeRow({
       >
         {node.label}
       </span>
+
+      {/* Actual employee headcount (GET /org/headcount) */}
+      <span
+        className={`shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+          isChecked
+            ? `${themeConfig.badgeBg} ${themeConfig.badgeText}`
+            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+        }`}
+        title={`${count} employee${count === 1 ? "" : "s"}`}
+      >
+        {count}
+      </span>
     </div>
   );
 }
@@ -171,6 +201,7 @@ function TreeNodeList({
   expandedIds,
   selectedDeptIds,
   selectedLineIds,
+  headcountMap,
   onToggleExpand,
   onToggleDept,
   onToggleLine,
@@ -181,6 +212,7 @@ function TreeNodeList({
   expandedIds: Set<string>;
   selectedDeptIds: Set<string>;
   selectedLineIds: Set<string>;
+  headcountMap: Map<string, number>;
   onToggleExpand: (id: string) => void;
   onToggleDept: (id: string) => void;
   onToggleLine: (id: string) => void;
@@ -206,6 +238,7 @@ function TreeNodeList({
               depth={depth}
               isExpanded={isExpanded}
               isChecked={isChecked}
+              count={headcountMap.get(node.id) ?? 0}
               onToggleExpand={() => onToggleExpand(node.id)}
               onToggleCheck={onCheck}
               themeConfig={themeConfig}
@@ -217,6 +250,7 @@ function TreeNodeList({
                 expandedIds={expandedIds}
                 selectedDeptIds={selectedDeptIds}
                 selectedLineIds={selectedLineIds}
+                headcountMap={headcountMap}
                 onToggleExpand={onToggleExpand}
                 onToggleDept={onToggleDept}
                 onToggleLine={onToggleLine}
@@ -251,12 +285,15 @@ export default function DepartmentLineTreeview() {
     queryFn: () => fetchProductionLines(),
     staleTime: 5 * 60 * 1000,
   });
+  const { data: headcountData } = useHeadcountQuery();
 
   // Merge departments + lines client-side
   const mergedTree = useMemo(() => {
     if (!departmentTree || !linesQuery.data) return [];
     return buildMergedTree(departmentTree, linesQuery.data);
   }, [departmentTree, linesQuery.data]);
+
+  const headcountMap = useMemo(() => buildHeadcountMap(headcountData), [headcountData]);
 
   // Expand all top-level dept nodes by default — initializer runs before data loads
   // so we auto-expand once the first fetch completes (only if user hasn't made changes).
@@ -265,6 +302,7 @@ export default function DepartmentLineTreeview() {
 
   useEffect(() => {
     if (!autoExpandDone && departmentTree && departmentTree.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpandedIds(new Set(departmentTree.map((d) => d.id)));
       setAutoExpandDone(true);
     }
@@ -320,6 +358,7 @@ export default function DepartmentLineTreeview() {
             expandedIds={expandedIds}
             selectedDeptIds={selectedDeptIds}
             selectedLineIds={selectedLineIds}
+            headcountMap={headcountMap}
             onToggleExpand={onToggleExpand}
             onToggleDept={toggleSelectedDeptId}
             onToggleLine={toggleSelectedLineId}
