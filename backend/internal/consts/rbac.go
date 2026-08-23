@@ -43,6 +43,7 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/employees/:id/positions":                    {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/:id/contracts":                     {RoleHRAdmin},
 	"POST:/api/v1/workforce/employees/:id/contracts":                    {RoleHRAdmin},
+	"GET:/api/v1/workforce/employees/:id/contracts/:contractId/print":   {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/:id/payment-settings":              {RoleHRAdmin, RolePayrollManager},
 	"POST:/api/v1/workforce/employees/:id/payment-settings":             {RoleHRAdmin},
 	"PATCH:/api/v1/workforce/employees/:id/payment-settings/:settingId": {RoleHRAdmin},
@@ -87,14 +88,14 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/employees/:id/disciplinary-records/:recordId/scan/:docId/download": {RoleHRAdmin},
 
 	// Org Structure
-	"GET:/api/v1/workforce/org/departments":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
+	"GET:/api/v1/workforce/org/departments":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
 	"POST:/api/v1/workforce/org/departments":                 {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/org/departments/:id":            {RoleHRAdmin, RoleSystemAdmin},
 	"DELETE:/api/v1/workforce/org/departments/:id":           {RoleHRAdmin, RoleSystemAdmin},
 	"GET:/api/v1/workforce/org/plants":                       {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
 	"GET:/api/v1/workforce/org/cost-centers":                 {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager, RolePlantManager, RoleHROfficer},
-	"GET:/api/v1/workforce/org/headcount":                    {RoleHRAdmin, RolePlantManager},
-	"GET:/api/v1/workforce/org/lines":                        {RoleHRAdmin, RolePlantManager, RoleHROfficer},
+	"GET:/api/v1/workforce/org/headcount":                    {RoleHRAdmin, RolePlantManager, RoleHROfficer},
+	"GET:/api/v1/workforce/org/lines":                        {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
 	"POST:/api/v1/workforce/org/lines":                       {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/org/lines/:id":                  {RoleHRAdmin, RoleSystemAdmin},
 	"DELETE:/api/v1/workforce/org/lines/:id":                 {RoleHRAdmin, RoleSystemAdmin},
@@ -102,6 +103,26 @@ var RoutePermissions = map[string][]string{
 	"PATCH:/api/v1/workforce/org/plants/:id/supervisor":      {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/org/departments/:id/supervisor": {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/org/lines/:id/supervisor":       {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/shifts":                           {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
+	"GET:/api/v1/workforce/org/locations":                    {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
+	"GET:/api/v1/workforce/org/department-shifts":            {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RoleHROfficer},
+	"GET:/api/v1/workforce/biometric-devices":                {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
+	// Users & Accounts directory exposes every account's email/role/MFA/last-login — deliberately
+	// admin-only (narrower than the other Core-Shared master lists above), not opened to
+	// PlantManager/HROfficer like the rest of this group.
+	"GET:/api/v1/workforce/users": {RoleHRAdmin, RoleSystemAdmin},
+
+	// Document Templates (todos/Document_Template_System_backend_frontend.md) — legal contract/
+	// termination-letter templates, admin-managed like Plant Registration/master-config writes
+	// above, not opened to HROfficer/PlantManager. Admin routes are SYSTEM_ADMIN-only: they act
+	// across every tenant, unlike the tenant-scoped routes right above them.
+	"GET:/api/v1/workforce/templates":                     {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/workforce/templates":                    {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/templates/:id":               {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/templates/:id/download":        {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/templates/:id/pdf":             {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/admin/templates":               {RoleSystemAdmin},
+	"POST:/api/v1/workforce/admin/templates/:id/override": {RoleSystemAdmin},
 
 	// Audit
 	"GET:/api/v1/workforce/employees/:id/audit-log": {RoleHRAdmin, RoleSystemAdmin},
@@ -185,9 +206,34 @@ var RoutePermissions = map[string][]string{
 	"DELETE:/api/v1/workforce/user-settings/table-columns": AllRoles,
 
 	// In-App Notifications & Role Routing Rules
-	"GET:/api/v1/workforce/notifications":                 AllRoles,
-	"POST:/api/v1/workforce/notifications/:id/read":       AllRoles,
-	"POST:/api/v1/workforce/notifications/mark-all-read":  AllRoles,
-	"GET:/api/v1/workforce/settings/notification-rules":   {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
-	"PUT:/api/v1/workforce/settings/notification-rules":   {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/workforce/notifications":                AllRoles,
+	"POST:/api/v1/workforce/notifications/:id/read":      AllRoles,
+	"POST:/api/v1/workforce/notifications/mark-all-read": AllRoles,
+	"GET:/api/v1/workforce/settings/notification-rules":  {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
+	"PUT:/api/v1/workforce/settings/notification-rules":  {RoleHRAdmin, RoleSystemAdmin},
+
+	// MOD-02 Roster & Shift Management
+	"GET:/api/v1/roster/shift-types":               AllRoles,
+	"POST:/api/v1/roster/shift-types":              {RoleHRAdmin, RoleSystemAdmin},
+	"PATCH:/api/v1/roster/shift-types/:id":         {RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/roster/roster":                    {RoleHRAdmin, RoleSupervisor, RolePlantManager, RoleSystemAdmin},
+	"GET:/api/v1/roster/roster/:employeeId":        {RoleHRAdmin, RoleSupervisor, RolePlantManager, RoleEmployee, RoleSystemAdmin},
+	"POST:/api/v1/roster/roster/entries":           {RoleHRAdmin, RoleSupervisor, RoleSystemAdmin},
+	"PUT:/api/v1/roster/roster/entries/:id":        {RoleHRAdmin, RoleSupervisor, RoleSystemAdmin},
+	"DELETE:/api/v1/roster/roster/entries/:id":     {RoleHRAdmin, RoleSupervisor, RoleSystemAdmin},
+	"POST:/api/v1/roster/roster/bulk-assign":       {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/roster/publish":           {RoleHRAdmin, RoleSupervisor, RoleSystemAdmin},
+	"GET:/api/v1/roster/roster/conflicts":          {RoleHRAdmin, RoleSupervisor, RolePlantManager, RoleSystemAdmin},
+	"GET:/api/v1/roster/ot/requests":               {RolePlantManager, RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/ot/requests/:id/authorize": {RolePlantManager, RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/ot/requests/:id/reject":   {RolePlantManager, RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/roster/ot/usage/:employeeId":      {RoleSupervisor, RolePayrollManager, RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/roster/swaps":                     {RoleSupervisor, RoleHRAdmin, RoleSystemAdmin, RoleEmployee},
+	"POST:/api/v1/roster/swaps":                    {RoleEmployee, RoleSupervisor, RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/swaps/:id/accept":         {RoleEmployee, RoleSupervisor, RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/swaps/:id/approve":        {RoleSupervisor, RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/roster/swaps/:id/reject":         {RoleSupervisor, RoleHRAdmin, RoleSystemAdmin},
+	"GET:/api/v1/roster/holidays":                  AllRoles,
+	"POST:/api/v1/roster/holidays":                 {RoleHRAdmin, RoleSystemAdmin},
+	"DELETE:/api/v1/roster/holidays/:id":          {RoleHRAdmin, RoleSystemAdmin},
 }

@@ -13,10 +13,12 @@ import (
 
 	"github.com/factoryhrms/hrms-backend/internal/boot"
 	authCtrl "github.com/factoryhrms/hrms-backend/internal/controller/auth"
+	rosterCtrl "github.com/factoryhrms/hrms-backend/internal/controller/roster"
 	settingsCtrl "github.com/factoryhrms/hrms-backend/internal/controller/settings"
 	systemCtrl "github.com/factoryhrms/hrms-backend/internal/controller/system"
 	workforceCtrl "github.com/factoryhrms/hrms-backend/internal/controller/workforce"
 	_ "github.com/factoryhrms/hrms-backend/internal/logic/auth"      // registers service.Auth()
+	_ "github.com/factoryhrms/hrms-backend/internal/logic/roster"    // registers service.Roster()
 	_ "github.com/factoryhrms/hrms-backend/internal/logic/settings"  // registers service.SettingsPolicy()
 	_ "github.com/factoryhrms/hrms-backend/internal/logic/system"    // registers service.System()
 	_ "github.com/factoryhrms/hrms-backend/internal/logic/workforce" // registers service.EmployeeRegistry() and friends
@@ -78,7 +80,22 @@ func BuildServer() *ghttp.Server {
 			workforceCtrl.NewPlantTransportationAllowanceController(),
 			workforceCtrl.NewUserSettingsController(),
 			workforceCtrl.NewNotificationsController(),
+			workforceCtrl.NewTemplatesController(),
 			settingsCtrl.NewSettingsPolicyController(),
+		)
+	})
+
+	// §4.1: all ROSTER domain endpoints (MOD-02) live under /api/v1/roster
+	s.Group("/api/v1/roster", func(group *ghttp.RouterGroup) {
+		group.Middleware(
+			ghttp.MiddlewareHandlerResponse,
+			middleware.TenantResolve,
+			middleware.Auth,
+			middleware.RBAC(),
+			middleware.LicenseEnforce,
+		)
+		group.Bind(
+			rosterCtrl.NewV1(),
 		)
 	})
 

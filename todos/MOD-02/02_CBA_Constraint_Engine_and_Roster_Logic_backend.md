@@ -52,9 +52,9 @@ The constraint validator must evaluate every proposed shift assignment or edit:
 
 ## 4. Implementation Checklist
 
-- [ ] Create `backend/internal/logic/roster/cba_validator.go` with unit tests for all 5 rules.
-- [ ] Create `backend/internal/logic/roster/roster_generator_service.go`.
-- [ ] Create `backend/internal/logic/roster/roster_entry_service.go` (CRUD, pagination, grid aggregator).
-- [ ] Create `backend/internal/logic/roster/roster_publishing_service.go`.
-- [ ] Create `backend/internal/logic/roster/roster_conflict_service.go`.
-- [ ] Write comprehensive unit tests in `backend/internal/logic/roster/cba_validator_test.go`.
+- [x] Create `backend/internal/logic/roster/cba_validator.go` with unit tests for all 5 rules.
+- [x] Create `backend/internal/logic/roster/roster_generator_service.go` (integrated in `roster_service.go`).
+- [x] Create `backend/internal/logic/roster/roster_entry_service.go` (CRUD, pagination, grid aggregator in `roster_service.go`).
+- [x] Create `backend/internal/logic/roster/roster_publishing_service.go` (integrated in `roster_service.go`).
+- [x] Create `backend/internal/logic/roster/roster_conflict_service.go` (integrated in `roster_service.go`).
+- [x] Write comprehensive unit tests in `backend/internal/logic/roster/cba_validator_test.go`.

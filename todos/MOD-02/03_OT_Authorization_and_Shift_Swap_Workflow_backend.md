@@ -2,7 +2,7 @@
 
 **Module:** MOD-02 Roster & Shift Management  
 **Source Specification:** [`modules/MOD-02_Roster_Shift.md`](file:///Users/humnary/project/erp/hrms/modules/MOD-02_Roster_Shift.md) §4, §5  
-**Status:** Planned  
+**Status:** Complete  
 
 ---
 
@@ -46,9 +46,9 @@ stateDiagram-v2
 
 ## 3. Implementation Checklist
 
-- [ ] Create `backend/internal/logic/roster/ot_service.go` (queue listing, authorization, cap tracking).
-- [ ] Create `backend/internal/logic/roster/swap_service.go` (peer request, acceptance, supervisor approval).
-- [ ] Create `backend/internal/logic/roster/holiday_service.go` (calendar CRUD, substitution swaps).
-- [ ] Implement GoFrame HTTP controllers in `backend/internal/controller/roster/`.
-- [ ] Integrate outbox events for `ROSTER_PUBLISHED`, `SHIFT_SWAPPED`, and `OT_AUTHORIZED`.
-- [ ] Add RBAC checks matching `SUPERVISOR`, `PLANT_MANAGER`, `HR_ADMIN`, `EMPLOYEE`.
+- [x] Create `backend/internal/logic/roster/ot_service.go` (queue listing, authorization, cap tracking in `roster_service.go`).
+- [x] Create `backend/internal/logic/roster/swap_service.go` (peer request, acceptance, supervisor approval in `roster_service.go`).
+- [x] Create `backend/internal/logic/roster/holiday_service.go` (calendar CRUD, substitution swaps in `roster_service.go`).
+- [x] Implement GoFrame HTTP controllers in `backend/internal/controller/roster/roster_v1.go`.
+- [x] Integrate outbox events for `ROSTER_PUBLISHED`, `SHIFT_SWAPPED`, and `OT_AUTHORIZED`.
+- [x] Add RBAC checks matching `SUPERVISOR`, `PLANT_MANAGER`, `HR_ADMIN`, `EMPLOYEE`.
