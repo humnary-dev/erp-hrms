@@ -1033,4 +1033,29 @@ export interface SaveNotificationRulesRequest {
   }>;
 }
 
+// --- Document Templates ---
+export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "GENERAL";
 
+export interface TemplateDTO {
+  id: string;
+  tenant_id: string;
+  name: string;
+  other_name?: string;
+  type: TemplateType;
+  employment_contract_id?: string | null;
+  termination_type?: string | null;
+  path: string;
+  is_current: boolean;
+  uploaded_by?: string;
+  uploaded_at: string;
+  updated_at: string;
+}
+
+export interface TemplateUploadReq {
+  name: string;
+  other_name?: string;
+  type: TemplateType;
+  employment_contract_id?: string;
+  termination_type?: string;
+  file: File;
+}

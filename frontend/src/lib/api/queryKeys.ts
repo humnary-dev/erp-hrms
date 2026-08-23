@@ -42,6 +42,7 @@ export const workforceKeys = {
   myPendingOffer: () => [...workforceKeys.all, "contracts", "my-pending-offer"] as const,
   plants: () => [...workforceKeys.all, "org", "plants"] as const,
   departmentTree: () => [...workforceKeys.all, "org", "departments"] as const,
+  headcount: () => [...workforceKeys.all, "org", "headcount"] as const,
   orgChart: () => [...workforceKeys.all, "org", "chart"] as const,
   grades: () => [...workforceKeys.all, "grades"] as const,
   duplicates: (page: number) => [...workforceKeys.all, "duplicates", page] as const,
@@ -50,4 +51,6 @@ export const workforceKeys = {
   notifications: (params?: { unread_only?: boolean; page?: number; page_size?: number }) =>
     [...workforceKeys.all, "notifications", params] as const,
   notificationRules: () => [...workforceKeys.all, "settings", "notification-rules"] as const,
+  templates: (params?: { type?: string; is_current?: boolean; all_tenants?: boolean }) =>
+    [...workforceKeys.all, "templates", params] as const,
 };

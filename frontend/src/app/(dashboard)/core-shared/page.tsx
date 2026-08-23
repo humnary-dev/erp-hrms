@@ -28,6 +28,7 @@ import {
   Network,
   Globe,
   Columns,
+  FileSpreadsheet,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
@@ -37,6 +38,7 @@ import RolePermissionsMatrix from "@/components/admin/RolePermissionsMatrix";
 import CoreEntityFormModal from "@/components/admin/CoreEntityFormModal";
 import MasterDataManagementModal from "@/components/admin/MasterDataManagementModal";
 import DepartmentFormModal from "@/components/admin/DepartmentFormModal";
+import TemplateManagementModal from "@/components/admin/TemplateManagementModal";
 import TableColumnCustomizerModal, { ColumnOption } from "@/components/workforce/TableColumnCustomizerModal";
 import { useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -228,6 +230,20 @@ const CORE_ENTITIES: CoreEntity[] = [
     },
   },
   {
+    id: "templates",
+    name: "Document Templates & Forms",
+    code: "TEMPLATES",
+    domain: "Workforce",
+    icon: FileSpreadsheet,
+    description: "Master legal contracts, probation templates, termination letters & automated PDF conversion templates.",
+    tags: ["Probation Contract", "FDC Contract", "UDC Contract", "Termination Letter", "ODT/DOC to PDF"],
+    accentColor: {
+      borderLeft: "border-l-teal-500 dark:border-l-teal-400",
+      iconBg: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20",
+      badgeBg: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30",
+    },
+  },
+  {
     id: "biometrics",
     name: "Biometric Hardware Devices",
     code: "BIOMETRIC_DEVICES",
@@ -410,6 +426,7 @@ export default function CoreSharedPage() {
   const [viewMode, setViewMode] = useState<"directory" | "matrix">("directory");
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
   const [isMasterDataModalOpen, setIsMasterDataModalOpen] = useState(false);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [masterDataCategory, setMasterDataCategory] = useState<"positions" | "grades" | "skills">("positions");
   const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
   const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
@@ -419,7 +436,11 @@ export default function CoreSharedPage() {
     const entityParam = searchParams.get("entity");
     if (!entityParam) return;
 
-    if (entityParam === "positions" || entityParam === "grades" || entityParam === "skills") {
+    if (entityParam === "templates") {
+      setIsTemplateModalOpen(true);
+      setIsMasterDataModalOpen(false);
+      setActiveModalEntity(null);
+    } else if (entityParam === "positions" || entityParam === "grades" || entityParam === "skills") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMasterDataCategory(entityParam as "positions" | "grades" | "skills");
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -599,12 +620,47 @@ export default function CoreSharedPage() {
 
 
 
+  // Once entity=lines/departments&recordId=xxx has real data to match against, open that record's
+  // own edit/detail view instead of leaving the user looking at the generic list modal opened by
+  // the deep-link effect above.
+  useEffect(() => {
+    const entityParam = searchParams.get("entity");
+    const recordId = searchParams.get("recordId");
+    if (!recordId) return;
+
+    if (entityParam === "lines" && productionLines.length > 0) {
+      const raw = productionLines.find((l) => l.id === recordId);
+      if (raw) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setEditingLine(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsLineFormOpen(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setActiveModalEntity(null);
+      }
+    } else if (entityParam === "departments" && canEditDepartment && departmentRows.length > 0) {
+      const dept = departmentRows.find((d) => d.id === recordId);
+      if (dept) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setEditingDepartment(dept);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsDepartmentFormOpen(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setActiveModalEntity(null);
+      }
+    }
+  }, [searchParams, productionLines, departmentRows, canEditDepartment]);
+
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3000);
   };
 
   const handleOpenAdd = (entity: CoreEntity) => {
+    if (entity.id === "templates") {
+      setIsTemplateModalOpen(true);
+      return;
+    }
     if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
       setMasterDataCategory(entity.id as "positions" | "grades" | "skills");
       setIsMasterDataModalOpen(true);
@@ -970,6 +1026,10 @@ export default function CoreSharedPage() {
                             key={entity.id}
                             type="button"
                             onClick={() => {
+                              if (entity.id === "templates") {
+                                setIsTemplateModalOpen(true);
+                                return;
+                              }
                               if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
                                 setMasterDataCategory(entity.id as "positions" | "grades" | "skills");
                                 setIsMasterDataModalOpen(true);
@@ -1312,6 +1372,12 @@ export default function CoreSharedPage() {
         isOpen={isMasterDataModalOpen}
         onClose={() => setIsMasterDataModalOpen(false)}
         initialCategory={masterDataCategory}
+      />
+
+      {/* Document Template System Modal (tbl_template, .doc/.odt -> PDF) */}
+      <TemplateManagementModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => setIsTemplateModalOpen(false)}
       />
 
       {/* Department Add / Edit Form Modal — real POST/PATCH /org/departments, Plant is a searchable
