@@ -153,6 +153,8 @@ export const ACTION_PERMISSIONS: Record<string, Role[]> = {
   "employees:reinstate": ["HR_ADMIN"],
   "employees:erase_pii": ["HR_ADMIN", "SYSTEM_ADMIN"],
   "bank_account:unmask": ["PAYROLL_MANAGER"],
+  // POST/PATCH /employees/:id/bank-accounts[/:accId] — rbac.go: {HR_ADMIN}.
+  "bank_account:write": ["HR_ADMIN"],
   "audit_log:global": ["SYSTEM_ADMIN"],
   "settings:employee_code": ["HR_ADMIN", "SYSTEM_ADMIN"],
   "settings:employee_code_edit": ["SYSTEM_ADMIN"],

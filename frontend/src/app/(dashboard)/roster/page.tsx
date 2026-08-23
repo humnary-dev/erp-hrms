@@ -10,6 +10,7 @@ import {
   usePublishRoster,
 } from "@/hooks/useRoster";
 import { useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { RosterToolbar } from "@/components/roster/RosterToolbar";
 import { RosterGridTable } from "@/components/roster/RosterGridTable";
 import { RosterConflictBanner } from "@/components/roster/RosterConflictBanner";
@@ -30,11 +31,11 @@ function formatDate(d: Date): string {
 }
 
 export default function RosterPage() {
+  const { themeConfig } = useThemeConfig();
   // Current active week state (defaults to current week Monday -> Sunday)
   const [currentMonday, setCurrentMonday] = useState<Date>(() => getMonday(new Date()));
   const [selectedDept, setSelectedDept] = useState<string>("");
   const [selectedShiftType, setSelectedShiftType] = useState<string>("");
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "calendar">("grid");
 
   // Modals state
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
@@ -105,22 +106,26 @@ export default function RosterPage() {
 
   // Navigation handlers
   const handlePrevWeek = () => {
-    const prev = new Date(currentMonday);
-    prev.setDate(currentMonday.getDate() - 7);
-    setCurrentMonday(prev);
+    setCurrentMonday((prev) => {
+      const next = new Date(prev);
+      next.setDate(prev.getDate() - 7);
+      return next;
+    });
   };
 
   const handleNextWeek = () => {
-    const next = new Date(currentMonday);
-    next.setDate(currentMonday.getDate() + 7);
-    setCurrentMonday(next);
+    setCurrentMonday((prev) => {
+      const next = new Date(prev);
+      next.setDate(prev.getDate() + 7);
+      return next;
+    });
   };
 
   const handleToday = () => {
     setCurrentMonday(getMonday(new Date()));
   };
 
-  // Update a single shift cell
+  // Single cell assignment handler
   const handleUpdateShift = async (
     employeeId: string,
     date: string,
@@ -132,19 +137,17 @@ export default function RosterPage() {
         employee_id: employeeId,
         shift_date: date,
         shift_type_id: shiftTypeId,
-        ot_hours: otHours,
+        ot_hours: otHours > 0 ? otHours : undefined,
+        allow_night_streak_override: false,
       });
       setToastMessage({ text: "Shift updated successfully", type: "success" });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to update shift (CBA constraint violation)";
-      setToastMessage({
-        text: message,
-        type: "error",
-      });
+      const message = err instanceof Error ? err.message : "Failed to update shift";
+      setToastMessage({ text: message, type: "error" });
     }
   };
 
-  // Bulk assign shifts
+  // Bulk assignment handler
   const handleConfirmBulkAssign = async (data: {
     employeeIds: string[];
     dateFrom: string;
@@ -162,17 +165,18 @@ export default function RosterPage() {
         off_day_of_week: data.offDayOfWeek,
         allow_night_streak_override: data.allowNightStreakOverride,
       });
+      setIsBulkAssignModalOpen(false);
       setToastMessage({
-        text: `Bulk assigned pattern to ${res.created_count} shifts.`,
+        text: `Bulk assigned ${res.created_count} shifts successfully!`,
         type: "success",
       });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Bulk assign failed";
+      const message = err instanceof Error ? err.message : "Bulk assignment failed";
       setToastMessage({ text: message, type: "error" });
     }
   };
 
-  // Publish week
+  // Publish handler
   const handleConfirmPublish = async () => {
     try {
       const res = await publishMutation.mutateAsync({
@@ -194,7 +198,7 @@ export default function RosterPage() {
   const employees = gridData?.employees || [];
 
   return (
-    <div className="flex-1 p-6 space-y-6 max-w-[1600px] mx-auto pb-24">
+    <div className="space-y-5">
       {/* Toast Notification */}
       {toastMessage && (
         <StatusToast
@@ -207,7 +211,7 @@ export default function RosterPage() {
       {/* Page Title & Stats Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
             Roster & Shift Management
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -215,16 +219,16 @@ export default function RosterPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span className="text-slate-400">Total Staff:</span>{" "}
-            <span className="font-extrabold text-slate-900 dark:text-white">
+        <div className="flex items-center gap-2.5">
+          <div className="px-3 py-1.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mr-1.5">Total Staff</span>
+            <span className="font-mono font-bold text-slate-900 dark:text-white">
               {gridData?.total_count ?? employees.length}
             </span>
           </div>
-          <div className="px-3.5 py-1.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span className="text-slate-400">Active Shift Types:</span>{" "}
-            <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <div className="px-3 py-1.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mr-1.5">Active Shifts</span>
+            <span className={`font-mono font-bold ${themeConfig.textAccent}`}>
               {shiftTypes.filter((s) => s.is_active).length}
             </span>
           </div>
@@ -244,8 +248,6 @@ export default function RosterPage() {
         shiftTypes={shiftTypes}
         selectedShiftType={selectedShiftType}
         onSelectShiftType={setSelectedShiftType}
-        viewMode={viewMode}
-        onChangeViewMode={setViewMode}
         onOpenBulkAssign={() => setIsBulkAssignModalOpen(true)}
         onOpenPublish={() => setIsPublishModalOpen(true)}
         isPublishing={publishMutation.isPending}

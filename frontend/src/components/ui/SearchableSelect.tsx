@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 
 export interface SearchableSelectOption {
@@ -43,8 +44,33 @@ export default function SearchableSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  // The dropdown panel is rendered through a portal into document.body (see the render below) and
+  // positioned with `fixed` coordinates computed from the trigger's real screen position — it does
+  // NOT live inside this component's own DOM subtree. That's required, not cosmetic: an ordinary
+  // `absolute`-positioned child gets clipped by the nearest `overflow` ancestor (every form modal in
+  // this app wraps its fields in an `overflow-y-auto` scroll container), so a control near the
+  // bottom of that container would open a dropdown that's technically there but invisible/
+  // unreachable until the modal itself is scrolled — a portal escapes that clipping entirely.
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  // Keep in sync with the dropdown panel's max-h-56 (224px) below, plus a little breathing room —
+  // used only to decide open direction, not as a hard layout constraint.
+  const DROPDOWN_MAX_HEIGHT = 240;
+
+  const computeDropdownPosition = () => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openUpward = spaceBelow < DROPDOWN_MAX_HEIGHT && spaceAbove > spaceBelow;
+    setDropdownStyle(
+      openUpward
+        ? { position: "fixed", left: rect.left, width: rect.width, bottom: window.innerHeight - rect.top + 4 }
+        : { position: "fixed", left: rect.left, width: rect.width, top: rect.bottom + 4 }
+    );
+  };
 
   const selected = useMemo(() => options.find((o) => o.id === value), [options, value]);
 
@@ -56,7 +82,10 @@ export default function SearchableSelect({
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const insideTrigger = containerRef.current?.contains(target);
+      const insideDropdown = dropdownRef.current?.contains(target);
+      if (!insideTrigger && !insideDropdown) {
         setIsOpen(false);
         setQuery("");
       }
@@ -70,8 +99,33 @@ export default function SearchableSelect({
     setHighlightedIndex(0);
   }, [query, isOpen]);
 
+  // Keep the portal-rendered dropdown aligned with the trigger while open — the modal it lives in
+  // (or the page itself) can scroll or resize without closing the dropdown, and since the panel is
+  // no longer a DOM descendant of the trigger (it's portaled to document.body), its position has to
+  // be tracked explicitly rather than falling out naturally from normal document flow. `capture:
+  // true` on the scroll listener is required to catch scroll events from the modal's own inner
+  // scroll container, not just window-level scrolling — scroll events don't bubble, only capture.
+  useEffect(() => {
+    if (!isOpen) return;
+    computeDropdownPosition();
+    window.addEventListener("scroll", computeDropdownPosition, true);
+    window.addEventListener("resize", computeDropdownPosition);
+    return () => {
+      window.removeEventListener("scroll", computeDropdownPosition, true);
+      window.removeEventListener("resize", computeDropdownPosition);
+    };
+  }, [isOpen]);
+
   const openDropdown = () => {
     if (disabled) return;
+    // Computed synchronously here (not left to the effect below) so dropdownStyle is already
+    // correct on the very first render where isOpen becomes true — React batches this with
+    // setIsOpen into the same commit. Relying solely on the effect left a one-frame gap on the
+    // very first open of a given instance (dropdownStyle still at its {} initial value, so the
+    // portaled panel briefly rendered unpositioned at the top of <body> before snapping into
+    // place); a second open didn't show it only because dropdownStyle still held last time's
+    // value going in.
+    computeDropdownPosition();
     setIsOpen(true);
     setQuery("");
     requestAnimationFrame(() => inputRef.current?.focus());
@@ -151,33 +205,40 @@ export default function SearchableSelect({
         </button>
       )}
 
-      {isOpen && (
-        <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md shadow-lg py-1">
-          {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">{emptyMessage}</div>
-          ) : (
-            filtered.map((opt, idx) => (
-              <div
-                key={opt.id}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  selectOption(opt.id);
-                }}
-                onMouseEnter={() => setHighlightedIndex(idx)}
-                className={`px-3 py-1.5 text-xs cursor-pointer flex items-center justify-between gap-2 ${
-                  idx === highlightedIndex ? "bg-blue-50 dark:bg-blue-500/10" : ""
-                }`}
-              >
-                <span className="truncate text-slate-800 dark:text-slate-200" title={`${opt.label}${opt.sublabel ? ` · ${opt.sublabel}` : ""}`}>
-                  {opt.label}
-                  {opt.sublabel && <span className="text-slate-400 dark:text-slate-500"> · {opt.sublabel}</span>}
-                </span>
-                {opt.id === value && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
-              </div>
-            ))
-          )}
-        </div>
-      )}
+      {isOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            style={dropdownStyle}
+            className="z-50 max-h-56 overflow-y-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md shadow-lg py-1"
+          >
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">{emptyMessage}</div>
+            ) : (
+              filtered.map((opt, idx) => (
+                <div
+                  key={opt.id}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    selectOption(opt.id);
+                  }}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  className={`px-3 py-1.5 text-xs cursor-pointer flex items-center justify-between gap-2 ${
+                    idx === highlightedIndex ? "bg-blue-50 dark:bg-blue-500/10" : ""
+                  }`}
+                >
+                  <span className="truncate text-slate-800 dark:text-slate-200" title={`${opt.label}${opt.sublabel ? ` · ${opt.sublabel}` : ""}`}>
+                    {opt.label}
+                    {opt.sublabel && <span className="text-slate-400 dark:text-slate-500"> · {opt.sublabel}</span>}
+                  </span>
+                  {opt.id === value && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+                </div>
+              ))
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

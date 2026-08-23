@@ -3,7 +3,7 @@
 import React from "react";
 import { AlertTriangle, ShieldAlert, X, Layers, ArrowRight } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 
 export interface DependencyDetail {
   label: string;
@@ -25,8 +25,7 @@ export default function DependencyBlockedModal({
   message,
   details = [],
 }: DependencyBlockedModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   if (!isOpen) return null;
 

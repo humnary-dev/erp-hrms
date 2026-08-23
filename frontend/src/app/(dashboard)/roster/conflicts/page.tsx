@@ -5,9 +5,11 @@ import { Calendar } from "lucide-react";
 import { RosterConflictReportScreen } from "@/components/roster/RosterConflictReportScreen";
 import { ShiftAssignmentModal } from "@/components/roster/ShiftAssignmentModal";
 import { useShiftTypes, useRosterGrid, useCreateRosterEntry } from "@/hooks/useRoster";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import StatusToast from "@/components/ui/StatusToast";
 
 export default function RosterConflictsPage() {
+  const { themeConfig } = useThemeConfig();
   const today = new Date();
   const dateFrom = today.toISOString().split("T")[0];
   const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -58,7 +60,7 @@ export default function RosterConflictsPage() {
   };
 
   return (
-    <div className="flex-1 p-6 space-y-6 max-w-[1600px] mx-auto pb-24">
+    <div className="space-y-5">
       {/* Toast Notification */}
       {toastMessage && (
         <StatusToast
@@ -71,7 +73,7 @@ export default function RosterConflictsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
             CBA Constraint & Conflict Report
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -80,8 +82,8 @@ export default function RosterConflictsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl text-blue-700 dark:text-blue-300 font-bold text-xs">
-            <Calendar className="w-4 h-4 text-blue-500" />
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono font-bold text-xs ${themeConfig.bgSoft} ${themeConfig.textAccent} ${themeConfig.borderAccent}`}>
+            <Calendar className="w-3.5 h-3.5" />
             <span>Active Range: {dateFrom} – {dateTo}</span>
           </div>
         </div>
@@ -98,7 +100,7 @@ export default function RosterConflictsPage() {
       {/* Resolution Modal */}
       {activeEmployee && (
         <ShiftAssignmentModal
-          isOpen={Boolean(selectedEmpId)}
+          isOpen={!!selectedEmpId}
           onClose={() => setSelectedEmpId(null)}
           employee={activeEmployee}
           shiftTypes={shiftTypes}

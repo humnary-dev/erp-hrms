@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { ArrowLeftRight, X, User } from "lucide-react";
 import { useCreateSwap } from "@/hooks/useRoster";
 import type { ShiftTypeItemDTO, EmployeeRosterRowDTO } from "@/lib/api/types";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 
 interface ShiftSwapModalProps {
   isOpen: boolean;
@@ -20,6 +22,7 @@ export function ShiftSwapModal({
   shiftTypes,
   onSuccessToast,
 }: ShiftSwapModalProps) {
+  const { themeConfig } = useThemeConfig();
   const [targetEmpId, setTargetEmpId] = useState<string>(employees[0]?.employee_id || "");
   const [requesterDate, setRequesterDate] = useState<string>(
     new Date().toISOString().split("T")[0]
@@ -55,136 +58,153 @@ export function ShiftSwapModal({
       onSuccessToast?.("Shift swap request created successfully!");
       onClose();
     } catch {
-      // Error handled
+      // Handled
     }
   };
 
+  const employeeOptions = employees.map((emp) => ({
+    id: emp.employee_id,
+    label: `${emp.emp_code} — ${emp.full_name}`,
+    sublabel: emp.department_name || "Factory",
+  }));
+
+  const shiftOptions = shiftTypes.map((st) => ({
+    id: st.id,
+    label: `${st.code} — ${st.name}`,
+    sublabel: st.start_time ? `${st.start_time.slice(0, 5)} - ${st.end_time?.slice(0, 5)}` : "Rest Day",
+  }));
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 text-slate-800 dark:text-slate-100 animate-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+        {/* Banded Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+            <div className={`w-8 h-8 rounded-lg ${themeConfig.bgSoft} ${themeConfig.textAccent} flex items-center justify-center font-bold`}>
               <ArrowLeftRight className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold">Request Shift Swap</h3>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Request Shift Trade</h3>
+              <p className="text-[10px] text-slate-400">Initiate a peer shift swap subject to supervisor approval.</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="py-4 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {/* Target Peer Employee */}
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+            <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-blue-500" />
               Swap With Employee
             </label>
-            <select
+            <SearchableSelect
+              options={employeeOptions}
               value={targetEmpId}
-              onChange={(e) => setTargetEmpId(e.target.value)}
-              required
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium"
-            >
-              {employees.map((emp) => (
-                <option key={emp.employee_id} value={emp.employee_id}>
-                  {emp.emp_code} - {emp.full_name} ({emp.department_name || "Factory"})
-                </option>
-              ))}
-            </select>
+              onChange={setTargetEmpId}
+              placeholder="Search peer employee..."
+            />
           </div>
 
-          {/* Dates & Shifts Matrix */}
-          <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                My Shift Date
-              </label>
-              <input
-                type="date"
-                value={requesterDate}
-                onChange={(e) => setRequesterDate(e.target.value)}
-                required
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
-              />
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mt-2 mb-1">
-                My Current Shift
-              </label>
-              <select
-                value={requesterShiftId}
-                onChange={(e) => setRequesterShiftId(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold"
-              >
-                {shiftTypes.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.code} - {st.name}
-                  </option>
-                ))}
-              </select>
+          {/* Requester's Shift to Give Away */}
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2">
+            <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              1. Your Assigned Shift (To Give Away)
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Your Shift Date
+                </label>
+                <input
+                  type="date"
+                  value={requesterDate}
+                  onChange={(e) => setRequesterDate(e.target.value)}
+                  required
+                  className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Your Current Shift
+                </label>
+                <SearchableSelect
+                  options={shiftOptions}
+                  value={requesterShiftId}
+                  onChange={setRequesterShiftId}
+                  placeholder="Select shift..."
+                />
+              </div>
             </div>
+          </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Target Shift Date
-              </label>
-              <input
-                type="date"
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-                required
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
-              />
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mt-2 mb-1">
-                Proposed Shift
-              </label>
-              <select
-                value={targetShiftId}
-                onChange={(e) => setTargetShiftId(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold"
-              >
-                {shiftTypes.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.code} - {st.name}
-                  </option>
-                ))}
-              </select>
+          {/* Target Peer's Shift to Take Over */}
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2">
+            <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              2. Peer&apos;s Shift (To Take Over)
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Peer&apos;s Shift Date
+                </label>
+                <input
+                  type="date"
+                  value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                  required
+                  className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Target Shift Pattern
+                </label>
+                <SearchableSelect
+                  options={shiftOptions}
+                  value={targetShiftId}
+                  onChange={setTargetShiftId}
+                  placeholder="Select shift..."
+                />
+              </div>
             </div>
           </div>
 
           {/* Reason */}
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-              Swap Justification / Reason
+            <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Swap Reason / Note
             </label>
-            <textarea
-              rows={2}
-              required
+            <input
+              type="text"
               placeholder="e.g. Family appointment on Wednesday..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+              className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+          {/* Banded Footer */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+              className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createSwapMutation.isPending}
-              className="px-5 py-2 font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-sm"
+              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg text-white ${themeConfig.bgButton} active:scale-95 disabled:opacity-50 shadow-xs transition-all`}
             >
-              {createSwapMutation.isPending ? "Submitting..." : "Submit Swap Request"}
+              {createSwapMutation.isPending ? "Creating Request..." : "Submit Swap Request"}
             </button>
           </div>
         </form>

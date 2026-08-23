@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Save, AlertCircle, Plus, Check, Loader2, ArrowRight } from "lucide-react";
+import { X, Save, AlertCircle, Plus, Check, Loader2, ArrowRight, FileText } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import {
@@ -9,6 +9,7 @@ import {
   useCreateEmploymentContractMutation,
   usePatchEmploymentContractMutation,
 } from "@/hooks/useEmployeeSubResources";
+import { useTemplatesQuery } from "@/hooks/useTemplates";
 import { EmploymentContractItemDTO } from "@/lib/api/types";
 import NumericInput from "@/components/ui/NumericInput";
 
@@ -31,6 +32,7 @@ export default function ContractFormModal({
   const contractsQuery = useEmploymentContractsQuery();
   const createMutation = useCreateEmploymentContractMutation();
   const patchMutation = usePatchEmploymentContractMutation();
+  const templatesQuery = useTemplatesQuery({ type: "CONTRACT" });
 
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -38,6 +40,7 @@ export default function ContractFormModal({
   const [defaultDurationMonths, setDefaultDurationMonths] = useState<number>(2);
   const [defaultBasicWageMonthly, setDefaultBasicWageMonthly] = useState<number>(220);
   const [nextEmploymentContractId, setNextEmploymentContractId] = useState<string>("");
+  const [templateId, setTemplateId] = useState<string>("");
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState("");
 
@@ -52,6 +55,7 @@ export default function ContractFormModal({
       setDefaultDurationMonths(editingContract.default_duration_months || 0);
       setDefaultBasicWageMonthly(editingContract.default_basic_wage_monthly || 0);
       setNextEmploymentContractId(editingContract.next_employment_contract_id || "");
+      setTemplateId(editingContract.template_id || editingContract.template?.id || "");
       setIsActive(editingContract.is_active);
     } else {
       setCode("");
@@ -60,6 +64,7 @@ export default function ContractFormModal({
       setDefaultDurationMonths(2);
       setDefaultBasicWageMonthly(220);
       setNextEmploymentContractId("");
+      setTemplateId("");
       setIsActive(true);
     }
   }, [isOpen, editingContract]);
@@ -94,6 +99,7 @@ export default function ContractFormModal({
             default_duration_months: defaultDurationMonths >= 0 ? defaultDurationMonths : 0,
             default_basic_wage_monthly: defaultBasicWageMonthly,
             next_employment_contract_id: nextEmploymentContractId.trim(),
+            template_id: templateId.trim(),
             is_active: isActive,
           },
         },
@@ -117,6 +123,7 @@ export default function ContractFormModal({
           default_duration_months: defaultDurationMonths >= 0 ? defaultDurationMonths : 0,
           default_basic_wage_monthly: defaultBasicWageMonthly,
           next_employment_contract_id: nextEmploymentContractId.trim() || undefined,
+          template_id: templateId.trim() || undefined,
           is_active: isActive,
         },
         {
@@ -274,6 +281,34 @@ export default function ContractFormModal({
                   {otherContracts.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Print Template Pick */}
+            <div className="p-3.5 rounded-lg bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-teal-900 dark:text-teal-200 font-semibold text-xs">
+                <FileText className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <span>Print Template</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Which uploaded document template Contract History&apos;s Print action uses for this contract type.
+                Required for Print to work — a CONTRACT template isn&apos;t tied to any contract type until picked here.
+              </p>
+
+              <div className="pt-1">
+                <select
+                  value={templateId}
+                  onChange={(e) => setTemplateId(e.target.value)}
+                  disabled={isPending}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-500"
+                >
+                  <option value="">None selected (Print unavailable until one is picked)</option>
+                  {(templatesQuery.data || []).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
                     </option>
                   ))}
                 </select>

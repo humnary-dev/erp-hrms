@@ -17,7 +17,7 @@ import {
   Role,
 } from "@/lib/rbac";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
 
 type AccessLevel = "FULL" | "READ" | "NONE";
@@ -42,8 +42,7 @@ function initMatrix(): MatrixState {
 }
 
 export default function RolePermissionsMatrix() {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const [matrix, setMatrix] = useState<MatrixState>(initMatrix);
   const [search, setSearch] = useState("");

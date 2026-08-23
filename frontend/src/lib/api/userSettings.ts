@@ -52,7 +52,7 @@ export async function saveUserTableSetting(payload: SaveUserTableSettingRequest)
 
   const res = await apiFetch<{ data: UserTableSettingDTO }>("/user-settings/table-columns", {
     method: "PUT",
-    body: JSON.stringify(payload),
+    body: payload,
   });
   return res.data;
 }

@@ -22,7 +22,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { useEmployeeFamilyQuery } from "@/hooks/useEmployeeSubResources";
@@ -58,8 +58,7 @@ const inputCls =
 const labelCls = "text-[11px] text-slate-600 dark:text-slate-400 block mb-1 font-medium";
 
 export default function FamilyMembersTab({ employee }: { employee: Employee }) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
   const role = useUserRole();
   const canEdit = hasPermission(role, "employees:edit") && employee.status !== "TERMINATED";
 

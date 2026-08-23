@@ -4,8 +4,8 @@ import React, { useEffect, useState } from "react";
 import { X, ShieldCheck, FileText, CheckCircle, AlertTriangle, HelpCircle } from "lucide-react";
 import { useContractStageSettingQuery, useContractStageSettingMutation } from "@/hooks/useContractEvaluations";
 import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
-import { THEME_CONFIGS } from "@/lib/theme";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { EmploymentContractItemDTO } from "@/lib/api/types";
 
 interface Props {
@@ -14,8 +14,7 @@ interface Props {
 }
 
 export default function EmploymentContractStageSettingModal({ isOpen, onClose }: Props) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const settingQuery = useContractStageSettingQuery();
   const contractsQuery = useEmploymentContractsQuery();

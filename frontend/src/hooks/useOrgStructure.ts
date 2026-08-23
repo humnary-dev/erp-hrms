@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchDepartmentTree,
   fetchGrades,
+  fetchHeadcount,
   fetchPlants,
   deleteDepartment,
   fetchOrgChart,
@@ -18,6 +19,10 @@ export function usePlantsQuery() {
 
 export function useDepartmentTreeQuery() {
   return useQuery({ queryKey: workforceKeys.departmentTree(), queryFn: fetchDepartmentTree, staleTime: 5 * 60 * 1000 });
+}
+
+export function useHeadcountQuery() {
+  return useQuery({ queryKey: workforceKeys.headcount(), queryFn: fetchHeadcount, staleTime: 60 * 1000 });
 }
 
 export function useOrgChartQuery() {

@@ -43,7 +43,7 @@ export async function fetchNotificationRules(): Promise<NotificationRulesRespons
 export async function saveNotificationRules(payload: SaveNotificationRulesRequest): Promise<boolean> {
   const res = await apiFetch<{ success: boolean }>("/settings/notification-rules", {
     method: "PUT",
-    body: JSON.stringify(payload),
+    body: payload,
   });
   return res.success;
 }

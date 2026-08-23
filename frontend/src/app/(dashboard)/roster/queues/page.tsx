@@ -7,10 +7,12 @@ import { ShiftSwapQueue } from "@/components/roster/ShiftSwapQueue";
 import { ShiftSwapModal } from "@/components/roster/ShiftSwapModal";
 import { HolidaySwapManagerModal } from "@/components/roster/HolidaySwapManagerModal";
 import { useShiftTypes, useRosterGrid } from "@/hooks/useRoster";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import StatusToast from "@/components/ui/StatusToast";
 
 export default function RosterQueuesPage() {
-  const [activeTab, setActiveTab] = useState<"ot" | "swaps" | "holidays">("ot");
+  const { themeConfig } = useThemeConfig();
+  const [activeTab, setActiveTab] = useState<"ot" | "swaps">("ot");
   const [isSwapModalOpen, setIsSwapModalOpen] = useState(false);
   const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -31,7 +33,7 @@ export default function RosterQueuesPage() {
   const employees = gridData?.employees || [];
 
   return (
-    <div className="flex-1 p-6 space-y-6 max-w-[1600px] mx-auto pb-24">
+    <div className="space-y-5">
       {/* Toast Notification */}
       {toastMessage && (
         <StatusToast
@@ -44,7 +46,7 @@ export default function RosterQueuesPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
             Operational Queues & Shift Workflows
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -57,52 +59,52 @@ export default function RosterQueuesPage() {
           <button
             type="button"
             onClick={() => setIsHolidayModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs font-bold transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold transition-all"
           >
-            <Calendar className="w-4 h-4 text-amber-600" />
+            <Calendar className="w-3.5 h-3.5 text-amber-500" />
             <span>Holiday Substitutions</span>
           </button>
           <button
             type="button"
             onClick={() => setIsSwapModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition-all"
+            className={`flex items-center gap-1.5 px-3 py-1.5 ${themeConfig.bgButton} active:scale-95 text-white rounded-lg text-xs font-semibold shadow-xs transition-all`}
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             <span>New Shift Swap</span>
           </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-1 text-xs font-bold">
+      {/* MOD-01 Underline Navigation Tabs */}
+      <div className="flex items-center gap-6 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab("ot")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+          className={`flex items-center gap-2 py-3 border-b-2 transition-all ${
             activeTab === "ot"
-              ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60"
-              : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              ? `${themeConfig.borderAccent} ${themeConfig.textAccent} font-bold`
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <Clock className="w-4 h-4" />
+          <Clock className="w-3.5 h-3.5" />
           <span>OT Pre-Authorization Queue</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("swaps")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+          className={`flex items-center gap-2 py-3 border-b-2 transition-all ${
             activeTab === "swaps"
-              ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60"
-              : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              ? `${themeConfig.borderAccent} ${themeConfig.textAccent} font-bold`
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <ArrowLeftRight className="w-4 h-4" />
-          <span>Shift Swap Approvals</span>
+          <ArrowLeftRight className="w-3.5 h-3.5" />
+          <span>Shift Swap / Trade Requests</span>
         </button>
       </div>
 
-      {/* Active Tab View */}
+      {/* Active Queue Display */}
       {activeTab === "ot" && (
         <OTAuthorizationQueue
           onSuccessToast={(msg) => setToastMessage({ text: msg, type: "success" })}
@@ -116,7 +118,7 @@ export default function RosterQueuesPage() {
         />
       )}
 
-      {/* Shift Swap Creation Modal */}
+      {/* Modals */}
       <ShiftSwapModal
         isOpen={isSwapModalOpen}
         onClose={() => setIsSwapModalOpen(false)}
@@ -125,7 +127,6 @@ export default function RosterQueuesPage() {
         onSuccessToast={(msg) => setToastMessage({ text: msg, type: "success" })}
       />
 
-      {/* Holiday Swap Manager Modal */}
       <HolidaySwapManagerModal
         isOpen={isHolidayModalOpen}
         onClose={() => setIsHolidayModalOpen(false)}

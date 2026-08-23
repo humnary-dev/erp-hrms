@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import {
   useNotificationRulesQuery,
   useSaveNotificationRulesMutation,
@@ -78,8 +78,7 @@ export default function NotificationRulesModal({
   onClose,
   onSavedToast,
 }: NotificationRulesModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const { data: rulesData, isLoading } = useNotificationRulesQuery();
   const saveMutation = useSaveNotificationRulesMutation();

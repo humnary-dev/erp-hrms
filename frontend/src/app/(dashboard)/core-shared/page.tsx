@@ -38,7 +38,6 @@ import RolePermissionsMatrix from "@/components/admin/RolePermissionsMatrix";
 import CoreEntityFormModal from "@/components/admin/CoreEntityFormModal";
 import MasterDataManagementModal from "@/components/admin/MasterDataManagementModal";
 import DepartmentFormModal from "@/components/admin/DepartmentFormModal";
-import TemplateManagementModal from "@/components/admin/TemplateManagementModal";
 import TableColumnCustomizerModal, { ColumnOption } from "@/components/workforce/TableColumnCustomizerModal";
 import { useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -426,7 +425,6 @@ export default function CoreSharedPage() {
   const [viewMode, setViewMode] = useState<"directory" | "matrix">("directory");
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
   const [isMasterDataModalOpen, setIsMasterDataModalOpen] = useState(false);
-  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [masterDataCategory, setMasterDataCategory] = useState<"positions" | "grades" | "skills">("positions");
   const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
   const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
@@ -437,12 +435,7 @@ export default function CoreSharedPage() {
     if (!entityParam) return;
 
     if (entityParam === "templates") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsTemplateModalOpen(true);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsMasterDataModalOpen(false);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveModalEntity(null);
+      router.push("/core-shared/templates");
     } else if (entityParam === "positions" || entityParam === "grades" || entityParam === "skills") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMasterDataCategory(entityParam as "positions" | "grades" | "skills");
@@ -459,7 +452,7 @@ export default function CoreSharedPage() {
         setIsMasterDataModalOpen(false);
       }
     }
-  }, [searchParams]);
+  }, [searchParams, router]);
 
   const contractsQuery = useEmploymentContractsQuery();
 
@@ -661,7 +654,7 @@ export default function CoreSharedPage() {
 
   const handleOpenAdd = (entity: CoreEntity) => {
     if (entity.id === "templates") {
-      setIsTemplateModalOpen(true);
+      router.push("/core-shared/templates");
       return;
     }
     if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
@@ -1030,7 +1023,7 @@ export default function CoreSharedPage() {
                             type="button"
                             onClick={() => {
                               if (entity.id === "templates") {
-                                setIsTemplateModalOpen(true);
+                                router.push("/core-shared/templates");
                                 return;
                               }
                               if (entity.id === "positions" || entity.id === "grades" || entity.id === "skills") {
@@ -1375,12 +1368,6 @@ export default function CoreSharedPage() {
         isOpen={isMasterDataModalOpen}
         onClose={() => setIsMasterDataModalOpen(false)}
         initialCategory={masterDataCategory}
-      />
-
-      {/* Document Template System Modal (tbl_template, .doc/.odt -> PDF) */}
-      <TemplateManagementModal
-        isOpen={isTemplateModalOpen}
-        onClose={() => setIsTemplateModalOpen(false)}
       />
 
       {/* Department Add / Edit Form Modal — real POST/PATCH /org/departments, Plant is a searchable

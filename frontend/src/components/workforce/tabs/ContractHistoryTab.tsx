@@ -3,23 +3,51 @@
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import { FileText, Printer, CalendarClock } from "lucide-react";
+import { FileText, Printer, CalendarClock, Loader2 } from "lucide-react";
 import { useTenantSettingsQuery } from "@/hooks/useSettings";
 import { deriveContractEndDate } from "@/lib/contractEndDate";
-import { useEmployeeContractsQuery } from "@/hooks/useEmployeeSubResources";
+import { useEmployeeContractsQuery, useContractPrintMutation } from "@/hooks/useEmployeeSubResources";
+import { useFlashStatus } from "@/hooks/useFlashStatus";
 import NumericInput from "@/components/ui/NumericInput";
-import { useAlertDialog } from "@/hooks/useConfirmDialog";
+import StatusToast from "@/components/ui/StatusToast";
 
 export default function ContractHistoryTab({ employee }: { employee: Employee }) {
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
   const [extendMonths, setExtendMonths] = useState(12);
   const [appliedContractTo, setAppliedContractTo] = useState<string | null>(null);
   const { data: tenantSettings } = useTenantSettingsQuery();
   const { data: contracts, isLoading: contractsLoading } = useEmployeeContractsQuery(employee.id);
   const activeContract = contracts?.[0];
-  const [previewContract, setPreviewContract] = useState<NonNullable<typeof contracts>[number] | null>(null);
-  const alertDialog = useAlertDialog();
+  const printMutation = useContractPrintMutation();
+  const [printingId, setPrintingId] = useState<string | null>(null);
+  const { successMsg, errorMsg, flashSuccess, flashError, clear } = useFlashStatus();
+
+  const handlePrint = async (contractId: string) => {
+    // Open the tab synchronously, in direct response to the click — the merge+PDF-conversion
+    // round trip below can take a few seconds, and window.open() called after an awaited async
+    // gap loses the browser's user-gesture token, so real browsers silently popup-block it if we
+    // waited for the URL first. Navigate this already-open tab once the URL is ready instead.
+    const printWindow = window.open("", "_blank");
+    setPrintingId(contractId);
+    try {
+      const result = await printMutation.mutateAsync({ employeeId: employee.id, contractId });
+      if (printWindow) {
+        printWindow.location.href = result.url;
+      } else {
+        window.open(result.url, "_blank");
+      }
+      if (result.merged) {
+        flashSuccess("Contract document generated and opened in a new tab.");
+      } else {
+        flashSuccess("Opened the boilerplate template as-is — this file format (.doc) doesn't support merging in employee data. Re-upload the template as .odt/.docx to enable it.");
+      }
+    } catch (err) {
+      printWindow?.close();
+      flashError(err instanceof Error ? err.message : "Failed to generate the contract document.");
+    } finally {
+      setPrintingId(null);
+    }
+  };
 
   const previewEndDate =
     activeContract && tenantSettings
@@ -45,6 +73,9 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
 
   return (
     <div className="space-y-6 text-xs text-slate-600 dark:text-slate-300">
+      {successMsg && <StatusToast variant="success" message={successMsg} onDismiss={clear} />}
+      {errorMsg && <StatusToast variant="error" message={errorMsg} onDismiss={clear} />}
+
       {/* Active Contract Card */}
       {contractsLoading ? (
         <div className="p-4 rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">Loading contract history…</div>
@@ -59,13 +90,11 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
               </span>
             </div>
             <button
-              onClick={() => {
-                setPreviewContract(activeContract);
-                setIsPreviewOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors"
+              onClick={() => handlePrint(activeContract.id)}
+              disabled={printingId === activeContract.id}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold transition-colors"
             >
-              <Printer className="w-3.5 h-3.5" />
+              {printingId === activeContract.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Printer className="w-3.5 h-3.5" />}
               <span>Reprint Contract</span>
             </button>
           </div>
@@ -131,14 +160,12 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                     </td>
                     <td className="px-3 py-2 text-right">
                       <button
-                        onClick={() => {
-                          setPreviewContract(contract);
-                          setIsPreviewOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                        onClick={() => handlePrint(contract.id)}
+                        disabled={printingId === contract.id}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 disabled:opacity-50 transition-colors"
                         title="Print Contract Document"
                       >
-                        <Printer className="w-3 h-3" />
+                        {printingId === contract.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Printer className="w-3 h-3" />}
                         <span className="text-[10px] font-medium">Print</span>
                       </button>
                     </td>
@@ -215,36 +242,6 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                 className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold"
               >
                 Confirm Extension
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Contract Preview Modal */}
-      {isPreviewOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                Labor Contract Document — {previewContract?.contractNo || activeContract?.contractNo}
-              </h3>
-              <button onClick={() => setIsPreviewOpen(false)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">✕</button>
-            </div>
-            <div className="bg-white text-slate-900 p-6 rounded shadow font-serif space-y-4 text-sm">
-              <div className="text-center font-bold uppercase text-base tracking-wide border-b pb-2">
-                Labor Contract Agreement (Hợp Đồng Lao Động)
-              </div>
-              <p>This employment agreement is entered between Factory Corp and <strong>{employee.lastName} {employee.firstName}</strong> (Employee Code: {employee.empCode}).</p>
-              <p><strong>Contract Type:</strong> {previewContract?.contractType || activeContract?.contractType}</p>
-              <p><strong>Position:</strong> {employee.deptName} — {employee.lineName}</p>
-              <p><strong>Skill Grade:</strong> {employee.grade}</p>
-              <p><strong>Basic Wage:</strong> {formatCurrency(previewContract?.basicSalary ?? activeContract?.basicSalary, employee.currency || "USD")}</p>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setIsPreviewOpen(false)} className="px-4 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Close</button>
-              <button onClick={() => alertDialog({ title: "Print Contract", message: "Printing contract..." })} className="px-4 py-1.5 rounded bg-blue-600 text-white font-semibold flex items-center gap-1.5">
-                <Printer className="w-4 h-4" /> Print
               </button>
             </div>
           </div>

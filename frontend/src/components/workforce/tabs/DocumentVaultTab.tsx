@@ -1,0 +1,217 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Employee, DocumentRecord } from "@/types/workforce";
+import { formatDate } from "@/lib/utils";
+import { FileText, Upload, Eye, ShieldCheck, Clock, RefreshCw, Loader2 } from "lucide-react";
+import { useEmployeeDocumentsQuery } from "@/hooks/useEmployeeSubResources";
+import { fetchDocumentDownloadUrl } from "@/lib/api/employees";
+
+// Keyed off backend RequiredDocsByContractCode (documentchecklist.go). Backend's tbl_employment_contract
+// seed codes are PERMANENT/PROBATION/FDC/TEMP/APPRENTICE/AGENCY; PROBATION and AGENCY intentionally have
+// no row there ("unmapped code = nothing required"), so they're omitted here too rather than falling
+// back to a generic default set.
+const REQUIRED_DOCS_BY_CONTRACT_CODE: Record<string, { name: string; cat: DocumentRecord["category"] }[]> = {
+  PERMANENT: [
+    { name: "National ID Card Scan", cat: "NATIONAL_ID" },
+    { name: "Medical Fitness Clearance", cat: "HEALTH_CLEARANCE" },
+    { name: "Vocational Degree Certificate", cat: "EDUCATION" },
+    { name: "Permanent Employment Contract", cat: "CONTRACT" },
+  ],
+  // Backend reconciles "FDC" (fixed-duration contract) to the doc matrix's "CONTRACT" row.
+  FDC: [
+    { name: "National ID Card Scan", cat: "NATIONAL_ID" },
+    { name: "Medical Fitness Clearance", cat: "HEALTH_CLEARANCE" },
+    { name: "Fixed-Duration Employment Contract", cat: "CONTRACT" },
+  ],
+  TEMP: [
+    { name: "National ID Card Scan", cat: "NATIONAL_ID" },
+    { name: "Medical Fitness Clearance", cat: "HEALTH_CLEARANCE" },
+  ],
+  APPRENTICE: [
+    { name: "National ID Card Scan", cat: "NATIONAL_ID" },
+    { name: "Medical Fitness Clearance", cat: "HEALTH_CLEARANCE" },
+    { name: "Vocational Degree Certificate", cat: "EDUCATION" },
+  ],
+};
+
+export default function DocumentVaultTab({ employee }: { employee: Employee }) {
+  const { data: documents, isLoading: documentsLoading } = useEmployeeDocumentsQuery(employee.id);
+  const [selectedDoc, setSelectedDoc] = useState<DocumentRecord | null>(null);
+  const [presignedUrl, setPresignedUrl] = useState<string | null>(null);
+  const [presignError, setPresignError] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number>(30);
+
+  // employeeType now IS the tbl_employment_contract.code value directly (employment_contract.code
+  // off the real EmployeeListItem/EmployeeDetail DTO) — no legacy CONTRACT->FDC translation needed
+  // anymore, that was only ever a client-side label mismatch.
+  const contractCode = employee.employeeType || "PERMANENT";
+  const requiredDocs = REQUIRED_DOCS_BY_CONTRACT_CODE[contractCode] ?? [];
+  const docs = documents ?? [];
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (selectedDoc && countdown > 0) {
+      timer = setInterval(() => {
+        setCountdown((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [selectedDoc, countdown]);
+
+  const openPreview = async (doc: DocumentRecord) => {
+    setSelectedDoc(doc);
+    setPresignedUrl(null);
+    setPresignError(null);
+    try {
+      // GET .../documents/:docId/download — real presigned S3 URL, 30s expiry
+      // (objectStorage.presignExpirySeconds in manifest/config/config.yaml, storage.MaxPresignExpiry
+      // server-side). The countdown below tracks the real expires_in_seconds the server returns.
+      const res = await fetchDocumentDownloadUrl(employee.id, doc.id);
+      setPresignedUrl(res.url);
+      setCountdown(res.expires_in_seconds);
+    } catch (err) {
+      setPresignError(err instanceof Error ? err.message : "Failed to generate pre-signed download URL.");
+      setCountdown(0);
+    }
+  };
+
+  return (
+    <div className="space-y-6 text-xs text-slate-600 dark:text-slate-300">
+      {/* Required Document Checklist Status Grid */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Required Document Checklist (Contract Code: <span className="font-mono text-emerald-400">{contractCode}</span>)
+          </h3>
+          <span className="text-[10px] font-mono text-slate-500">documentchecklist.go</span>
+        </div>
+
+        {requiredDocs.length === 0 && (
+          <p className="text-[10px] text-slate-500 mb-2">
+            No required-document rule is defined for contract code <span className="font-mono">{contractCode}</span> (matches backend&apos;s unmapped-code behavior — nothing required).
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {requiredDocs.map((req) => {
+            const uploaded = docs.find((d) => d.category === req.cat);
+            return (
+              <div key={req.cat} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-slate-200">{req.name}</p>
+                    <p className="text-[10px] text-slate-500">{uploaded ? `Uploaded on ${formatDate(uploaded.uploadedAt)}` : "Not uploaded"}</p>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${uploaded ? "bg-blue-500/20 text-blue-300 border border-blue-500/30" : "bg-rose-500/20 text-rose-300 border border-rose-500/30"}`}>
+                  {uploaded ? "UPLOADED" : "MISSING"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Uploaded Documents List & Viewer */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Document Repository</h3>
+          <button className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium">
+            <Upload className="w-3.5 h-3.5" /> Upload Document
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {documentsLoading ? (
+            <div className="p-3 text-slate-500 text-center flex items-center justify-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading documents…
+            </div>
+          ) : docs.length === 0 ? (
+            <div className="p-3 text-slate-500 text-center">No documents uploaded yet.</div>
+          ) : (
+            docs.map((doc) => (
+              <div key={doc.id} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded p-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-blue-400 font-mono text-xs">
+                    PDF
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-slate-200">{doc.fileName}</p>
+                    <p className="text-[10px] font-mono text-slate-500">Hash: {doc.fileHash ? doc.fileHash.slice(0, 16) + "..." : "—"}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => openPreview(doc)}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-medium"
+                >
+                  <Eye className="w-3.5 h-3.5 text-blue-400" /> Preview (30s Pre-Signed)
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* 30-Second Expiring Pre-Signed Previewer Modal */}
+      {selectedDoc && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg max-w-xl w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-blue-400" />
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">{selectedDoc.fileName}</h3>
+              </div>
+              <button onClick={() => setSelectedDoc(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">✕</button>
+            </div>
+
+            {presignError ? (
+              <div className="bg-rose-950/60 p-6 rounded border border-rose-800/60 text-center space-y-3">
+                <Clock className="w-10 h-10 text-rose-400 mx-auto" />
+                <h4 className="font-bold text-rose-300">Failed to Generate Pre-signed URL</h4>
+                <p className="text-xs text-slate-400">{presignError}</p>
+              </div>
+            ) : countdown > 0 ? (
+              <div className="bg-white dark:bg-slate-950 p-6 rounded border border-slate-200 dark:border-slate-800 text-center space-y-3">
+                <div className="flex items-center justify-center gap-1.5 text-amber-400 font-mono text-sm">
+                  <Clock className="w-4 h-4 animate-pulse" />
+                  <span>Pre-signed S3 Expiry: 00:{countdown < 10 ? `0${countdown}` : countdown}</span>
+                </div>
+                <FileText className="w-12 h-12 text-blue-500 mx-auto animate-pulse" />
+                {presignedUrl ? (
+                  <a href={presignedUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 font-mono underline break-all">
+                    {presignedUrl}
+                  </a>
+                ) : (
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-mono">Requesting pre-signed URL…</p>
+                )}
+                <p className="text-[10px] text-slate-500">
+                  Pre-signed URL valid for {countdown <= 30 ? "up to 30s" : `${countdown}s`} (`storage.MaxPresignExpiry`). SHA-256 hash:{" "}
+                  <span className="font-mono text-blue-400">{selectedDoc.fileHash ? selectedDoc.fileHash.slice(0, 24) + "..." : "—"}</span>
+                </p>
+              </div>
+            ) : (
+              <div className="bg-rose-950/60 p-6 rounded border border-rose-800/60 text-center space-y-3">
+                <Clock className="w-10 h-10 text-rose-400 mx-auto" />
+                <h4 className="font-bold text-rose-300">Pre-signed S3 URL Expired</h4>
+                <p className="text-xs text-slate-400">The pre-signed view window has elapsed. Request a new one.</p>
+                <button
+                  type="button"
+                  onClick={() => openPreview(selectedDoc)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Re-generate Pre-Signed Link
+                </button>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button onClick={() => setSelectedDoc(null)} className="px-4 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">Close Viewer</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

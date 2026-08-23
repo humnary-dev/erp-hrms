@@ -7,11 +7,11 @@ import {
   Calendar,
   Send,
   Users,
-  Grid,
-  List,
   Filter,
 } from "lucide-react";
 import type { ShiftTypeItemDTO } from "@/lib/api/types";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 
 interface RosterToolbarProps {
   currentWeekStart: string; // "YYYY-MM-DD"
@@ -25,8 +25,8 @@ interface RosterToolbarProps {
   shiftTypes: ShiftTypeItemDTO[];
   selectedShiftType: string;
   onSelectShiftType: (code: string) => void;
-  viewMode: "grid" | "list" | "calendar";
-  onChangeViewMode: (mode: "grid" | "list" | "calendar") => void;
+  viewMode?: "grid" | "list" | "calendar";
+  onChangeViewMode?: (mode: "grid" | "list" | "calendar") => void;
   onOpenBulkAssign: () => void;
   onOpenPublish: () => void;
   isPublishing?: boolean;
@@ -44,12 +44,12 @@ export function RosterToolbar({
   shiftTypes,
   selectedShiftType,
   onSelectShiftType,
-  viewMode,
-  onChangeViewMode,
   onOpenBulkAssign,
   onOpenPublish,
   isPublishing = false,
 }: RosterToolbarProps) {
+  const { themeConfig } = useThemeConfig();
+
   // Format week range label: e.g. "21 Jul – 27 Jul 2026"
   const formatWeekRange = () => {
     try {
@@ -62,17 +62,22 @@ export function RosterToolbar({
     }
   };
 
+  const departmentOptions = [
+    { id: "", label: "All Departments" },
+    ...departments.map((d) => ({ id: d.id, label: d.name })),
+  ];
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-4">
       {/* Top Row: Week Switcher & Primary Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Week navigation */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-1 border border-slate-200 dark:border-slate-700">
             <button
               type="button"
               onClick={onPrevWeek}
-              className="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition-colors"
+              className="p-1 hover:bg-white dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 transition-colors"
               title="Previous Week"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -80,62 +85,36 @@ export function RosterToolbar({
             <button
               type="button"
               onClick={onToday}
-              className="px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded-lg transition-colors"
+              className="px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors"
             >
               Today
             </button>
             <button
               type="button"
               onClick={onNextWeek}
-              className="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition-colors"
+              className="p-1 hover:bg-white dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 transition-colors"
               title="Next Week"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl text-blue-700 dark:text-blue-300 font-bold text-sm">
-            <Calendar className="w-4 h-4 text-blue-500" />
+          <div
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-bold text-xs ${themeConfig.bgSoft} ${themeConfig.textAccent} ${themeConfig.borderAccent}`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
             <span>{formatWeekRange()}</span>
           </div>
         </div>
 
         {/* Action buttons */}
         <div className="flex items-center gap-2">
-          {/* View mode toggle */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => onChangeViewMode("grid")}
-              className={`p-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
-                viewMode === "grid"
-                  ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              <Grid className="w-4 h-4" />
-              <span className="hidden sm:inline">Grid</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeViewMode("list")}
-              className={`p-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
-                viewMode === "list"
-                  ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              <List className="w-4 h-4" />
-              <span className="hidden sm:inline">List</span>
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={onOpenBulkAssign}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
           >
-            <Users className="w-4 h-4 text-slate-500" />
+            <Users className="w-3.5 h-3.5 text-slate-500" />
             <span>Bulk Assign</span>
           </button>
 
@@ -143,10 +122,10 @@ export function RosterToolbar({
             type="button"
             disabled={isPublishing}
             onClick={onOpenPublish}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-sm transition-all"
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 ${themeConfig.bgButton} active:scale-95 text-white font-semibold text-xs rounded-lg shadow-xs transition-all disabled:opacity-50`}
           >
-            <Send className="w-4 h-4" />
-            <span>Publish Roster</span>
+            <Send className="w-3.5 h-3.5" />
+            <span>{isPublishing ? "Publishing..." : "Publish Roster"}</span>
           </button>
         </div>
       </div>
@@ -155,20 +134,17 @@ export function RosterToolbar({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3">
           {/* Department Select */}
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <select
-              value={selectedDepartment}
-              onChange={(e) => onSelectDepartment(e.target.value)}
-              className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">All Departments</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2 min-w-[200px]">
+            <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="flex-1">
+              <SearchableSelect
+                options={departmentOptions}
+                value={selectedDepartment}
+                onChange={onSelectDepartment}
+                placeholder="All Departments"
+                className="text-xs"
+              />
+            </div>
           </div>
 
           {/* Shift Type Quick Filter Pills */}
@@ -176,10 +152,10 @@ export function RosterToolbar({
             <button
               type="button"
               onClick={() => onSelectShiftType("")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                 selectedShiftType === ""
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
+                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
             >
               All Shifts
@@ -189,18 +165,14 @@ export function RosterToolbar({
                 key={st.id}
                 type="button"
                 onClick={() => onSelectShiftType(st.code)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                   selectedShiftType === st.code
-                    ? "ring-2 ring-blue-500 font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
+                    ? `${themeConfig.ringFocus} ring-2 bg-slate-100 dark:bg-slate-800`
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
-                style={{
-                  backgroundColor: selectedShiftType === st.code ? `${st.color_hex}25` : undefined,
-                  color: selectedShiftType === st.code ? st.color_hex : undefined,
-                }}
               >
                 <span
-                  className="w-2 h-2 rounded-full"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: st.color_hex || "#94A3B8" }}
                 />
                 <span>{st.code}</span>

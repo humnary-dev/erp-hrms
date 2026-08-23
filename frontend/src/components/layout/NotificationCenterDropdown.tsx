@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import {
   useNotificationsQuery,
   useMarkNotificationReadMutation,
@@ -74,8 +74,7 @@ export default function NotificationCenterDropdown({
   onOpenRulesModal,
 }: NotificationCenterDropdownProps) {
   const router = useRouter();
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
   const role = useUserRole();
   const canManageRules = role === "HR_ADMIN" || role === "SYSTEM_ADMIN";
 

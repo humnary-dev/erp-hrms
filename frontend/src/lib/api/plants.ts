@@ -155,23 +155,16 @@ export async function uploadPlantLogo(plantId: string, file: File): Promise<{ lo
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await apiFetch<{ logo_url: string }>(`/plants/${targetId}/registration/logo`, {
+  return apiFetch<{ logo_url: string }>(`/plants/${targetId}/registration/logo`, {
     method: "POST",
     body: formData,
     rawBody: true,
-  }).catch(() => ({
-    logo_url: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?auto=format&fit=crop&q=80&w=256",
-  }));
-  return res;
+  });
 }
 
 export async function fetchPlantLogoUrl(plantId: string): Promise<{ url: string; expires_at: string }> {
   const targetId = normalizePlantId(plantId);
-  const res = await apiFetch<{ url: string; expires_at: string }>(`/plants/${targetId}/registration/logo`).catch(() => ({
-    url: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?auto=format&fit=crop&q=80&w=256",
-    expires_at: new Date(Date.now() + 3600000).toISOString(),
-  }));
-  return res;
+  return apiFetch<{ url: string; expires_at: string }>(`/plants/${targetId}/registration/logo`);
 }
 
 export interface PlantPayrollCurrencyDTO {

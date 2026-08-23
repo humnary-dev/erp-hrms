@@ -14,6 +14,7 @@ import {
   patchEmploymentContract,
   deleteEmploymentContract,
   fetchPositionHistory,
+  printContract,
 } from "@/lib/api/employees";
 import { EmploymentContractCreateReq } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -41,6 +42,15 @@ export function useEmployeeContractsQuery(employeeId: string | null) {
     queryFn: () => fetchContractHistory(employeeId as string),
     enabled: employeeId !== null,
     staleTime: 30 * 1000,
+  });
+}
+
+// Not a useQuery: every print must hit the server fresh (nothing is cached/persisted — see
+// printContract's doc comment), so this is a mutation the caller triggers on each Print click.
+export function useContractPrintMutation() {
+  return useMutation({
+    mutationFn: ({ employeeId, contractId }: { employeeId: string; contractId: string }) =>
+      printContract(employeeId, contractId),
   });
 }
 

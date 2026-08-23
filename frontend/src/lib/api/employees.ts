@@ -19,6 +19,7 @@ import {
   BulkImportStatusDTO,
   CodeHistoryItemDTO,
   ContractHistoryItemDTO,
+  ContractPrintDTO,
   CreateBankAccountRequest,
   CreateDisciplinaryRecordRequest,
   CreateEmployeeRequest,
@@ -43,6 +44,7 @@ import {
   EmploymentContractCreateReq,
   EmployeePhotoResponse,
   EmployeePhotoUploadResponse,
+  HeadcountRowDTO,
   NationalityItem,
   OrgChartPlantDTO,
   OrgChartSupervisorDTO,
@@ -153,7 +155,7 @@ export async function createEmploymentContract(
 ): Promise<{ id: string }> {
   return await apiFetch<{ id: string }>("/employment-contracts", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -163,7 +165,7 @@ export async function patchEmploymentContract(
 ): Promise<{ id: string }> {
   return await apiFetch<{ id: string }>(`/employment-contracts/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -236,6 +238,13 @@ export async function fetchPositionHistory(employeeId: string) {
 export async function fetchContractHistory(employeeId: string) {
   const res = await apiFetch<{ data: ContractHistoryItemDTO[] }>(`/employees/${employeeId}/contracts`);
   return (res.data ?? []).map(mapContractHistory);
+}
+
+// Generates a fresh print-ready PDF for one contract history record — the employee's real
+// contract data merged into their employment contract type's document template. Nothing is
+// persisted server-side, so this must be called again (not cached) for a re-print.
+export async function printContract(employeeId: string, contractId: string): Promise<ContractPrintDTO> {
+  return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print`);
 }
 
 export async function fetchBankAccounts(employeeId: string, unmask = false) {
@@ -330,6 +339,11 @@ export async function fetchPlants(): Promise<PlantListItemDTO[]> {
 
 export async function fetchDepartmentTree(): Promise<DepartmentTreeNodeDTO[]> {
   const res = await apiFetch<{ data: DepartmentTreeNodeDTO[] }>("/org/departments");
+  return res.data;
+}
+
+export async function fetchHeadcount(): Promise<HeadcountRowDTO[]> {
+  const res = await apiFetch<{ data: HeadcountRowDTO[] }>("/org/headcount");
   return res.data;
 }
 

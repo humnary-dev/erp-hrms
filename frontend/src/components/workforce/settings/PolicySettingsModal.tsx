@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { X, Save, Plus, Trash2, Pencil, Shield, FileText, Calendar, Award, DollarSign, Heart, Briefcase, Lock, Utensils, Coffee, Clock } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import NumericInput from "@/components/ui/NumericInput";
@@ -82,8 +82,8 @@ function useSyncedDraft<T>(source: T | undefined): [T | null, React.Dispatch<Rea
 }
 
 export default function PolicySettingsModal() {
-  const { isPolicySettingsOpen, setPolicySettingsOpen, policySettingsInitialSection, policySettingsGroup = "payroll", theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { isPolicySettingsOpen, setPolicySettingsOpen, policySettingsInitialSection, policySettingsGroup = "payroll" } = useWorkforceStore();
+  const { themeConfig } = useThemeConfig();
 
   const role = useUserRole();
   const canView = hasPermission(role, "settings:policy_view");

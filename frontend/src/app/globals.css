@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root, html.light {
+  --bg-app: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-hover: #f1f5f9;
+  --border-color: #cbd5e1;
+  --border-subtle: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --text-dim: #64748b;
+  --header-bg: rgba(255, 255, 255, 0.95);
+}
+
+html.dark {
+  --bg-app: #020617;
+  --bg-surface: #0f172a;
+  --bg-card: #1e293b;
+  --bg-hover: #334155;
+  --border-color: #334155;
+  --border-subtle: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-dim: #94a3b8;
+  --header-bg: rgba(15, 23, 42, 0.9);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Indeterminate progress-bar sweep — see components/ui/ProgressBar.tsx. There's no real percentage
+   for an in-flight save/upload to report (fetch has no upload-progress event), so this animates a
+   bounded sweep rather than claiming a completion percentage it doesn't have. */
+@keyframes progress-sweep {
+  0% {
+    left: -33%;
+  }
+  60% {
+    left: 100%;
+  }
+  100% {
+    left: 100%;
+  }
+}

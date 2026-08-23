@@ -23,7 +23,7 @@ export async function putContractStageSetting(
 ): Promise<void> {
   await apiFetch("/settings/employment-contract-stage", {
     method: "PUT",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -78,7 +78,7 @@ export async function generateContractEvaluationBatch(
     "/contracts/evaluations/generate-batch",
     {
       method: "POST",
-      body: JSON.stringify({ within_days: withinDays }),
+      body: { within_days: withinDays },
     }
   );
 }
@@ -91,7 +91,7 @@ export async function submitSupervisorScore(
     `/contracts/evaluations/${id}/supervisor-score`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }
   );
 }
@@ -104,7 +104,7 @@ export async function submitMgmtDecision(
     `/contracts/evaluations/${id}/mgmt-decision`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }
   );
 }
@@ -114,7 +114,7 @@ export async function batchRenewContracts(
 ): Promise<ContractBatchRenewResponse> {
   return apiFetch<ContractBatchRenewResponse>("/contracts/batch-renew", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -130,7 +130,7 @@ export async function submitWorkerDecision(
     `/contracts/evaluations/${id}/worker-decision`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { X, Plus, Edit2, Trash2, Layers, Award, Briefcase } from "lucide-react";
+import { X, Plus, Edit2, Trash2, Layers, Award, Briefcase, GripVertical } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import NumericInput from "@/components/ui/NumericInput";
 import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
@@ -32,8 +32,7 @@ interface MasterDataModalProps {
 }
 
 export default function MasterDataManagementModal({ isOpen, onClose, initialCategory = "positions" }: MasterDataModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const [activeTab, setActiveTab] = useState<"positions" | "grades" | "skills">(initialCategory);
   const [loading, setLoading] = useState(false);
@@ -44,6 +43,9 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
   const [positions, setPositions] = useState<PositionDTO[]>([]);
   const [grades, setGrades] = useState<GradeDTO[]>([]);
   const [skills, setSkills] = useState<SkillDTO[]>([]);
+  // Rows within each catalog are draggable to set display_order_no — the raw field is never shown
+  // as a column/input (see .agents/rules/no_raw_enum_text_in_ui.md); row position communicates it.
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   // Form states
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -165,12 +167,16 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           );
           flashSuccess("Position updated successfully");
         } else {
+          // display_order_no: 0 keeps the new row sorted first, matching where it's optimistically
+          // prepended below (existing rows start at 1 from their backfill migration) — reordering
+          // afterward happens via drag-and-drop, same as every other row.
           const res = await createPosition({
             name: nameInput,
             other_name: otherNameInput,
             default_basic_wage_monthly: defaultBasicWageInput,
             default_position_bonus: defaultPositionBonusInput,
             evaluation_score_standard: evaluationScoreInput,
+            display_order_no: 0,
           });
           setPositions((prev) => [
             {
@@ -180,6 +186,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
               default_basic_wage_monthly: defaultBasicWageInput,
               default_position_bonus: defaultPositionBonusInput,
               evaluation_score_standard: evaluationScoreInput,
+              display_order_no: 0,
             },
             ...prev,
           ]);
@@ -205,9 +212,16 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
             name: nameInput,
             other_name: otherNameInput,
             default_skill_bonus: defaultSkillBonusInput,
+            display_order_no: 0,
           });
           setSkills((prev) => [
-            { id: res.id || "sk-" + Date.now(), name: nameInput, other_name: otherNameInput, default_skill_bonus: defaultSkillBonusInput },
+            {
+              id: res.id || "sk-" + Date.now(),
+              name: nameInput,
+              other_name: otherNameInput,
+              default_skill_bonus: defaultSkillBonusInput,
+              display_order_no: 0,
+            },
             ...prev,
           ]);
           flashSuccess("New Skill added successfully");
@@ -220,9 +234,9 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           );
           flashSuccess("Grade updated successfully");
         } else {
-          const res = await createGrade({ name: nameInput, other_name: otherNameInput, point: pointInput });
+          const res = await createGrade({ name: nameInput, other_name: otherNameInput, point: pointInput, display_order_no: 0 });
           setGrades((prev) => [
-            { id: res.id || "grade-" + Date.now(), name: nameInput, other_name: otherNameInput, point: pointInput },
+            { id: res.id || "grade-" + Date.now(), name: nameInput, other_name: otherNameInput, point: pointInput, display_order_no: 0 },
             ...prev,
           ]);
           flashSuccess("New Grade added successfully");
@@ -269,6 +283,41 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
       } else {
         flashError(msg);
       }
+    }
+  };
+
+  const handleReorderDrop = async (dropIndex: number) => {
+    const fromIndex = draggedIndex;
+    setDraggedIndex(null);
+    if (fromIndex === null || fromIndex === dropIndex) return;
+
+    try {
+      if (activeTab === "positions") {
+        const reordered = [...positions];
+        const [moved] = reordered.splice(fromIndex, 1);
+        reordered.splice(dropIndex, 0, moved);
+        const renumbered = reordered.map((p, idx) => ({ ...p, display_order_no: idx + 1 }));
+        setPositions(renumbered);
+        await Promise.all(renumbered.map((p) => updatePosition(p.id, { display_order_no: p.display_order_no })));
+      } else if (activeTab === "skills") {
+        const reordered = [...skills];
+        const [moved] = reordered.splice(fromIndex, 1);
+        reordered.splice(dropIndex, 0, moved);
+        const renumbered = reordered.map((s, idx) => ({ ...s, display_order_no: idx + 1 }));
+        setSkills(renumbered);
+        await Promise.all(renumbered.map((s) => updateSkill(s.id, { display_order_no: s.display_order_no })));
+      } else {
+        const reordered = [...grades];
+        const [moved] = reordered.splice(fromIndex, 1);
+        reordered.splice(dropIndex, 0, moved);
+        const renumbered = reordered.map((g, idx) => ({ ...g, display_order_no: idx + 1 }));
+        setGrades(renumbered);
+        await Promise.all(renumbered.map((g) => updateGrade(g.id, { display_order_no: g.display_order_no })));
+      }
+      flashSuccess("Display order updated");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to save new order";
+      flashError(msg);
     }
   };
 
@@ -455,6 +504,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[11px] uppercase">
                 <tr>
+                  <th className="p-2.5 w-8" aria-label="Reorder" />
                   <th className="p-2.5">Title / Name</th>
                   {activeTab === "positions" && (
                     <>
@@ -482,13 +532,23 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="p-4 text-center text-slate-400 font-mono text-xs">
+                    <td colSpan={7} className="p-4 text-center text-slate-400 font-mono text-xs">
                       Loading Catalog Data...
                     </td>
                   </tr>
                 ) : activeTab === "positions" ? (
-                  positions.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  positions.map((item, idx) => (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      draggable
+                      onDragStart={() => setDraggedIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => handleReorderDrop(idx)}
+                    >
+                      <td className="p-2.5 cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-600">
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </td>
                       <td className="p-2.5 font-semibold">{item.name}</td>
                       <td className="p-2.5 text-slate-600 dark:text-slate-300">{item.other_name || "—"}</td>
                       <td className="p-2.5 font-mono text-emerald-600 font-bold">${(item.default_basic_wage_monthly || 0).toFixed(2)}</td>
@@ -511,8 +571,18 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                     </tr>
                   ))
                 ) : activeTab === "skills" ? (
-                  skills.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  skills.map((item, idx) => (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      draggable
+                      onDragStart={() => setDraggedIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => handleReorderDrop(idx)}
+                    >
+                      <td className="p-2.5 cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-600">
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </td>
                       <td className="p-2.5 font-semibold">{item.name}</td>
                       <td className="p-2.5 text-slate-600 dark:text-slate-300">{item.other_name || "—"}</td>
                       <td className="p-2.5 font-mono text-amber-600 font-bold">${(item.default_skill_bonus || 0).toFixed(2)}</td>
@@ -533,8 +603,18 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                     </tr>
                   ))
                 ) : (
-                  grades.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  grades.map((item, idx) => (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      draggable
+                      onDragStart={() => setDraggedIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => handleReorderDrop(idx)}
+                    >
+                      <td className="p-2.5 cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-600">
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </td>
                       <td className="p-2.5 font-semibold">{item.name}</td>
                       <td className="p-2.5">{item.other_name || "—"}</td>
                       <td className="p-2.5 font-mono text-blue-600 font-bold">{item.point ?? 0}</td>

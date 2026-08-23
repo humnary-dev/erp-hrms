@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { X, Save, AlertCircle, Plus, Check } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
 
 interface CoreEntityFormModalProps {
@@ -45,8 +45,7 @@ export default function CoreEntityFormModal({
   entityName,
   editingRecord,
 }: CoreEntityFormModalProps) {
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
 
   const isEdit = !!editingRecord;
 
@@ -96,8 +95,10 @@ export default function CoreEntityFormModal({
     onClose();
   };
 
-  // Determine form field keys to present
-  const fieldKeys = Object.keys(formData).filter((k) => k !== "id");
+  // Determine form field keys to present. display_order_no is excluded — its value is managed
+  // by drag-and-drop reordering in the table, not manual entry (see core-shared/page.tsx's
+  // handleReorderDrop), so it round-trips in formData on save but is never rendered as an input.
+  const fieldKeys = Object.keys(formData).filter((k) => k !== "id" && k !== "display_order_no");
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
