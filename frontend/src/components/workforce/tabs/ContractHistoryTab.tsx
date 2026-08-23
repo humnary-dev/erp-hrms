@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Employee } from "@/types/workforce";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { FileText, CalendarClock, Loader2, Eye } from "lucide-react";
@@ -44,7 +44,17 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
     isLoading: false,
   });
 
+  // Guards against a stale response overwriting the modal: nothing stops a user from clicking
+  // Preview on a second contract row before the first row's request resolves (only the clicked
+  // row's own button disables), so two mutateAsync calls for different contracts can be in flight
+  // at once. Without this, whichever response happens to resolve last wins the shared
+  // pdfModalState regardless of which click was actually most recent — the reported bug where
+  // FDC's preview sometimes rendered the Probation template. Each call captures its own request id;
+  // a response only gets applied if it's still the latest one requested.
+  const printRequestIdRef = useRef(0);
+
   const handlePrint = async (contractId: string, contractNo?: string, contractType?: string) => {
+    const requestId = ++printRequestIdRef.current;
     const docTitle = `Employment Contract - ${contractNo || "Document"}`;
     const docSubtitle = `${employee.firstName} ${employee.lastName} (${employee.empCode}) • ${contractType || "Contract"}`;
     const filename = `Contract_${employee.empCode}_${contractNo || contractId.slice(0, 8)}.pdf`;
@@ -63,6 +73,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
 
     try {
       const result = await printMutation.mutateAsync({ employeeId: employee.id, contractId });
+      if (printRequestIdRef.current !== requestId) return; // superseded by a later Preview click
       setPdfModalState((prev) => ({
         ...prev,
         url: result.url,
@@ -75,6 +86,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
         flashSuccess("Opened boilerplate contract template (re-upload as .odt/.docx to enable automated variable merging).");
       }
     } catch (err) {
+      if (printRequestIdRef.current !== requestId) return; // superseded by a later Preview click
       setPdfModalState((prev) => ({
         ...prev,
         isLoading: false,
@@ -82,7 +94,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
       }));
       flashError(err instanceof Error ? err.message : "Failed to generate the contract document.");
     } finally {
-      setPrintingId(null);
+      if (printRequestIdRef.current === requestId) setPrintingId(null);
     }
   };
 

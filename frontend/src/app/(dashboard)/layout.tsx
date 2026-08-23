@@ -14,7 +14,7 @@ export default function DashboardLayout({
         <Sidebar />
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <Header />
-          <main className="flex-1 overflow-y-auto bg-slate-100 dark:bg-slate-950 p-6 transition-colors">
+          <main className="flex-1 overflow-y-auto [scrollbar-gutter:stable] bg-slate-100 dark:bg-slate-950 p-6 transition-colors">
             {children}
           </main>
         </div>
