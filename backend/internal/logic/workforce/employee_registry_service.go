@@ -33,19 +33,32 @@ var employeeListFields = []string{
 	"state", "city", "department_id", "plant_id", "line_id", "shift_id", "grade_id",
 	"position_id", "employment_contract_id", "basic_wage_monthly", "overtime_basic_wage_monthly",
 	"employee_status", "join_date", "biometric_enrolled", "photo_url", "mobile_primary",
-	"created_by", "created_at", "updated_at",
+	"nssf_no", "created_by", "created_at", "updated_at",
+}
+
+// employeeSearchExact hashes a raw search term the same deterministic way national_id_hash/
+// mobile_primary_hash/mobile_secondary_hash are populated (crypto.HashForLookup), so it can be
+// compared for exact equality against those columns — see dbkit.ListOptions.ExactMatchColumns'
+// doc for why an ILIKE can never match those (envelope-encrypted, random nonce per write).
+func employeeSearchExact(search string) string {
+	if search == "" {
+		return ""
+	}
+	return crypto.HashForLookup(search)
 }
 
 func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeListReq) (*v1.EmployeeListRes, error) {
 	opts := dbkit.ListOptions{
-		SearchColumns: []string{"full_name", "emp_code", "badge_no"},
-		SortWhitelist: []string{"full_name", "join_date", "created_at", "emp_code"},
-		DefaultSort:   "created_at desc",
-		AllowedFields: employeeListFields,
-		MaxPageSize:   200,
+		SearchColumns:     []string{"full_name", "emp_code", "badge_no", "nssf_no", "preferred_name"},
+		ExactMatchColumns: []string{"national_id_hash", "mobile_primary_hash", "mobile_secondary_hash"},
+		SortWhitelist:     []string{"full_name", "join_date", "created_at", "emp_code"},
+		DefaultSort:       "created_at desc",
+		AllowedFields:     employeeListFields,
+		MaxPageSize:       200,
 	}
 	lister := dbkit.NewLister(dbkit.ListParams{
 		Page: req.Page, PageSize: req.PageSize, Sort: req.Sort, Search: req.Search, Fields: req.Fields,
+		SearchExact: employeeSearchExact(req.Search),
 	}, opts)
 
 	var (
@@ -215,10 +228,13 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 			"national_id":                 req.NationalID,
 			"national_id_hash":            crypto.HashForLookup(req.NationalID),
 			"mobile_primary":              req.MobilePrimary,
+			"mobile_primary_hash":         crypto.HashForLookup(req.MobilePrimary),
 			"mobile_secondary":            nullableString(req.MobileSecondary),
-			"emergency_contact_name":      nullableString(req.EmergencyContactName),
-			"emergency_contact_mobile":    nullableString(req.EmergencyContactMobile),
-			"address_line1":               nullableString(req.AddressLine1),
+			"mobile_secondary_hash":       mobileHashOrNil(req.MobileSecondary),
+			"emergency_contact_name":         nullableString(req.EmergencyContactName),
+			"emergency_contact_mobile":       nullableString(req.EmergencyContactMobile),
+			"emergency_contact_relationship": nullableString(req.EmergencyContactRelationship),
+			"address_line1":                  nullableString(req.AddressLine1),
 			"address_line2":               nullableString(req.AddressLine2),
 			"city":                        nullableString(req.City),
 			"state":                       nullableString(req.State),
@@ -363,6 +379,15 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 		setIfPresent(patch, newValues, "nationality_id", req.NationalityID)
 		setIfPresent(patch, newValues, "mobile_primary", req.MobilePrimary)
 		setIfPresent(patch, newValues, "mobile_secondary", req.MobileSecondary)
+		// Keep the *_hash siblings in lockstep with the plaintext-bound values above whenever they
+		// change, same as Create — otherwise a patched phone number would never surface in exact-match
+		// search (dbkit.ListOptions.ExactMatchColumns) despite the visible field having changed.
+		if req.MobilePrimary != nil {
+			patch["mobile_primary_hash"] = mobileHashOrNil(*req.MobilePrimary)
+		}
+		if req.MobileSecondary != nil {
+			patch["mobile_secondary_hash"] = mobileHashOrNil(*req.MobileSecondary)
+		}
 		setIfPresent(patch, newValues, "emergency_contact_name", req.EmergencyContactName)
 		setIfPresent(patch, newValues, "emergency_contact_mobile", req.EmergencyContactMobile)
 		setIfPresent(patch, newValues, "address_line1", req.AddressLine1)

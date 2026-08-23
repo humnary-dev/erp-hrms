@@ -18,7 +18,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 import CodeHistoryPanel from "../CodeHistoryPanel";
 import { useEmployeeCodeHistoryQuery } from "@/hooks/useEmployeeSubResources";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -83,6 +83,17 @@ const MARITAL_STATUSES = [
 const GENDERS = [
   { value: "MALE", label: "Male (ប្រុស / 男)" },
   { value: "FEMALE", label: "Female (ស្រី / 女)" },
+  { value: "OTHER", label: "Other (ផ្សេងៗ / 其他)" },
+];
+
+// 3-Language Emergency Contact Relationship (English, Khmer, Chinese)
+const EMERGENCY_RELATIONSHIPS = [
+  { value: "SPOUSE", label: "Spouse (ប្តី-ប្រពន្ធ / 配偶)" },
+  { value: "PARENT", label: "Parent (ឪពុក-ម្តាយ / 父母)" },
+  { value: "CHILD", label: "Child (កូន / 子女)" },
+  { value: "SIBLING", label: "Sibling (បងប្អូន / 兄弟姐妹)" },
+  { value: "RELATIVE", label: "Relative (សាច់ញាតិ / 亲属)" },
+  { value: "FRIEND", label: "Friend (មិត្តភក្តិ / 朋友)" },
   { value: "OTHER", label: "Other (ផ្សេងៗ / 其他)" },
 ];
 
@@ -173,8 +184,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<EditState>(() => initEditState(employee));
   const [error, setError] = useState("");
-  const { theme } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { themeConfig } = useThemeConfig();
   const [isCodeHistoryModalOpen, setIsCodeHistoryModalOpen] = useState(false);
   const { data: codeHistory } = useEmployeeCodeHistoryQuery(employee.id);
   const nationalitiesQuery = useNationalitiesQuery();
@@ -202,6 +212,10 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   // Gender display label helper
   const genderObj = GENDERS.find((g) => g.value === employee.gender);
   const genderDisplay = genderObj ? genderObj.label : employee.gender || "—";
+
+  // Emergency contact relationship display label helper
+  const emergencyRelObj = EMERGENCY_RELATIONSHIPS.find((r) => r.value === employee.emergencyContactRelationship);
+  const emergencyRelDisplay = emergencyRelObj ? emergencyRelObj.label : employee.emergencyContactRelationship || "";
 
   const startEdit = () => {
     // If employee has nationality name but not nationalityId, attempt matching against nationalities list
@@ -711,6 +725,21 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 />
               </div>
               <div>
+                <label className={labelCls}>Emergency Contact Relationship (ទំនាក់ទំនង / 关系)</label>
+                <select
+                  className={inputCls}
+                  value={form.emergencyContactRelationship}
+                  onChange={(e) => setForm({ ...form, emergencyContactRelationship: e.target.value })}
+                >
+                  <option value="">— Select Relationship —</option>
+                  {EMERGENCY_RELATIONSHIPS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className={labelCls}>Emergency Contact Mobile</label>
                 <input
                   className={`${inputCls} font-mono`}
@@ -811,7 +840,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 <p className="text-[10px] text-slate-500">Emergency Contact</p>
                 <p className="font-medium text-slate-800 dark:text-slate-200">
                   {employee.emergencyContactName || "—"}{" "}
-                  {employee.emergencyContactRelationship && `(${employee.emergencyContactRelationship})`}
+                  {emergencyRelDisplay && `(${emergencyRelDisplay})`}
                 </p>
                 {employee.emergencyContactMobile && (
                   <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">

@@ -1,0 +1,1 @@
+ALTER TABLE employees DROP CONSTRAINT IF EXISTS employees_emergency_contact_relationship_check;

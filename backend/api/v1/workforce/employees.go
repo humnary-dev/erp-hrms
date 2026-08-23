@@ -31,6 +31,7 @@ type EmployeeListItem struct {
 	BiometricEnrolled        bool      `json:"biometric_enrolled"`
 	PhotoURL                 string    `json:"photo_url,omitempty"`
 	MobilePrimary            string    `json:"mobile_primary,omitempty"`
+	NssfNo                   string    `json:"nssf_no,omitempty"`
 	CreatedBy                string    `json:"created_by,omitempty"`
 	CreatedByUser            *RefBrief `json:"created_by_user,omitempty"`
 	CreatedAt                string    `json:"created_at"`
@@ -92,13 +93,37 @@ type EmployeeContractBrief struct {
 type EmployeeListReq struct {
 	g.Meta `path:"/employees" method:"get" tags:"Employee Registry" summary:"Paginated, filterable, sortable employee list"`
 	ListQuery
-	PlantID        string `json:"plant_id" in:"query"`
-	DepartmentID   string `json:"department_id" in:"query"`
+	PlantID      string `json:"plant_id" in:"query"`
+	DepartmentID string `json:"department_id" in:"query"`
+	// DepartmentIDs/LineIDs are comma-separated multi-select variants for the department/line
+	// treeview's checkbox filtering (see
+	// todos/MOD-01/Employee_List_Status_Filters_Department_Line_Treeview_backend_frontend.md's
+	// Macro Task 4) — take precedence over the singular DepartmentID when both are present.
+	// Comma-separated (not a []string) to match this API's existing Sort/Fields query convention
+	// (see ListQuery in common.go).
+	DepartmentIDs  string `json:"department_ids" in:"query"`
+	LineIDs        string `json:"line_ids" in:"query"`
 	EmployeeType   string `json:"employee_type" in:"query"` // alias, resolved against tbl_employment_contract.code (docs/DECISIONS.md §3)
 	EmployeeStatus string `json:"employee_status" in:"query"`
 	ShiftID        string `json:"shift_id" in:"query"`
 	GradeID        string `json:"grade_id" in:"query"`
 	UnionID        string `json:"union_id" in:"query"`
+	// TerminationType only narrows results when EmployeeStatus is TERMINATED (or omitted) — it's
+	// the Resigned/Redundant/etc. sub-filter joined from tbl_termination.termination_type, added
+	// for the Employee List advanced filters (see
+	// todos/MOD-01/Employee_List_Status_Filters_Department_Line_Treeview_backend_frontend.md).
+	TerminationType string `json:"termination_type" in:"query" v:"in:RESIGNED,TERMINATED,ABANDONMENT,REDUNDANT"`
+	Sex             string `json:"sex" in:"query" v:"in:MALE,FEMALE,OTHER"`
+	// AgeMin/AgeMax bound employees.date_of_birth-derived age (inclusive); AgeMax omitted means
+	// open-ended ("51+").
+	AgeMin        int    `json:"age_min" in:"query"`
+	AgeMax        int    `json:"age_max" in:"query"`
+	NationalityID string `json:"nationality_id" in:"query"`
+	// NssfStatus/BankStatus: HAS = the corresponding record/value is present, NOT_YET = absent.
+	// Omitted (or any other value) applies no filter, matching every other optional param here.
+	NssfStatus      string `json:"nssf_status" in:"query" v:"in:HAS,NOT_YET"`
+	BankStatus      string `json:"bank_status" in:"query" v:"in:HAS,NOT_YET"`
+	EducationDegree string `json:"education_degree" in:"query" v:"in:BACHELOR,MASTER,PHD,DIPLOMA,CERTIFICATE,HIGH_SCHOOL,MIDDLE_SCHOOL,ELEMENTARY_SCHOOL"`
 }
 
 type EmployeeListRes struct {
@@ -122,6 +147,7 @@ type EmployeeCreateReq struct {
 	MobileSecondary             string  `json:"mobile_secondary"`
 	EmergencyContactName        string  `json:"emergency_contact_name"`
 	EmergencyContactMobile      string  `json:"emergency_contact_mobile"`
+	EmergencyContactRelationship string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
 	AddressLine1                string  `json:"address_line1"`
 	AddressLine2                string  `json:"address_line2"`
 	City                        string  `json:"city"`
@@ -188,7 +214,7 @@ type EmployeePatchReq struct {
 	HazardousDutyFlag            *bool   `json:"hazardous_duty_flag"`
 	NssfNo                       *string `json:"nssf_no"`
 	MaritalStatus                *string `json:"marital_status" v:"in:SINGLE,MARRIED,DIVORCED,WIDOWED"`
-	EmergencyContactRelationship *string `json:"emergency_contact_relationship"`
+	EmergencyContactRelationship *string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
 	IsNonExpat                   *bool   `json:"is_non_expat"`
 	EducationSchoolName          *string `json:"education_school_name"`
 	EducationDegree              *string `json:"education_degree"`
@@ -214,7 +240,7 @@ type EmployeeTerminateReq struct {
 	ID                string `json:"id" v:"required"`
 	NoticeDate        string `json:"notice_date"`
 	TerminationDate   string `json:"termination_date" v:"required|date"`
-	TerminationType   string `json:"termination_type" v:"required|in:RESIGNED,TERMINATED,ABANDONMENT"`
+	TerminationType   string `json:"termination_type" v:"required|in:RESIGNED,TERMINATED,ABANDONMENT,REDUNDANT"`
 	TerminationReason string `json:"termination_reason" v:"required|min-length:20"`
 }
 
@@ -357,6 +383,26 @@ type BiometricEnrollmentRes struct {
 	BiometricEnrolledAt string `json:"biometric_enrolled_at"`
 }
 
+// --- GET /biometric-devices — Core-Shared Master "Biometric Hardware Devices" ---
+
+type BiometricDeviceListReq struct {
+	g.Meta `path:"/biometric-devices" method:"get" tags:"Employee Registry" summary:"Biometric terminal hardware list"`
+}
+
+type BiometricDeviceListItem struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	IPAddress  string    `json:"ip_address"`
+	DeviceType string    `json:"device_type"`
+	Plant      *RefBrief `json:"plant,omitempty"`
+	Status     string    `json:"status"`
+}
+
+type BiometricDeviceListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []BiometricDeviceListItem `json:"data"`
+}
+
 type NationalityItem struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
@@ -372,4 +418,3 @@ type NationalityListRes struct {
 	g.Meta `mime:"application/json"`
 	Data   []NationalityItem `json:"data"`
 }
-
