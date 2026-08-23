@@ -71,6 +71,8 @@ export default function ProductionLineFormModal({
         return updateProductionLine(editingLine!.id, {
           code,
           name,
+          plant_id: plantId,
+          department_id: departmentId,
           section,
           display_order_no: editingLine!.display_order_no,
         });
@@ -107,11 +109,11 @@ export default function ProductionLineFormModal({
       setError("Code and name are required.");
       return;
     }
-    if (!isEdit && !plantId) {
+    if (!plantId) {
       setError("Select a plant — production lines must belong to an existing plant.");
       return;
     }
-    if (!isEdit && !departmentId) {
+    if (!departmentId) {
       setError("Select a department — production lines must belong to an existing department.");
       return;
     }
@@ -200,37 +202,33 @@ export default function ProductionLineFormModal({
             />
           </div>
 
-          {!isEdit && (
-            <>
-              <div className="space-y-1">
-                <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Plant
-                </label>
-                <SearchableSelect
-                  options={plantOptions}
-                  value={plantId}
-                  onChange={setPlantId}
-                  placeholder={plantsLoading ? "Loading plants…" : "Search plants by name or code…"}
-                  emptyMessage="No plants found"
-                  disabled={plantsLoading}
-                />
-              </div>
+          <div className="space-y-1">
+            <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              Plant
+            </label>
+            <SearchableSelect
+              options={plantOptions}
+              value={plantId}
+              onChange={setPlantId}
+              placeholder={plantsLoading ? "Loading plants…" : "Search plants by name or code…"}
+              emptyMessage="No plants found"
+              disabled={plantsLoading}
+            />
+          </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Department
-                </label>
-                <SearchableSelect
-                  options={deptSelectOptions}
-                  value={departmentId}
-                  onChange={setDepartmentId}
-                  placeholder={departmentsLoading ? "Loading departments…" : "Search departments…"}
-                  emptyMessage="No departments found"
-                  disabled={departmentsLoading}
-                />
-              </div>
-            </>
-          )}
+          <div className="space-y-1">
+            <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              Department
+            </label>
+            <SearchableSelect
+              options={deptSelectOptions}
+              value={departmentId}
+              onChange={setDepartmentId}
+              placeholder={departmentsLoading ? "Loading departments…" : "Search departments…"}
+              emptyMessage="No departments found"
+              disabled={departmentsLoading}
+            />
+          </div>
 
           <div className="space-y-1">
             <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
