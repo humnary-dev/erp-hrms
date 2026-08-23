@@ -19,6 +19,8 @@ export interface RefDTO {
   id: string;
   name: string;
   code?: string;
+  other_name?: string;
+  point?: number;
 }
 
 export interface EmployeeListItemDTO {
@@ -118,9 +120,12 @@ export interface PositionHistoryItemDTO {
   shift?: RefDTO;
   grade?: RefDTO;
   position?: RefDTO;
+  skill?: RefDTO;
   reports_to?: RefDTO;
   basic_wage_monthly: number;
   overtime_basic_wage_monthly: number;
+  position_bonus?: number;
+  skill_bonus?: number;
   currency?: string;
   change_reason: string;
 }
@@ -590,9 +595,12 @@ export interface CreatePositionChangeRequest {
   shift_id?: string;
   grade_id?: string;
   position_id?: string;
+  skill_id?: string;
   reports_to_id?: string;
   basic_wage_monthly?: number;
   overtime_basic_wage_monthly?: number;
+  position_bonus?: number;
+  skill_bonus?: number;
   change_reason: string;
 }
 
@@ -1083,6 +1091,14 @@ export interface TemplateUploadReq {
 // file — the target row's type/termination_type "slot" (TERMINATION_LETTER only — a CONTRACT
 // template has none) is fixed by `id` and can't be changed here, unlike a tenant's own re-upload.
 export interface TemplateOverrideReq {
+  name?: string;
+  other_name?: string;
+  file: File;
+}
+
+// TemplateReplaceFileReq replaces an existing template's file content in place — same row, same
+// id, no new-row/version semantics. Contrast TemplateUploadReq, which always creates a new row.
+export interface TemplateReplaceFileReq {
   name?: string;
   other_name?: string;
   file: File;

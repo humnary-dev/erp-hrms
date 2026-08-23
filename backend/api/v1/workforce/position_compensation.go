@@ -19,9 +19,12 @@ type PositionHistoryItem struct {
 	Shift                    *RefBrief `json:"shift,omitempty"`
 	Grade                    *RefBrief `json:"grade,omitempty"`
 	Position                 *RefBrief `json:"position,omitempty"`
+	Skill                    *RefBrief `json:"skill,omitempty"`
 	ReportsTo                *RefBrief `json:"reports_to,omitempty"`
 	BasicWageMonthly         float64   `json:"basic_wage_monthly"`
 	OvertimeBasicWageMonthly float64   `json:"overtime_basic_wage_monthly"`
+	PositionBonus            float64   `json:"position_bonus,omitempty"`
+	SkillBonus               float64   `json:"skill_bonus,omitempty"`
 	Currency                 string    `json:"currency,omitempty"`
 	ChangeReason             string    `json:"change_reason"`
 }
@@ -33,18 +36,21 @@ type PositionHistoryListRes struct {
 
 type PositionHistoryCreateReq struct {
 	g.Meta                   `path:"/employees/:id/positions" method:"post" tags:"Position & Compensation" summary:"Record position change with valid_from date"`
-	ID                       string  `json:"id" v:"required"`
-	ValidFrom                string  `json:"valid_from" v:"required|date"`
-	PlantID                  string  `json:"plant_id" v:"required"`
-	DepartmentID             string  `json:"department_id" v:"required"`
-	LineID                   string  `json:"line_id"`
-	ShiftID                  string  `json:"shift_id"`
-	GradeID                  string  `json:"grade_id"`
-	PositionID               string  `json:"position_id"`
-	ReportsToID              string  `json:"reports_to_id"`
-	BasicWageMonthly         float64 `json:"basic_wage_monthly"`
-	OvertimeBasicWageMonthly float64 `json:"overtime_basic_wage_monthly"`
-	ChangeReason             string  `json:"change_reason" v:"required"`
+	ID                       string   `json:"id" v:"required"`
+	ValidFrom                string   `json:"valid_from" v:"required|date"`
+	PlantID                  string   `json:"plant_id" v:"required"`
+	DepartmentID             string   `json:"department_id" v:"required"`
+	LineID                   string   `json:"line_id"`
+	ShiftID                  string   `json:"shift_id"`
+	GradeID                  string   `json:"grade_id"`
+	PositionID               string   `json:"position_id"`
+	SkillID                  string   `json:"skill_id"`
+	ReportsToID              string   `json:"reports_to_id"`
+	BasicWageMonthly         float64  `json:"basic_wage_monthly"`
+	OvertimeBasicWageMonthly float64  `json:"overtime_basic_wage_monthly"`
+	PositionBonus            *float64 `json:"position_bonus"`
+	SkillBonus               *float64 `json:"skill_bonus"`
+	ChangeReason             string   `json:"change_reason" v:"required"`
 }
 
 type PositionHistoryCreateRes struct {
@@ -88,6 +94,27 @@ type ContractHistoryCreateReq struct {
 type ContractHistoryCreateRes struct {
 	ID         string `json:"id"`
 	ContractTo string `json:"contract_to,omitempty"`
+}
+
+// ContractPrintReq generates a print-ready PDF for one contract history row: the employee's
+// actual data (name, position, wage, dates) merged into the employment contract type's document
+// template (utility/mailmerge's placeholder tokens), then converted to PDF — replaces
+// ContractHistoryTab.tsx's old hardcoded-JSX preview stub (Document_Template_System's Task 4).
+// Nothing is persisted; every call generates a fresh short-lived presigned URL, same 30s-expiry
+// convention as TemplatePdfReq/TemplateDownloadReq.
+type ContractPrintReq struct {
+	g.Meta     `path:"/employees/:id/contracts/:contractId/print" method:"get" tags:"Position & Compensation" summary:"Generate a merged print-ready PDF for a contract history record"`
+	ID         string `json:"id" v:"required"`
+	ContractID string `json:"contractId" v:"required"`
+}
+
+type ContractPrintRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+	// Merged is false when the source template's format can't be merged into (legacy .doc's
+	// binary OLE format has no practical string-substitution point) — the boilerplate PDF is
+	// returned as-is in that case, with no per-employee data filled in.
+	Merged bool `json:"merged"`
 }
 
 // --- Employee Payment Settings ---
@@ -591,6 +618,12 @@ type EmploymentContractItem struct {
 	NextContract             *RefBrief `json:"next_contract,omitempty"`
 	IsActive                 bool      `json:"is_active"`
 	DisplayOrder             int       `json:"display_order"`
+	// TemplateID pins which uploaded CONTRACT-type tbl_template row Contract History's Print
+	// action uses for this contract type — any such template, not necessarily the current one for
+	// this type's slot (see ContractPrintReq). Empty means "no explicit pick", falls back to the
+	// current template for the slot.
+	TemplateID string    `json:"template_id,omitempty"`
+	Template   *RefBrief `json:"template,omitempty"`
 }
 
 type EmploymentContractListReq struct {
@@ -612,6 +645,7 @@ type EmploymentContractCreateReq struct {
 	NextEmploymentContractID *string  `json:"next_employment_contract_id"`
 	IsActive                 bool     `json:"is_active"`
 	DisplayOrder             int      `json:"display_order"`
+	TemplateID               string   `json:"template_id"` // must be an existing CONTRACT-type tbl_template row
 }
 
 type EmploymentContractCreateRes struct {
@@ -629,6 +663,9 @@ type EmploymentContractPatchReq struct {
 	NextEmploymentContractID *string  `json:"next_employment_contract_id"`
 	IsActive                 *bool    `json:"is_active"`
 	DisplayOrder             *int     `json:"display_order"`
+	// TemplateID: nil = no change, "" = clear the pick, else = set (must be an existing
+	// CONTRACT-type tbl_template row) — same tri-state convention as NextEmploymentContractID.
+	TemplateID *string `json:"template_id"`
 }
 
 type EmploymentContractPatchRes struct {

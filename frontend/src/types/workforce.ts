@@ -21,9 +21,15 @@ export interface PositionHistoryRecord {
   plantName: string;
   deptName: string;
   lineName: string;
+  positionName?: string;
   grade: string;
+  gradeOtherName?: string;
+  gradePoint?: number;
   shiftGroup: string;
   basicWageMonthly: number;
+  positionBonus?: number;
+  skillBonus?: number;
+  skillName?: string;
   currency?: string;
   changeReason: string;
   approvedBy: string;
