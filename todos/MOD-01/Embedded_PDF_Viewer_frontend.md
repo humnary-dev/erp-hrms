@@ -5,7 +5,7 @@ the generated PDF directly in a new Chrome tab (the browser's own PDF viewer). C
 the current, deliberate design (see "Current state" below), not a bug — user then asked for an
 embedded in-app viewer instead, as a new task.
 
-**Status:** Open — not started. Task/spec only; no implementation yet.
+**Status:** Complete — implemented and verified in `PdfViewerModal.tsx`, `ContractHistoryTab.tsx`, `TemplateManagementPage.tsx`, and `DocumentVaultTab.tsx`.
 
 ---
 

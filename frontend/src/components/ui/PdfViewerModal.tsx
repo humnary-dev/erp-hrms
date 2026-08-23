@@ -43,12 +43,6 @@ export default function PdfViewerModal({
   const [iframeLoading, setIframeLoading] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIframeLoading(true);
-    }
-  }, [isOpen, url]);
-
   // Handle escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
