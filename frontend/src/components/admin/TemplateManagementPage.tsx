@@ -190,7 +190,7 @@ export default function TemplateManagementPage() {
       isOpen: true,
       url: null,
       title: `Template Preview - ${template.name}`,
-      subtitle: `${template.type} • ${template.file_name}`,
+      subtitle: `${template.type}${template.other_name ? ` (${template.other_name})` : ""}`,
       filename,
       isLoading: true,
       errorMessage: null,

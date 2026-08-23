@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import { FileText, Printer, CalendarClock, Loader2, Eye } from "lucide-react";
+import { FileText, CalendarClock, Loader2, Eye } from "lucide-react";
 import { useTenantSettingsQuery } from "@/hooks/useSettings";
 import { deriveContractEndDate } from "@/lib/contractEndDate";
 import { useEmployeeContractsQuery, useContractPrintMutation } from "@/hooks/useEmployeeSubResources";
@@ -46,7 +46,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
 
   const handlePrint = async (contractId: string, contractNo?: string, contractType?: string) => {
     const docTitle = `Employment Contract - ${contractNo || "Document"}`;
-    const docSubtitle = `${employee.fullName} (${employee.empCode}) • ${contractType || "Contract"}`;
+    const docSubtitle = `${employee.firstName} ${employee.lastName} (${employee.empCode}) • ${contractType || "Contract"}`;
     const filename = `Contract_${employee.empCode}_${contractNo || contractId.slice(0, 8)}.pdf`;
 
     // Open embedded PDF modal in loading state immediately
