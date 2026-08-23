@@ -2,8 +2,8 @@
 
 import React from "react";
 import { X, AlertCircle, CheckCircle2 } from "lucide-react";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -29,6 +29,7 @@ export default function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const { themeConfig } = useThemeConfig();
+  useScrollLock(open);
 
   if (!open) return null;
 

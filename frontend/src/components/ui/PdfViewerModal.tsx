@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 interface PdfViewerModalProps {
   isOpen: boolean;
@@ -42,6 +43,8 @@ export default function PdfViewerModal({
   const [isMaximized, setIsMaximized] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useScrollLock(isOpen);
 
   // Handle escape key
   useEffect(() => {
@@ -88,12 +91,12 @@ export default function PdfViewerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
       <div
         className={`bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 overflow-hidden flex flex-col transition-all duration-200 ${
           isMaximized
             ? "w-full h-full max-w-none max-h-none rounded-none sm:rounded-none"
-            : "w-full max-w-5xl h-[90vh] max-h-[900px]"
+            : "w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]"
         }`}
       >
         {/* Banded Header */}

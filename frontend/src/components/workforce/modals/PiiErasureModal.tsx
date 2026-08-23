@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, ShieldAlert, Lock } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useErasePiiMutation } from "@/hooks/useEmployeeMutations";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 interface PiiErasureModalProps {
   employeeId: string;
@@ -16,6 +17,8 @@ export default function PiiErasureModal({ employeeId, employeeName }: PiiErasure
   const [error, setError] = useState("");
 
   const erasePiiMutation = useErasePiiMutation();
+
+  useScrollLock(isErasureModalOpen);
 
   if (!isErasureModalOpen) return null;
 

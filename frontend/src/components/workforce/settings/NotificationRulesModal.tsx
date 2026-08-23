@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import {
   useNotificationRulesQuery,
   useSaveNotificationRulesMutation,
@@ -82,6 +83,8 @@ export default function NotificationRulesModal({
 
   const { data: rulesData, isLoading } = useNotificationRulesQuery();
   const saveMutation = useSaveNotificationRulesMutation();
+
+  useScrollLock(isOpen);
 
   // Matrix state: { [eventName]: { [role]: boolean } }
   const [matrix, setMatrix] = useState<Record<string, Record<string, boolean>>>({});
@@ -202,8 +205,8 @@ export default function NotificationRulesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl overflow-hidden shadow-2xl space-y-0 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[60] bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] overflow-hidden shadow-2xl space-y-0 animate-in fade-in zoom-in-95 duration-150 flex flex-col">
         {/* Modal Header */}
         <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">

@@ -2,8 +2,8 @@
 
 import React from "react";
 import { AlertTriangle, ShieldAlert, X, Layers, ArrowRight } from "lucide-react";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 export interface DependencyDetail {
   label: string;
@@ -26,6 +26,7 @@ export default function DependencyBlockedModal({
   details = [],
 }: DependencyBlockedModalProps) {
   const { themeConfig } = useThemeConfig();
+  useScrollLock(isOpen);
 
   if (!isOpen) return null;
 

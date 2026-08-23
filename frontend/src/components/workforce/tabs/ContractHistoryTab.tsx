@@ -121,7 +121,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
   };
 
   return (
-    <div className="space-y-6 text-xs text-slate-600 dark:text-slate-300">
+    <div className="relative space-y-6 text-xs text-slate-600 dark:text-slate-300">
       {successMsg && <StatusToast variant="success" message={successMsg} onDismiss={clear} />}
       {errorMsg && <StatusToast variant="error" message={errorMsg} onDismiss={clear} />}
 

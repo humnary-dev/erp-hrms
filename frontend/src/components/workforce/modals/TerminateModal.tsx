@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, UserX, AlertOctagon } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useTerminateEmployeeMutation } from "@/hooks/useEmployeeMutations";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 interface TerminateModalProps {
   employeeId: string;
@@ -19,6 +20,8 @@ export default function TerminateModal({ employeeId, employeeName }: TerminateMo
   const [error, setError] = useState("");
 
   const terminateMutation = useTerminateEmployeeMutation();
+
+  useScrollLock(isTerminateModalOpen);
 
   if (!isTerminateModalOpen) return null;
 

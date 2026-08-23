@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, UserCheck, RefreshCw } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useReinstateEmployeeMutation } from "@/hooks/useEmployeeMutations";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 interface ReinstateModalProps {
   employeeId: string;
@@ -16,6 +17,8 @@ export default function ReinstateModal({ employeeId, employeeName }: ReinstateMo
   const [error, setError] = useState("");
 
   const reinstateMutation = useReinstateEmployeeMutation();
+
+  useScrollLock(isReinstateModalOpen);
 
   if (!isReinstateModalOpen) return null;
 

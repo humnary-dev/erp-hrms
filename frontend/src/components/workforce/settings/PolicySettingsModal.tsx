@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Save, Plus, Trash2, Pencil, Shield, FileText, Calendar, Award, DollarSign, Heart, Briefcase, Lock, Utensils, Coffee, Clock } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import NumericInput from "@/components/ui/NumericInput";
@@ -133,6 +134,7 @@ export default function PolicySettingsModal() {
   const confirm = useConfirm();
 
   const open = isPolicySettingsOpen && canView;
+  useScrollLock(open);
 
   // --- 1. Annual Leave Payment ---
   const alPaymentQuery = useAnnualLeavePaymentSettingQuery(open);
@@ -384,9 +386,11 @@ export default function PolicySettingsModal() {
   const inputCls = "w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 disabled:opacity-50 disabled:cursor-not-allowed";
   const smallInputCls = "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded p-1.5 font-mono disabled:opacity-50 disabled:cursor-not-allowed";
 
+  if (!open) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-xl overflow-hidden flex flex-col h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
         {/* Modal Header */}
         <div className="relative flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
           <div className="flex items-center gap-2.5">

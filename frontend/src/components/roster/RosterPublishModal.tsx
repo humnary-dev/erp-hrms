@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Send, AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import type { RosterConflictDTO } from "@/lib/api/types";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 
@@ -27,6 +28,8 @@ export function RosterPublishModal({
   totalDraftCount,
 }: RosterPublishModalProps) {
   const { themeConfig } = useThemeConfig();
+
+  useScrollLock(isOpen);
 
   if (!isOpen) return null;
 

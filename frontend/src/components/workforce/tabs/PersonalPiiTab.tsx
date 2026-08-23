@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import CodeHistoryPanel from "../CodeHistoryPanel";
 import { useEmployeeCodeHistoryQuery } from "@/hooks/useEmployeeSubResources";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -186,6 +187,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const [error, setError] = useState("");
   const { themeConfig } = useThemeConfig();
   const [isCodeHistoryModalOpen, setIsCodeHistoryModalOpen] = useState(false);
+  useScrollLock(isCodeHistoryModalOpen);
   const { data: codeHistory } = useEmployeeCodeHistoryQuery(employee.id);
   const nationalitiesQuery = useNationalitiesQuery();
   const role = useUserRole();
@@ -1028,22 +1030,27 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
 
       {/* Code History Modal */}
       {isCodeHistoryModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-xl p-4 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-blue-500" />
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-150">
+            {/* Banded Header */}
+            <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                  <History className="w-4 h-4" />
+                </div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Employee Code & Badge History</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCodeHistoryModalOpen(false)}
-                className="p-1 rounded text-slate-400 hover:text-slate-100 transition-colors"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
-            <CodeHistoryPanel history={codeHistory} currentCode={employee.empCode} />
+            <div className="flex-1 overflow-y-auto p-5">
+              <CodeHistoryPanel history={codeHistory} currentCode={employee.empCode} />
+            </div>
           </div>
         </div>
       )}

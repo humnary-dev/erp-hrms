@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Save, AlertCircle, Plus, Check } from "lucide-react";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { Save, AlertCircle, Plus, Check } from "lucide-react";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
+import Modal from "@/components/ui/Modal";
 
 interface CoreEntityFormModalProps {
   isOpen: boolean;
@@ -101,159 +101,144 @@ export default function CoreEntityFormModal({
   const fieldKeys = Object.keys(formData).filter((k) => k !== "id" && k !== "display_order_no");
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl space-y-0 animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className={`p-2 rounded-lg ${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`}>
-              {isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                {isEdit ? `Edit ${entityName}` : `Add New ${entityName}`}
-                <span className="font-mono text-[10px] text-slate-400">({formatLabel(entityCode)})</span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isEdit ? `Update existing master record details.` : `Create a new core-shared master catalog entry.`}
-              </p>
-            </div>
-          </div>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={
+        <span className="flex items-center gap-2">
+          {isEdit ? `Edit ${entityName}` : `Add New ${entityName}`}
+          <span className="font-mono text-[10px] text-slate-400">({formatLabel(entityCode)})</span>
+        </span>
+      }
+      subtitle={isEdit ? `Update existing master record details.` : `Create a new core-shared master catalog entry.`}
+      icon={isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+      size="standard"
+      footer={
+        <>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+            className="px-3.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
-            <X className="w-4 h-4" />
+            Cancel
           </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className={`px-4 py-1.5 rounded-lg font-semibold text-xs text-white ${themeConfig.bgButton} hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-xs`}
+          >
+            <Check className="w-3.5 h-3.5" />
+            <span>{isEdit ? "Save Changes" : "Create Entry"}</span>
+          </button>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        {error && (
+          <div className="bg-rose-500/10 border border-rose-500/30 rounded-lg p-2.5 flex items-center gap-2 text-xs text-rose-500">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {fieldKeys.map((key) => {
+            const label = formatLabel(key);
+            const isStatus = key === "status" || key === "is_active";
+            const isPlant = key === "plant_id" || key === "plant";
+            const isDept = key === "department_id" || key === "department";
+            const isCapacity = key === "capacity";
+
+            const isBiometricType = key === "type" || key === "device_type";
+            const isFee = key === "fee" || key === "contribute_fee" || key === "base_wage";
+
+            return (
+              <div key={key} className="space-y-1">
+                <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                  {label}
+                </label>
+                {isStatus ? (
+                  <select
+                    value={formData[key] || "ACTIVE"}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    <option value="ACTIVE">Active</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="TRUE">True</option>
+                    <option value="INACTIVE">Inactive</option>
+                    <option value="OFFLINE">Offline</option>
+                    <option value="FALSE">False</option>
+                  </select>
+                ) : isBiometricType ? (
+                  <select
+                    value={formData[key] || "FINGERPRINT_CARD"}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    {BIOMETRIC_TYPE_OPTIONS.map((bt) => (
+                      <option key={bt.id} value={bt.id}>
+                        {bt.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : isPlant ? (
+                  <select
+                    value={formData[key] || "plt_1"}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    {PLANT_OPTIONS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : isDept ? (
+                  <select
+                    value={formData[key] || "dept_2"}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    {DEPARTMENT_OPTIONS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : isCapacity ? (
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData[key] || ""}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    placeholder="Enter capacity number (e.g. 45)..."
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                ) : isFee ? (
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={(formData[key] || "").replace(/[^0-9.]/g, "")}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    placeholder="Enter amount (e.g. 1.00)..."
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={formData[key] || ""}
+                    onChange={(e) => handleChange(key, e.target.value)}
+                    placeholder={`Enter ${label.toLowerCase()}...`}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {error && (
-            <div className="bg-rose-500/10 border border-rose-500/30 rounded-lg p-2.5 flex items-center gap-2 text-xs text-rose-500">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
-            {fieldKeys.map((key) => {
-              const label = formatLabel(key);
-              const isStatus = key === "status" || key === "is_active";
-              const isPlant = key === "plant_id" || key === "plant";
-              const isDept = key === "department_id" || key === "department";
-              const isCapacity = key === "capacity";
-
-              const isBiometricType = key === "type" || key === "device_type";
-              const isFee = key === "fee" || key === "contribute_fee" || key === "base_wage";
-
-              return (
-                <div key={key} className="space-y-1">
-                  <label className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                    {label}
-                  </label>
-                  {isStatus ? (
-                    <select
-                      value={formData[key] || "ACTIVE"}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
-                    >
-                      <option value="ACTIVE">Active</option>
-                      <option value="ONLINE">Online</option>
-                      <option value="TRUE">True</option>
-                      <option value="INACTIVE">Inactive</option>
-                      <option value="OFFLINE">Offline</option>
-                      <option value="FALSE">False</option>
-                    </select>
-                  ) : isBiometricType ? (
-                    <select
-                      value={formData[key] || "FINGERPRINT_CARD"}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
-                    >
-                      {BIOMETRIC_TYPE_OPTIONS.map((bt) => (
-                        <option key={bt.id} value={bt.id}>
-                          {bt.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : isPlant ? (
-                    <select
-                      value={formData[key] || "plt_1"}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
-                    >
-                      {PLANT_OPTIONS.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : isDept ? (
-                    <select
-                      value={formData[key] || "dept_2"}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-sans text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
-                    >
-                      {DEPARTMENT_OPTIONS.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : isCapacity ? (
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData[key] || ""}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      placeholder="Enter capacity number (e.g. 45)..."
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  ) : isFee ? (
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={(formData[key] || "").replace(/[^0-9.]/g, "")}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      placeholder="Enter amount (e.g. 1.00)..."
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      value={formData[key] || ""}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                      placeholder={`Enter ${label.toLowerCase()}...`}
-                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Footer Actions */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 text-xs">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={`px-4 py-1.5 rounded font-semibold text-white ${themeConfig.bgButton} hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-xs`}
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>{isEdit ? "Save Changes" : "Create Entry"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

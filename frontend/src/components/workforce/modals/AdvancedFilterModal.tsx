@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { X, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { X, RotateCcw, SlidersHorizontal, Check } from "lucide-react";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useNationalitiesQuery } from "@/hooks/useEmployees";
@@ -65,16 +66,16 @@ export default function AdvancedFilterModal() {
   const { themeConfig } = useThemeConfig();
   const { data: nationalities } = useNationalitiesQuery();
 
-  // Early return — matches TerminateModal.tsx pattern
-  if (!isFilterModalOpen) return null;
-
   const handleReset = () => {
     setSexFilter("ALL");
     setAgeBucketFilter("ALL");
     setNationalityFilter("ALL");
     setBankStatusFilter("ALL");
     setNssfStatusFilter("ALL");
-    // Note: selectedDeptIds / selectedLineIds are treeview state, reset separately via toolbar
+  };
+
+  const handleApply = () => {
+    setFilterModalOpen(false);
   };
 
   const sexOptions: { label: string; value: "ALL" | "MALE" | "FEMALE" | "OTHER" }[] = [
@@ -98,12 +99,16 @@ export default function AdvancedFilterModal() {
     { label: "Not Yet", value: "NOT_YET" },
   ];
 
+  useScrollLock(isFilterModalOpen);
+
+  if (!isFilterModalOpen) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-lg mx-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl w-[95vw] sm:w-[500px] max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
 
         {/* Header */}
-        <div className={`flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800`}>
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 shrink-0">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className={`w-4 h-4 ${themeConfig.textAccent}`} />
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -119,8 +124,8 @@ export default function AdvancedFilterModal() {
           </button>
         </div>
 
-        {/* Body */}
-        <div className="px-5 py-4 space-y-5">
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
 
           {/* Sex */}
           <div>
@@ -194,23 +199,33 @@ export default function AdvancedFilterModal() {
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-b-xl">
+        {/* Banded Footer */}
+        <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-950/70 border-t border-slate-200 dark:border-slate-800 shrink-0">
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 px-3 py-1.5 rounded-md bg-rose-500/10 border border-rose-500/20 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Reset All
+            Reset all
           </button>
-          <button
-            type="button"
-            onClick={() => setFilterModalOpen(false)}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold text-white ${themeConfig.bgButton} ${themeConfig.bgButtonHover} shadow-sm transition-colors`}
-          >
-            Apply
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFilterModalOpen(false)}
+              className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleApply}
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} shadow-xs transition-opacity`}
+            >
+              <Check className="w-3.5 h-3.5" />
+              Apply Filters
+            </button>
+          </div>
         </div>
       </div>
     </div>
