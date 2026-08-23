@@ -136,6 +136,14 @@ export interface ContractHistoryItemDTO {
   created_at: string;
 }
 
+export interface ContractPrintDTO {
+  url: string;
+  expires_in_seconds: number;
+  // false when the source template's format (.doc) can't be merged into — the boilerplate PDF is
+  // returned as-is, with no per-employee data filled in.
+  merged: boolean;
+}
+
 export interface EmployeeFamilyMemberDTO {
   id: string;
   family_type: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD";
@@ -181,6 +189,11 @@ export interface EmploymentContractItemDTO {
   next_contract?: RefDTO;
   is_active: boolean;
   display_order?: number;
+  // The CONTRACT-type template Contract History's Print action uses for this contract type — the
+  // only way a template is associated with a contract type (a template isn't tied to one at
+  // upload time). Empty means Print is unavailable for this contract type until one is picked.
+  template_id?: string;
+  template?: RefDTO;
 }
 
 export interface EmploymentContractCreateReq {
@@ -190,6 +203,7 @@ export interface EmploymentContractCreateReq {
   default_duration_months?: number;
   default_basic_wage_monthly?: number;
   next_employment_contract_id?: string;
+  template_id?: string;
   is_active?: boolean;
   display_order?: number;
 }
@@ -202,6 +216,7 @@ export interface EmploymentContractPatchReq {
   default_duration_months?: number;
   default_basic_wage_monthly?: number;
   next_employment_contract_id?: string;
+  template_id?: string;
   is_active?: boolean;
   display_order?: number;
 }
@@ -1034,28 +1049,219 @@ export interface SaveNotificationRulesRequest {
 }
 
 // --- Document Templates ---
-export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "GENERAL";
+// Shape mirrors backend/api/v1/workforce/templates.go's TemplateListItem /
+// AdminTemplateListItem exactly — the list endpoint has no `path`/`is_current`/`tenant_id`
+// fields, only `has_pdf`/`overridden_by_admin` and (admin list only) `tenant_id`/`tenant_name`.
+export type TemplateType = "CONTRACT" | "TERMINATION_LETTER";
 
+// A CONTRACT-type template is a standalone document, not tied to any employment contract type at
+// upload time — which template a contract type's Print action uses is configured the other way
+// around, via EmploymentContractItemDTO.template_id (ContractFormModal's "Print Template" picker).
 export interface TemplateDTO {
   id: string;
-  tenant_id: string;
   name: string;
   other_name?: string;
   type: TemplateType;
-  employment_contract_id?: string | null;
-  termination_type?: string | null;
-  path: string;
-  is_current: boolean;
-  uploaded_by?: string;
+  termination_type?: string; // set when type = TERMINATION_LETTER
+  has_pdf: boolean;
+  overridden_by_admin: boolean;
   uploaded_at: string;
   updated_at: string;
+  tenant_id?: string; // admin (cross-tenant) list only
+  tenant_name?: string; // admin (cross-tenant) list only
 }
 
 export interface TemplateUploadReq {
   name: string;
   other_name?: string;
   type: TemplateType;
-  employment_contract_id?: string;
-  termination_type?: string;
+  termination_type?: string; // required when type = TERMINATION_LETTER
   file: File;
 }
+
+// AdminTemplateOverrideReq (SYSTEM_ADMIN only) replaces a specific tenant's current template
+// file — the target row's type/termination_type "slot" (TERMINATION_LETTER only — a CONTRACT
+// template has none) is fixed by `id` and can't be changed here, unlike a tenant's own re-upload.
+export interface TemplateOverrideReq {
+  name?: string;
+  other_name?: string;
+  file: File;
+}
+
+// --- MOD-02 Roster & Shift Management Types ---
+
+export interface ShiftTypeItemDTO {
+  id: string;
+  shift_id: string;
+  code: string;
+  name: string;
+  other_name?: string;
+  day_of_week?: number;
+  start_time?: string;
+  end_time?: string;
+  night_shift_start?: string;
+  overtime_1_5x_start?: string;
+  overtime_2x_start?: string;
+  late_grace_minutes: number;
+  early_leave_grace_minutes: number;
+  shift_premium: number;
+  is_ot_eligible: boolean;
+  color_hex: string;
+  is_active: boolean;
+}
+
+export interface ShiftTypeCreateReq {
+  shift_id: string;
+  code: string;
+  name: string;
+  other_name?: string;
+  day_of_week?: number;
+  start_time?: string;
+  end_time?: string;
+  night_shift_start?: string;
+  overtime_1_5x_start?: string;
+  overtime_2x_start?: string;
+  late_grace_minutes?: number;
+  early_leave_grace_minutes?: number;
+  shift_premium?: number;
+  is_ot_eligible?: boolean;
+  color_hex?: string;
+}
+
+export interface DayShiftInfoDTO {
+  entry_id?: string;
+  shift_code: string;
+  shift_name: string;
+  color_hex: string;
+  status: "DRAFT" | "PUBLISHED" | "LOCKED" | string;
+  ot_hours: number;
+  is_night: boolean;
+  is_off: boolean;
+}
+
+export interface EmployeeRosterRowDTO {
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  department_name: string;
+  position_name: string;
+  shifts: Record<string, DayShiftInfoDTO>;
+  weekly_ot_used: number;
+  monthly_ot_used: number;
+  constraints_ok: boolean;
+}
+
+export interface RosterGridResponse {
+  date_from: string;
+  date_to: string;
+  employees: EmployeeRosterRowDTO[];
+  total_count: number;
+  page: number;
+  page_size: number;
+}
+
+export interface RosterGridQueryParams {
+  department_id?: string;
+  plant_id?: string;
+  date_from: string;
+  date_to: string;
+  shift_type?: string;
+  status?: string;
+  employee_id?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface RosterEntryCreateReq {
+  employee_id: string;
+  shift_date: string;
+  shift_type_id: string;
+  ot_hours?: number;
+  ot_reason?: string;
+  allow_night_streak_override?: boolean;
+}
+
+export interface RosterEntryPutReq {
+  id: string;
+  shift_type_id: string;
+  ot_hours?: number;
+  ot_reason?: string;
+  allow_night_streak_override?: boolean;
+}
+
+export interface RosterBulkAssignReq {
+  employee_ids: string[];
+  date_from: string;
+  date_to: string;
+  shift_type_id: string;
+  off_day_of_week?: number;
+  alternate_shift_type_id?: string;
+  allow_night_streak_override?: boolean;
+}
+
+export interface RosterPublishReq {
+  department_id?: string;
+  plant_id?: string;
+  employee_ids?: string[];
+  date_from: string;
+  date_to: string;
+}
+
+export interface RosterConflictDTO {
+  type: "CBA_VIOLATION" | "UNDERSTAFFED" | "UNASSIGNED" | string;
+  employee_id?: string;
+  emp_code?: string;
+  full_name?: string;
+  date: string;
+  rule_code?: string;
+  severity: "HARD" | "WARNING";
+  description: string;
+}
+
+export interface RosterConflictsResponse {
+  conflicts: RosterConflictDTO[];
+}
+
+export interface OTRequestItemDTO {
+  entry_id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  department_name: string;
+  shift_date: string;
+  shift_code: string;
+  ot_hours: number;
+  ot_reason: string;
+  weekly_ot_used: number;
+  monthly_ot_used: number;
+  status: string;
+}
+
+export interface SwapItemDTO {
+  id: string;
+  requester_id: string;
+  requester_name: string;
+  target_id?: string;
+  target_name?: string;
+  requester_date: string;
+  target_date: string;
+  requester_shift_id: string;
+  requester_shift_code: string;
+  target_shift_id: string;
+  target_shift_code: string;
+  reason: string;
+  status: string;
+  created_at: string;
+}
+
+export interface HolidayItemDTO {
+  id: string;
+  holiday_from: string;
+  holiday_to: string;
+  name: string;
+  other_name?: string;
+  holiday_type: "NATIONAL" | "COMPANY" | "OPTIONAL" | string;
+  applies_to_all: boolean;
+  plant_ids?: string[];
+}
+
