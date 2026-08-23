@@ -368,15 +368,30 @@ export default function CompensationHistoryTab({ employee }: { employee: Employe
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {pos.positionName || "Position"} · {pos.plantName} · {pos.deptName} {pos.lineName && `· ${pos.lineName}`}
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Position:</span> {pos.positionName || "—"}
+                  {" · "}
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Plant:</span> {pos.plantName || "—"}
+                  {" · "}
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Dept:</span> {pos.deptName || "—"}
+                  {pos.lineName && (
+                    <>
+                      {" · "}
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">Line:</span> {pos.lineName}
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="text-right space-y-1">
                 <div className="flex items-center gap-2 justify-end">
-                  <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400">
+                  <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400" title="Basic Wage">
                     {formatCurrency(pos.basicWageMonthly, pos.currency || "USD")}
                   </span>
+                  {(pos.overtimeBasicWageMonthly || 0) > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-[10px] font-mono text-amber-700 dark:text-amber-300" title="Overtime Wage">
+                      +OT {formatCurrency(pos.overtimeBasicWageMonthly || 0, pos.currency || "USD")}
+                    </span>
+                  )}
                   {(pos.positionBonus || 0) > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-300" title="Position Bonus">
                       +PB {formatCurrency(pos.positionBonus || 0, pos.currency || "USD")}

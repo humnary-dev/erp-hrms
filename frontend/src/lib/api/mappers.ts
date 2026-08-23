@@ -219,6 +219,7 @@ export function mapPositionHistory(dto: PositionHistoryItemDTO): PositionHistory
     gradePoint: dto.grade?.point,
     shiftGroup: dto.shift?.name ?? "",
     basicWageMonthly: dto.basic_wage_monthly,
+    overtimeBasicWageMonthly: dto.overtime_basic_wage_monthly ?? 0,
     positionBonus: dto.position_bonus ?? 0,
     skillBonus: dto.skill_bonus ?? 0,
     skillName: dto.skill?.name,

@@ -27,6 +27,7 @@ export interface PositionHistoryRecord {
   gradePoint?: number;
   shiftGroup: string;
   basicWageMonthly: number;
+  overtimeBasicWageMonthly?: number;
   positionBonus?: number;
   skillBonus?: number;
   skillName?: string;
