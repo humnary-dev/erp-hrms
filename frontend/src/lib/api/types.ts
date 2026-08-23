@@ -72,6 +72,8 @@ export interface EmployeeDetailDTO extends EmployeeListItemDTO {
   nationality?: RefDTO;
   basic_wage_monthly: number;
   overtime_basic_wage_monthly: number;
+  position_bonus?: number;
+  skill_bonus?: number;
   probation_end_date?: string;
   labor_book_no?: string;
   pay_frequency: string;

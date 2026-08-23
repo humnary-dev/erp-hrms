@@ -153,6 +153,10 @@ export interface Employee {
   basicWageMonthly: number;
   overtimeHourlyRate: number;
   overtimeBasicWageMonthly: number;
+  /** Currently-active position/skill bonus (from tbl_employee_payment_setting) — only populated on
+   *  the detail fetch, same as overtimeHourlyRate/currency/payFrequency etc. */
+  positionBonus?: number;
+  skillBonus?: number;
 
   position?: {
     id: string;

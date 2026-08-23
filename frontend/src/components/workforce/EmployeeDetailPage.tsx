@@ -22,6 +22,7 @@ import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
+import { formatCurrency } from "@/lib/utils";
 import EmployeePhotoAvatar from "./EmployeePhotoAvatar";
 import PersonalPiiTab from "./tabs/PersonalPiiTab";
 import FamilyMembersTab from "./tabs/FamilyMembersTab";
@@ -308,6 +309,12 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
               <span className="font-mono font-semibold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                 {employee.grade || "Standard"}
               </span>
+            </div>
+            <div className="text-[10px] text-slate-400 font-mono pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>Basic: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.basicWageMonthly, employee.currency || "USD")}</strong></span>
+              <span>OT: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.overtimeBasicWageMonthly, employee.currency || "USD")}</strong></span>
+              <span>PB: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.positionBonus || 0, employee.currency || "USD")}</strong></span>
+              <span>SB: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.skillBonus || 0, employee.currency || "USD")}</strong></span>
             </div>
           </div>
 

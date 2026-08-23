@@ -106,6 +106,8 @@ type DetailOnlyFields =
   | "educationDegree"
   | "probationEndDate"
   | "overtimeHourlyRate"
+  | "positionBonus"
+  | "skillBonus"
   | "supervisorId"
   | "supervisorName"
   | "laborBookNo"
@@ -165,6 +167,8 @@ export function mapEmployeeDetail(dto: EmployeeDetailDTO): Employee {
     basicWageMonthly: dto.basic_wage_monthly ?? 0,
     overtimeHourlyRate: dto.overtime_basic_wage_monthly ?? 0,
     overtimeBasicWageMonthly: dto.overtime_basic_wage_monthly ?? 0,
+    positionBonus: dto.position_bonus ?? 0,
+    skillBonus: dto.skill_bonus ?? 0,
     supervisorId: dto.reports_to?.id,
     supervisorName: dto.reports_to?.name,
     laborBookNo: dto.labor_book_no,
