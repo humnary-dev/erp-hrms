@@ -30,14 +30,15 @@ interface MasterDataModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialCategory?: "positions" | "grades" | "skills";
+  onSaved: (message: string) => void;
 }
 
-export default function MasterDataManagementModal({ isOpen, onClose, initialCategory = "positions" }: MasterDataModalProps) {
+export default function MasterDataManagementModal({ isOpen, onClose, initialCategory = "positions", onSaved }: MasterDataModalProps) {
   const { themeConfig } = useThemeConfig();
 
   const [activeTab, setActiveTab] = useState<"positions" | "grades" | "skills">(initialCategory);
   const [loading, setLoading] = useState(false);
-  const { successMsg, errorMsg, flashSuccess, flashError, clearSuccess, clearError, clear } = useFlashStatus();
+  const { errorMsg, flashError, clearError, clear } = useFlashStatus();
   const confirm = useConfirm();
   const { showDependencyBlocked } = useDependencyBlockedDialog();
 
@@ -145,11 +146,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
     setIsFormModalOpen(true);
   };
 
-  const handleOpenAddModal = () => {
-    resetForm();
-    setIsFormModalOpen(true);
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameInput.trim()) return;
@@ -178,7 +174,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                 : p
             )
           );
-          flashSuccess("Position updated successfully");
+          onSaved("Position updated successfully");
         } else {
           // display_order_no: 0 keeps the new row sorted first, matching where it's optimistically
           // prepended below (existing rows start at 1 from their backfill migration) — reordering
@@ -201,7 +197,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
             },
             ...prev,
           ]);
-          flashSuccess("New Position added successfully");
+          onSaved("New Position added successfully");
         }
       } else if (activeTab === "skills") {
         if (editingId) {
@@ -217,7 +213,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                 : s
             )
           );
-          flashSuccess("Skill updated successfully");
+          onSaved("Skill updated successfully");
         } else {
           const res = await createSkill({
             name: nameInput,
@@ -235,7 +231,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
             },
             ...prev,
           ]);
-          flashSuccess("New Skill added successfully");
+          onSaved("New Skill added successfully");
         }
       } else if (activeTab === "grades") {
         if (editingId) {
@@ -260,7 +256,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                 : g
             )
           );
-          flashSuccess("Grade updated successfully");
+          onSaved("Grade updated successfully");
         } else {
           const res = await createGrade({
             name: nameInput,
@@ -282,7 +278,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
             },
             ...prev,
           ]);
-          flashSuccess("New Grade added successfully");
+          onSaved("New Grade added successfully");
         }
       }
 
@@ -315,7 +311,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
         await deleteGrade(id);
         setGrades((prev) => prev.filter((g) => g.id !== id));
       }
-      flashSuccess("Item deleted successfully");
+      onSaved("Item deleted successfully");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Delete failed";
       if (msg.toLowerCase().includes("cannot delete") || msg.toLowerCase().includes("referenced") || msg.toLowerCase().includes("assigned")) {
@@ -357,7 +353,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
         setGrades(renumbered);
         await Promise.all(renumbered.map((g) => updateGrade(g.id, { display_order_no: g.display_order_no })));
       }
-      flashSuccess("Display order updated");
+      onSaved("Display order updated");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save new order";
       flashError(msg);
@@ -384,7 +380,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           >
             <X className="w-4 h-4" />
           </button>
-          <StatusToast variant="success" message={successMsg} onDismiss={clearSuccess} />
           <StatusToast variant="error" message={errorMsg} onDismiss={clearError} />
         </div>
 
@@ -627,8 +622,8 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           </div>
 
           <form onSubmit={handleSave} className="p-4 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-              <div className="md:col-span-1">
+            <div className="grid grid-cols-1 gap-3 text-xs">
+              <div>
                 <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Title / Name *</label>
                 <input
                   type="text"

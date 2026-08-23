@@ -1368,6 +1368,7 @@ export default function CoreSharedPage() {
         isOpen={isMasterDataModalOpen}
         onClose={() => setIsMasterDataModalOpen(false)}
         initialCategory={masterDataCategory}
+        onSaved={triggerToast}
       />
 
       {/* Department Add / Edit Form Modal — real POST/PATCH /org/departments, Plant is a searchable
