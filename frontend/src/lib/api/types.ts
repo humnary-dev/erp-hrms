@@ -46,6 +46,7 @@ export interface EmployeeListItemDTO {
   biometric_enrolled: boolean;
   photo_url?: string;
   mobile_primary?: string;
+  nssf_no?: string;
   created_by?: string;
   created_by_user?: RefDTO;
   created_at: string;
@@ -448,9 +449,11 @@ export type EmployeeListQuery = {
   shift_id?: string;
   grade_id?: string;
   union_id?: string;
-  // Advanced demographic filters (backed by backend prerequisites — passed now, active once backend lands)
-  sex?: string;         // "MALE" | "FEMALE" | "OTHER"
-  age_bucket?: string;  // "20-30" | "31-40" | "41-50" | "51+"
+  // Advanced demographic filters — sex/age_min/age_max/nationality_id/bank_status/nssf_status all
+  // map directly onto api/v1/workforce/employees.go's EmployeeListReq query params.
+  sex?: string;    // "MALE" | "FEMALE" | "OTHER"
+  age_min?: number; // inclusive lower bound, derived client-side from the age-bucket select
+  age_max?: number; // inclusive upper bound; omitted means open-ended (e.g. "51+")
   nationality_id?: string;
   bank_status?: string; // "HAS" | "NOT_YET"
   nssf_status?: string; // "HAS" | "NOT_YET"

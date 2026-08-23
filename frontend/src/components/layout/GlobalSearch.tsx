@@ -36,6 +36,7 @@ interface SearchResultItem {
   title: string;
   subtitle: string;
   code?: string;
+  matchBadge?: string;
   icon: React.ElementType;
   action: () => void;
 }
@@ -61,7 +62,7 @@ const POLICY_SETTINGS_CATALOG = [
 
 export default function GlobalSearch() {
   const router = useRouter();
-  const { searchQuery, setSearchQuery, setDeptFilter, setPolicySettingsOpen } = useWorkforceStore();
+  const { searchQuery, setSearchQuery, setPolicySettingsOpen } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -162,12 +163,32 @@ export default function GlobalSearch() {
         const fullName = engName || nativeName || emp.empCode;
         const displayName = nativeName && nativeName !== engName && engName ? `${engName} (${nativeName})` : fullName;
 
+        // Detect what extra field matched the query to provide immediate visual feedback
+        let matchBadge: string | undefined;
+        if (emp.mobilePrimary && emp.mobilePrimary.toLowerCase().includes(q)) {
+          matchBadge = `Tel: ${emp.mobilePrimary}`;
+        } else if (emp.nssfNo && emp.nssfNo.toLowerCase().includes(q)) {
+          matchBadge = `NSSF: ${emp.nssfNo}`;
+        } else if (emp.badgeNo && emp.badgeNo.toLowerCase().includes(q) && emp.badgeNo !== emp.empCode) {
+          matchBadge = `Badge: ${emp.badgeNo}`;
+        } else if (emp.preferredName && emp.preferredName.toLowerCase().includes(q)) {
+          matchBadge = `Alias: ${emp.preferredName}`;
+        }
+
+        // Build rich subtitle with position, dept, line, and contact info
+        const extraInfo: string[] = [];
+        if (emp.position?.name) extraInfo.push(emp.position.name);
+        if (emp.deptName) extraInfo.push(emp.deptName);
+        if (emp.lineName) extraInfo.push(emp.lineName);
+        if (emp.mobilePrimary && !matchBadge?.startsWith("Tel:")) extraInfo.push(`📞 ${emp.mobilePrimary}`);
+
         list.push({
           id: `emp-${emp.id}`,
           category: "Employee",
           title: `${displayName} — ${emp.empCode}`,
-          subtitle: `${emp.position?.name || "General Staff"} • ${emp.deptName || "No Dept"} • ${emp.lineName || "Main Line"}`,
+          subtitle: extraInfo.join(" • ") || "General Staff",
           code: emp.empCode,
+          matchBadge,
           icon: Users,
           action: () => {
             router.push(`/workforce/employees/${emp.id}`);
@@ -433,7 +454,7 @@ export default function GlobalSearch() {
           setIsOpen(true);
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Search employee (code/name), dept, plant, policy... (Press '/' or Cmd+K)"
+        placeholder="Search employee (code/name/phone/NSSF/badge), dept, plant, policy... (Press '/' or Cmd+K)"
         className={`w-full bg-slate-100 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-800 rounded-md pl-9 pr-12 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none ${themeConfig.ringFocus} transition-all font-sans`}
       />
 
@@ -491,6 +512,11 @@ export default function GlobalSearch() {
                       <div className="overflow-hidden">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-xs truncate">{item.title}</span>
+                          {item.matchBadge && (
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 shrink-0 font-medium">
+                              {item.matchBadge}
+                            </span>
+                          )}
                           <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border uppercase shrink-0 ${getCategoryBadgeClass(item.category)}`}>
                             {item.category}
                           </span>

@@ -67,6 +67,7 @@ function mapListFields(dto: EmployeeListItemDTO): Omit<Employee, "isErased" | De
     city: dto.city,
     province: dto.state || dto.city || "",
     mobilePrimary: dto.mobile_primary ?? "",
+    nssfNo: dto.nssf_no,
     photoUrl: dto.photo_url ?? undefined,
     joinDate: dto.join_date ?? "",
     // employee_type was renamed employment_contract (a RefBrief) — the frontend's ContractType
