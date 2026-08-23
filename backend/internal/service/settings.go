@@ -48,6 +48,9 @@ type ISettingsPolicy interface {
 
 	EmploymentContractStageSettingGet(ctx context.Context, req *v1.EmploymentContractStageSettingGetReq) (*v1.EmploymentContractStageSettingGetRes, error)
 	EmploymentContractStageSettingPut(ctx context.Context, req *v1.EmploymentContractStageSettingPutReq) (*v1.EmploymentContractStageSettingPutRes, error)
+
+	ProfileSettingGet(ctx context.Context, req *v1.ProfileSettingGetReq) (*v1.ProfileSettingGetRes, error)
+	ProfileSettingPut(ctx context.Context, req *v1.ProfileSettingPutReq) (*v1.ProfileSettingPutRes, error)
 }
 
 var localSettingsPolicy ISettingsPolicy

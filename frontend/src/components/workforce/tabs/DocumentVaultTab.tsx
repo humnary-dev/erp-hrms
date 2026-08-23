@@ -173,41 +173,71 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
                 <p className="text-xs text-slate-400">{presignError}</p>
               </div>
             ) : countdown > 0 ? (
-              <div className="bg-white dark:bg-slate-950 p-6 rounded border border-slate-200 dark:border-slate-800 text-center space-y-3">
-                <div className="flex items-center justify-center gap-1.5 text-amber-400 font-mono text-sm">
-                  <Clock className="w-4 h-4 animate-pulse" />
-                  <span>Pre-signed S3 Expiry: 00:{countdown < 10 ? `0${countdown}` : countdown}</span>
+              <div className="bg-white dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono text-amber-500 font-bold flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 animate-pulse" />
+                    S3 Link Expires: 00:{countdown < 10 ? `0${countdown}` : countdown}
+                  </span>
+                  {selectedDoc.fileHash && (
+                    <span className="text-[10px] font-mono text-slate-400">
+                      SHA256: {selectedDoc.fileHash.slice(0, 12)}…
+                    </span>
+                  )}
                 </div>
-                <FileText className="w-12 h-12 text-blue-500 mx-auto animate-pulse" />
+
                 {presignedUrl ? (
-                  <a href={presignedUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 font-mono underline break-all">
-                    {presignedUrl}
-                  </a>
+                  selectedDoc.fileName.toLowerCase().endsWith(".pdf") ? (
+                    <div className="h-96 w-full rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-white">
+                      <iframe
+                        src={`${presignedUrl}#toolbar=1&navpanes=0&view=FitH`}
+                        className="w-full h-full border-0"
+                        title={selectedDoc.fileName}
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center space-y-3">
+                      <FileText className="w-12 h-12 text-blue-500 mx-auto" />
+                      <a
+                        href={presignedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-all"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Open & Download Document</span>
+                      </a>
+                    </div>
+                  )
                 ) : (
-                  <p className="text-xs text-slate-600 dark:text-slate-300 font-mono">Requesting pre-signed URL…</p>
+                  <div className="flex items-center justify-center py-12 gap-2 text-slate-400 font-mono text-xs">
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                    <span>Requesting presigned link…</span>
+                  </div>
                 )}
-                <p className="text-[10px] text-slate-500">
-                  Pre-signed URL valid for {countdown <= 30 ? "up to 30s" : `${countdown}s`} (`storage.MaxPresignExpiry`). SHA-256 hash:{" "}
-                  <span className="font-mono text-blue-400">{selectedDoc.fileHash ? selectedDoc.fileHash.slice(0, 24) + "..." : "—"}</span>
-                </p>
               </div>
             ) : (
-              <div className="bg-rose-950/60 p-6 rounded border border-rose-800/60 text-center space-y-3">
+              <div className="bg-rose-950/60 p-6 rounded-lg border border-rose-800/60 text-center space-y-3">
                 <Clock className="w-10 h-10 text-rose-400 mx-auto" />
                 <h4 className="font-bold text-rose-300">Pre-signed S3 URL Expired</h4>
                 <p className="text-xs text-slate-400">The pre-signed view window has elapsed. Request a new one.</p>
                 <button
                   type="button"
                   onClick={() => openPreview(selectedDoc)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg shadow-xs transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Re-generate Pre-Signed Link
                 </button>
               </div>
             )}
 
-            <div className="flex justify-end pt-2">
-              <button onClick={() => setSelectedDoc(null)} className="px-4 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">Close Viewer</button>
+            <div className="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                onClick={() => setSelectedDoc(null)}
+                className="px-4 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors"
+              >
+                Close Viewer
+              </button>
             </div>
           </div>
         </div>

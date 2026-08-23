@@ -76,18 +76,18 @@ func (s *settingsPolicyService) AnnualLeavePaymentPut(ctx context.Context, req *
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		tenantID := reqctx.TenantID(ctx)
 		data := g.Map{
-			"tenant_id":                          tenantID,
-			"policy_type":                        req.PolicyType,
-			"fixed_month":                        req.FixedMonth,
-			"anniversary_interval_months":        req.AnniversaryIntervalMonths,
-			"payout_rate_basis":                  req.PayoutRateBasis,
-			"used_leave_rate_basis":              req.UsedLeaveRateBasis,
-			"termination_rate_basis":             req.TerminationRateBasis,
+			"tenant_id":                         tenantID,
+			"policy_type":                       req.PolicyType,
+			"fixed_month":                       req.FixedMonth,
+			"anniversary_interval_months":       req.AnniversaryIntervalMonths,
+			"payout_rate_basis":                 req.PayoutRateBasis,
+			"used_leave_rate_basis":             req.UsedLeaveRateBasis,
+			"termination_rate_basis":            req.TerminationRateBasis,
 			"avg12m_include_meal_allowance":     req.Avg12mIncludeMealAllowance,
 			"avg12m_include_contract_severance": req.Avg12mIncludeContractSeverance,
 			"avg12m_include_maternity_payment":  req.Avg12mIncludeMaternityPayment,
-			"updated_by":                         reqctx.UserID(ctx),
-			"updated_at":                         nowSQL(),
+			"updated_by":                        reqctx.UserID(ctx),
+			"updated_at":                        nowSQL(),
 		}
 		existing, err := dbkit.Model(ctx, "annual_leave_payment_setting").Where("tenant_id", tenantID).One()
 		if err != nil {
@@ -419,11 +419,11 @@ func (s *settingsPolicyService) MaternityLeavePaymentGet(ctx context.Context, re
 		IsSeparated:                     false,
 		MinSeniorityYears:               1.0,
 		PaymentMultiplier:               1.5,
-		Avg12mIncludeMealAllowance:     false,
-		Avg12mIncludeLunchAllowance:    false,
+		Avg12mIncludeMealAllowance:      false,
+		Avg12mIncludeLunchAllowance:     false,
 		Avg12mIncludeAnnualLeavePayment: false,
-		Avg12mIncludeContractSeverance: false,
-		Avg12mIncludeSeniorityPayment:  false,
+		Avg12mIncludeContractSeverance:  false,
+		Avg12mIncludeSeniorityPayment:   false,
 	}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		tenantID := reqctx.TenantID(ctx)
@@ -455,17 +455,17 @@ func (s *settingsPolicyService) MaternityLeavePaymentPut(ctx context.Context, re
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		tenantID := reqctx.TenantID(ctx)
 		data := g.Map{
-			"tenant_id":                          tenantID,
-			"is_separated":                       req.IsSeparated,
-			"min_seniority_years":                req.MinSeniorityYears,
-			"payment_multiplier":                 req.PaymentMultiplier,
-			"avg12m_include_meal_allowance":     req.Avg12mIncludeMealAllowance,
-			"avg12m_include_lunch_allowance":    req.Avg12mIncludeLunchAllowance,
+			"tenant_id":                           tenantID,
+			"is_separated":                        req.IsSeparated,
+			"min_seniority_years":                 req.MinSeniorityYears,
+			"payment_multiplier":                  req.PaymentMultiplier,
+			"avg12m_include_meal_allowance":       req.Avg12mIncludeMealAllowance,
+			"avg12m_include_lunch_allowance":      req.Avg12mIncludeLunchAllowance,
 			"avg12m_include_annual_leave_payment": req.Avg12mIncludeAnnualLeavePayment,
-			"avg12m_include_contract_severance": req.Avg12mIncludeContractSeverance,
-			"avg12m_include_seniority_payment":  req.Avg12mIncludeSeniorityPayment,
-			"updated_by":                         reqctx.UserID(ctx),
-			"updated_at":                         nowSQL(),
+			"avg12m_include_contract_severance":   req.Avg12mIncludeContractSeverance,
+			"avg12m_include_seniority_payment":    req.Avg12mIncludeSeniorityPayment,
+			"updated_by":                          reqctx.UserID(ctx),
+			"updated_at":                          nowSQL(),
 		}
 		existing, err := dbkit.Model(ctx, "maternity_leave_payment_setting").Where("tenant_id", tenantID).One()
 		if err != nil {
@@ -535,18 +535,18 @@ func (s *settingsPolicyService) ContractSeverancePut(ctx context.Context, req *v
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		tenantID := reqctx.TenantID(ctx)
 		data := g.Map{
-			"tenant_id":                           tenantID,
-			"is_separate":                         req.IsSeparate,
-			"last_salary_included":                req.LastSalaryIncluded,
-			"probation_severance_enabled":         req.ProbationSeveranceEnabled,
-			"contract_severance_enabled":          req.ContractSeveranceEnabled,
-			"include_termination_payment":         req.IncludeTerminationPayment,
-			"separated_meal_allowance_included":   req.SeparatedMealAllowanceIncluded,
-			"separated_lunch_allowance_included":  req.SeparatedLunchAllowanceIncluded,
-			"separated_annual_leave_included":     req.SeparatedAnnualLeaveIncluded,
-			"separated_maternity_leave_included":  req.SeparatedMaternityLeaveIncluded,
-			"updated_by":                          reqctx.UserID(ctx),
-			"updated_at":                          nowSQL(),
+			"tenant_id":                          tenantID,
+			"is_separate":                        req.IsSeparate,
+			"last_salary_included":               req.LastSalaryIncluded,
+			"probation_severance_enabled":        req.ProbationSeveranceEnabled,
+			"contract_severance_enabled":         req.ContractSeveranceEnabled,
+			"include_termination_payment":        req.IncludeTerminationPayment,
+			"separated_meal_allowance_included":  req.SeparatedMealAllowanceIncluded,
+			"separated_lunch_allowance_included": req.SeparatedLunchAllowanceIncluded,
+			"separated_annual_leave_included":    req.SeparatedAnnualLeaveIncluded,
+			"separated_maternity_leave_included": req.SeparatedMaternityLeaveIncluded,
+			"updated_by":                         reqctx.UserID(ctx),
+			"updated_at":                         nowSQL(),
 		}
 		existing, err := dbkit.Model(ctx, "contract_severance_setting").Where("tenant_id", tenantID).One()
 		if err != nil {
@@ -846,7 +846,7 @@ func (s *settingsPolicyService) LunchAllowancePaymentPut(ctx context.Context, re
 
 func (s *settingsPolicyService) ExceedOvertimePaymentGet(ctx context.Context, req *v1.ExceedOvertimePaymentGetReq) (*v1.ExceedOvertimePaymentGetRes, error) {
 	res := &v1.ExceedOvertimePaymentGetRes{
-		IsSeparated:                 false,
+		IsSeparated:                false,
 		OtMealAllowancePerHourRiel: 0.00,
 	}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
@@ -873,11 +873,11 @@ func (s *settingsPolicyService) ExceedOvertimePaymentPut(ctx context.Context, re
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		tenantID := reqctx.TenantID(ctx)
 		data := g.Map{
-			"tenant_id":                          tenantID,
-			"is_separated":                       req.IsSeparated,
+			"tenant_id":                       tenantID,
+			"is_separated":                    req.IsSeparated,
 			"ot_meal_allowance_per_hour_riel": req.OtMealAllowancePerHourRiel,
-			"updated_by":                         reqctx.UserID(ctx),
-			"updated_at":                         nowSQL(),
+			"updated_by":                      reqctx.UserID(ctx),
+			"updated_at":                      nowSQL(),
 		}
 		existing, err := dbkit.Model(ctx, "exceed_overtime_payment_setting").Where("tenant_id", tenantID).One()
 		if err != nil {
@@ -905,7 +905,7 @@ func (s *settingsPolicyService) ExceedOvertimePaymentPut(ctx context.Context, re
 
 func (s *settingsPolicyService) EmploymentContractStageSettingGet(ctx context.Context, req *v1.EmploymentContractStageSettingGetReq) (*v1.EmploymentContractStageSettingGetRes, error) {
 	res := &v1.EmploymentContractStageSettingGetRes{
-		ProbationDurationMonths:      2,
+		ProbationDurationMonths:     2,
 		FdcRenewalDurationMonths:    6,
 		FdcCumulativeCapMonths:      24,
 		FdcBridgeDurationMonths:     2,
@@ -986,3 +986,84 @@ func (s *settingsPolicyService) EmploymentContractStageSettingPut(ctx context.Co
 	return &v1.EmploymentContractStageSettingPutRes{}, nil
 }
 
+// ----------------------------------------------------------------------------
+// 13. Profile Setting (One-row per tenant)
+// ----------------------------------------------------------------------------
+
+// autoPromoteWageColumn is the DB column name for the auto-promote-wage-on-contract-change
+// toggle — kept as a named constant since gofmt/editors wrap the 87-char identifier awkwardly
+// inline, and it's referenced twice (Get + Put).
+const autoPromoteWageColumn = "auto_promote_basic_wage_monthly_follow_employment_contract_default_basic_wage_monthly"
+
+func (s *settingsPolicyService) ProfileSettingGet(ctx context.Context, req *v1.ProfileSettingGetReq) (*v1.ProfileSettingGetRes, error) {
+	res := &v1.ProfileSettingGetRes{
+		AgeRestriction:              18,
+		NationalIDLengthRestriction: 8,
+		NssfIDLengthRestriction:     14,
+		MaxBasicWageMonthly:         3000,
+		ContractEndPattern:          "NORMAL",
+		ContractEndDayThreshold:     15,
+		ContractExpiryAlertDays:     15,
+		AutoPromoteBasicWageMonthly: false,
+	}
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		tenantID := reqctx.TenantID(ctx)
+		row, err := dbkit.Model(ctx, "profile_setting").Where("tenant_id", tenantID).One()
+		if err != nil {
+			return fmt.Errorf("load profile setting: %w", err)
+		}
+		if row.IsEmpty() {
+			return nil
+		}
+		res.AgeRestriction = row["age_restriction"].Int()
+		res.NationalIDLengthRestriction = row["national_id_length_restriction"].Int()
+		res.NssfIDLengthRestriction = row["nssf_id_length_restriction"].Int()
+		res.MaxBasicWageMonthly = row["max_basic_wage_monthly"].Float64()
+		res.ContractEndPattern = row["contract_end_pattern"].String()
+		res.ContractEndDayThreshold = row["contract_end_day_threshold"].Int()
+		res.ContractExpiryAlertDays = row["contract_expiry_alert_days"].Int()
+		res.AutoPromoteBasicWageMonthly = row[autoPromoteWageColumn].Bool()
+		res.UpdatedAt = row["updated_at"].String()
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (s *settingsPolicyService) ProfileSettingPut(ctx context.Context, req *v1.ProfileSettingPutReq) (*v1.ProfileSettingPutRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		tenantID := reqctx.TenantID(ctx)
+		data := g.Map{
+			"tenant_id":                      tenantID,
+			"age_restriction":                req.AgeRestriction,
+			"national_id_length_restriction": req.NationalIDLengthRestriction,
+			"nssf_id_length_restriction":     req.NssfIDLengthRestriction,
+			"max_basic_wage_monthly":         req.MaxBasicWageMonthly,
+			"contract_end_pattern":           req.ContractEndPattern,
+			"contract_end_day_threshold":     req.ContractEndDayThreshold,
+			"contract_expiry_alert_days":     req.ContractExpiryAlertDays,
+			autoPromoteWageColumn:            req.AutoPromoteBasicWageMonthly,
+			"updated_by":                     reqctx.UserID(ctx),
+			"updated_at":                     nowSQL(),
+		}
+		existing, err := dbkit.Model(ctx, "profile_setting").Where("tenant_id", tenantID).One()
+		if err != nil {
+			return fmt.Errorf("check profile setting: %w", err)
+		}
+		if existing.IsEmpty() {
+			_, err = dbkit.Model(ctx, "profile_setting").Data(data).Insert()
+		} else {
+			_, err = dbkit.Model(ctx, "profile_setting").Where("tenant_id", tenantID).Data(data).Update()
+		}
+		if err != nil {
+			return fmt.Errorf("save profile setting: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.ProfileSettingPutRes{}, nil
+}

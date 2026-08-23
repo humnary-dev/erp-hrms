@@ -1,0 +1,101 @@
+// Package validate registers this module's tenant-configurable gvalid custom rules —
+// `national-id-length` and `min-age`, both driven by the calling tenant's profile_setting (§3.16)
+// rather than a fixed constant, since that restriction is a per-tenant setting (§5's
+// profile_setting-driven validation). Register once at boot via RegisterRules; every request DTO
+// struct tag then just references the rule by name, e.g.:
+//
+//	NationalID  string `v:"required|national-id-length"`
+//	DateOfBirth string `v:"required|date|min-age:join_date"`
+package validate
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/gogf/gf/v2/util/gvalid"
+
+	"github.com/factoryhrms/hrms-backend/internal/tenantsettings"
+)
+
+func RegisterRules() {
+	gvalid.RegisterRule("national-id-length", nationalIDLengthRule)
+	gvalid.RegisterRule("min-age", minAgeRule)
+}
+
+// nationalIDLengthRule enforces profile_setting.national_id_length_restriction (§3.16) — an exact
+// length, tenant-configurable, not a fixed constant (a hardcoded `length:8` rule would be wrong for
+// any tenant that isn't using the 8-character default).
+func nationalIDLengthRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil // `required` (if present) owns emptiness; this rule only checks length.
+	}
+	settings, err := tenantsettings.Load(ctx)
+	if err != nil {
+		return fmt.Errorf("validate national ID length: %w", err)
+	}
+	if got := len(in.Value.String()); got != settings.NationalIDLengthRestriction {
+		return fmt.Errorf("national ID must be exactly %d characters, got %d", settings.NationalIDLengthRestriction, got)
+	}
+	return nil
+}
+
+// minAgeRule enforces profile_setting.age_restriction (§3.16): the field this rule is attached to
+// must be a date_of_birth, and its parameter names the sibling field in the same request struct to
+// measure age *as of* — normally join_date, since minimum hiring age is evaluated at hire, not
+// today. Rule text is "min-age:join_date"; in.Rule carries that whole string, so the parameter is
+// split out here rather than being a separate RegisterRule per reference field.
+func minAgeRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil
+	}
+
+	_, param, _ := strings.Cut(in.Rule, ":")
+	if param == "" {
+		return fmt.Errorf("min-age rule requires a reference field, e.g. min-age:join_date")
+	}
+
+	dob, err := parseDate(in.Value.String())
+	if err != nil {
+		return fmt.Errorf("date_of_birth: %w", err)
+	}
+
+	sibling, ok := in.Data.Map()[param]
+	if !ok {
+		return fmt.Errorf("min-age: reference field %q not present in request", param)
+	}
+	asOf, err := parseDate(fmt.Sprint(sibling))
+	if err != nil {
+		return fmt.Errorf("%s: %w", param, err)
+	}
+
+	settings, err := tenantsettings.Load(ctx)
+	if err != nil {
+		return fmt.Errorf("validate min age: %w", err)
+	}
+
+	age := yearsBetween(dob, asOf)
+	if age < settings.AgeRestriction {
+		return fmt.Errorf("employee must be at least %d years old as of %s (is %d)", settings.AgeRestriction, param, age)
+	}
+	return nil
+}
+
+func parseDate(s string) (time.Time, error) {
+	for _, layout := range []string{"2006-01-02", time.RFC3339} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("invalid date %q, want YYYY-MM-DD", s)
+}
+
+func yearsBetween(from, to time.Time) int {
+	years := to.Year() - from.Year()
+	// Not yet had this year's birthday as of `to` -> subtract one.
+	if to.Month() < from.Month() || (to.Month() == from.Month() && to.Day() < from.Day()) {
+		years--
+	}
+	return years
+}

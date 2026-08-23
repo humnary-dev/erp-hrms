@@ -188,27 +188,27 @@ type MaternityLeavePaymentGetReq struct {
 }
 
 type MaternityLeavePaymentGetRes struct {
-	IsSeparated                       bool    `json:"is_separated"`
-	MinSeniorityYears                 float64 `json:"min_seniority_years"`
-	PaymentMultiplier                 float64 `json:"payment_multiplier"`
-	Avg12mIncludeMealAllowance        bool    `json:"avg12m_include_meal_allowance"`
-	Avg12mIncludeLunchAllowance       bool    `json:"avg12m_include_lunch_allowance"`
-	Avg12mIncludeAnnualLeavePayment   bool    `json:"avg12m_include_annual_leave_payment"`
-	Avg12mIncludeContractSeverance    bool    `json:"avg12m_include_contract_severance"`
-	Avg12mIncludeSeniorityPayment     bool    `json:"avg12m_include_seniority_payment"`
-	UpdatedAt                         string  `json:"updated_at,omitempty"`
+	IsSeparated                     bool    `json:"is_separated"`
+	MinSeniorityYears               float64 `json:"min_seniority_years"`
+	PaymentMultiplier               float64 `json:"payment_multiplier"`
+	Avg12mIncludeMealAllowance      bool    `json:"avg12m_include_meal_allowance"`
+	Avg12mIncludeLunchAllowance     bool    `json:"avg12m_include_lunch_allowance"`
+	Avg12mIncludeAnnualLeavePayment bool    `json:"avg12m_include_annual_leave_payment"`
+	Avg12mIncludeContractSeverance  bool    `json:"avg12m_include_contract_severance"`
+	Avg12mIncludeSeniorityPayment   bool    `json:"avg12m_include_seniority_payment"`
+	UpdatedAt                       string  `json:"updated_at,omitempty"`
 }
 
 type MaternityLeavePaymentPutReq struct {
-	g.Meta                            `path:"/settings/maternity-leave-payment" method:"put" tags:"Payroll Policy Settings" summary:"Update maternity leave payment policy"`
-	IsSeparated                       bool    `json:"is_separated"`
-	MinSeniorityYears                 float64 `json:"min_seniority_years" v:"required|min:0"`
-	PaymentMultiplier                 float64 `json:"payment_multiplier" v:"required|min:0"`
-	Avg12mIncludeMealAllowance        bool    `json:"avg12m_include_meal_allowance"`
-	Avg12mIncludeLunchAllowance       bool    `json:"avg12m_include_lunch_allowance"`
-	Avg12mIncludeAnnualLeavePayment   bool    `json:"avg12m_include_annual_leave_payment"`
-	Avg12mIncludeContractSeverance    bool    `json:"avg12m_include_contract_severance"`
-	Avg12mIncludeSeniorityPayment     bool    `json:"avg12m_include_seniority_payment"`
+	g.Meta                          `path:"/settings/maternity-leave-payment" method:"put" tags:"Payroll Policy Settings" summary:"Update maternity leave payment policy"`
+	IsSeparated                     bool    `json:"is_separated"`
+	MinSeniorityYears               float64 `json:"min_seniority_years" v:"required|min:0"`
+	PaymentMultiplier               float64 `json:"payment_multiplier" v:"required|min:0"`
+	Avg12mIncludeMealAllowance      bool    `json:"avg12m_include_meal_allowance"`
+	Avg12mIncludeLunchAllowance     bool    `json:"avg12m_include_lunch_allowance"`
+	Avg12mIncludeAnnualLeavePayment bool    `json:"avg12m_include_annual_leave_payment"`
+	Avg12mIncludeContractSeverance  bool    `json:"avg12m_include_contract_severance"`
+	Avg12mIncludeSeniorityPayment   bool    `json:"avg12m_include_seniority_payment"`
 }
 
 type MaternityLeavePaymentPutRes struct{}
@@ -222,29 +222,29 @@ type ContractSeveranceGetReq struct {
 }
 
 type ContractSeveranceGetRes struct {
-	IsSeparate                        bool   `json:"is_separate"`
-	LastSalaryIncluded                bool   `json:"last_salary_included"`
-	ProbationSeveranceEnabled         bool   `json:"probation_severance_enabled"`
-	ContractSeveranceEnabled          bool   `json:"contract_severance_enabled"`
-	IncludeTerminationPayment         bool   `json:"include_termination_payment"`
-	SeparatedMealAllowanceIncluded    bool   `json:"separated_meal_allowance_included"`
-	SeparatedLunchAllowanceIncluded   bool   `json:"separated_lunch_allowance_included"`
-	SeparatedAnnualLeaveIncluded      bool   `json:"separated_annual_leave_included"`
-	SeparatedMaternityLeaveIncluded   bool   `json:"separated_maternity_leave_included"`
-	UpdatedAt                         string `json:"updated_at,omitempty"`
+	IsSeparate                      bool   `json:"is_separate"`
+	LastSalaryIncluded              bool   `json:"last_salary_included"`
+	ProbationSeveranceEnabled       bool   `json:"probation_severance_enabled"`
+	ContractSeveranceEnabled        bool   `json:"contract_severance_enabled"`
+	IncludeTerminationPayment       bool   `json:"include_termination_payment"`
+	SeparatedMealAllowanceIncluded  bool   `json:"separated_meal_allowance_included"`
+	SeparatedLunchAllowanceIncluded bool   `json:"separated_lunch_allowance_included"`
+	SeparatedAnnualLeaveIncluded    bool   `json:"separated_annual_leave_included"`
+	SeparatedMaternityLeaveIncluded bool   `json:"separated_maternity_leave_included"`
+	UpdatedAt                       string `json:"updated_at,omitempty"`
 }
 
 type ContractSeverancePutReq struct {
-	g.Meta                            `path:"/settings/contract-severance" method:"put" tags:"Payroll Policy Settings" summary:"Update contract severance policy"`
-	IsSeparate                        bool `json:"is_separate"`
-	LastSalaryIncluded                bool `json:"last_salary_included"`
-	ProbationSeveranceEnabled         bool `json:"probation_severance_enabled"`
-	ContractSeveranceEnabled          bool `json:"contract_severance_enabled"`
-	IncludeTerminationPayment         bool `json:"include_termination_payment"`
-	SeparatedMealAllowanceIncluded    bool `json:"separated_meal_allowance_included"`
-	SeparatedLunchAllowanceIncluded   bool `json:"separated_lunch_allowance_included"`
-	SeparatedAnnualLeaveIncluded      bool `json:"separated_annual_leave_included"`
-	SeparatedMaternityLeaveIncluded   bool `json:"separated_maternity_leave_included"`
+	g.Meta                          `path:"/settings/contract-severance" method:"put" tags:"Payroll Policy Settings" summary:"Update contract severance policy"`
+	IsSeparate                      bool `json:"is_separate"`
+	LastSalaryIncluded              bool `json:"last_salary_included"`
+	ProbationSeveranceEnabled       bool `json:"probation_severance_enabled"`
+	ContractSeveranceEnabled        bool `json:"contract_severance_enabled"`
+	IncludeTerminationPayment       bool `json:"include_termination_payment"`
+	SeparatedMealAllowanceIncluded  bool `json:"separated_meal_allowance_included"`
+	SeparatedLunchAllowanceIncluded bool `json:"separated_lunch_allowance_included"`
+	SeparatedAnnualLeaveIncluded    bool `json:"separated_annual_leave_included"`
+	SeparatedMaternityLeaveIncluded bool `json:"separated_maternity_leave_included"`
 }
 
 type ContractSeverancePutRes struct{}
@@ -370,14 +370,14 @@ type ExceedOvertimePaymentGetReq struct {
 }
 
 type ExceedOvertimePaymentGetRes struct {
-	IsSeparated                 bool    `json:"is_separated"`
+	IsSeparated                bool    `json:"is_separated"`
 	OtMealAllowancePerHourRiel float64 `json:"ot_meal_allowance_per_hour_riel"`
-	UpdatedAt                   string  `json:"updated_at,omitempty"`
+	UpdatedAt                  string  `json:"updated_at,omitempty"`
 }
 
 type ExceedOvertimePaymentPutReq struct {
-	g.Meta                      `path:"/settings/exceed-overtime-payment" method:"put" tags:"Payroll Policy Settings" summary:"Update exceed overtime payment policy"`
-	IsSeparated                 bool    `json:"is_separated"`
+	g.Meta                     `path:"/settings/exceed-overtime-payment" method:"put" tags:"Payroll Policy Settings" summary:"Update exceed overtime payment policy"`
+	IsSeparated                bool    `json:"is_separated"`
 	OtMealAllowancePerHourRiel float64 `json:"ot_meal_allowance_per_hour_riel" v:"min:0"`
 }
 
@@ -392,7 +392,7 @@ type EmploymentContractStageSettingGetReq struct {
 }
 
 type EmploymentContractStageSettingGetRes struct {
-	ProbationDurationMonths      int    `json:"probation_duration_months"`
+	ProbationDurationMonths     int    `json:"probation_duration_months"`
 	FdcRenewalDurationMonths    int    `json:"fdc_renewal_duration_months"`
 	FdcCumulativeCapMonths      int    `json:"fdc_cumulative_cap_months"`
 	FdcBridgeDurationMonths     int    `json:"fdc_bridge_duration_months"`
@@ -405,7 +405,7 @@ type EmploymentContractStageSettingGetRes struct {
 
 type EmploymentContractStageSettingPutReq struct {
 	g.Meta                      `path:"/settings/employment-contract-stage" method:"put" tags:"Workforce Stage Settings" summary:"Update contract stage progression policy"`
-	ProbationDurationMonths      int    `json:"probation_duration_months" v:"required|min:1"`
+	ProbationDurationMonths     int    `json:"probation_duration_months" v:"required|min:1"`
 	FdcRenewalDurationMonths    int    `json:"fdc_renewal_duration_months" v:"required|min:1"`
 	FdcCumulativeCapMonths      int    `json:"fdc_cumulative_cap_months" v:"required|min:1"`
 	FdcBridgeDurationMonths     int    `json:"fdc_bridge_duration_months" v:"min:0"`
@@ -416,3 +416,37 @@ type EmploymentContractStageSettingPutReq struct {
 }
 
 type EmploymentContractStageSettingPutRes struct{}
+
+// ----------------------------------------------------------------------------
+// 13. Profile Setting (One-row per tenant — hiring/ID/wage/contract-end policy)
+// ----------------------------------------------------------------------------
+
+type ProfileSettingGetReq struct {
+	g.Meta `path:"/settings/profile" method:"get" tags:"Workforce Stage Settings" summary:"Get tenant profile policy settings"`
+}
+
+type ProfileSettingGetRes struct {
+	AgeRestriction              int     `json:"age_restriction"`
+	NationalIDLengthRestriction int     `json:"national_id_length_restriction"`
+	NssfIDLengthRestriction     int     `json:"nssf_id_length_restriction"`
+	MaxBasicWageMonthly         float64 `json:"max_basic_wage_monthly"`
+	ContractEndPattern          string  `json:"contract_end_pattern"`
+	ContractEndDayThreshold     int     `json:"contract_end_day_threshold"`
+	ContractExpiryAlertDays     int     `json:"contract_expiry_alert_days"`
+	AutoPromoteBasicWageMonthly bool    `json:"auto_promote_basic_wage_monthly"`
+	UpdatedAt                   string  `json:"updated_at,omitempty"`
+}
+
+type ProfileSettingPutReq struct {
+	g.Meta                      `path:"/settings/profile" method:"put" tags:"Workforce Stage Settings" summary:"Update tenant profile policy settings"`
+	AgeRestriction              int     `json:"age_restriction" v:"required|min:14"`
+	NationalIDLengthRestriction int     `json:"national_id_length_restriction" v:"required|min:1"`
+	NssfIDLengthRestriction     int     `json:"nssf_id_length_restriction" v:"required|min:1"`
+	MaxBasicWageMonthly         float64 `json:"max_basic_wage_monthly" v:"required|min:0"`
+	ContractEndPattern          string  `json:"contract_end_pattern" v:"required|in:NORMAL,ROUND_DOWN_MONTH_END,DAY_THRESHOLD_SPLIT"`
+	ContractEndDayThreshold     int     `json:"contract_end_day_threshold" v:"min:1|max:31"`
+	ContractExpiryAlertDays     int     `json:"contract_expiry_alert_days" v:"required|min:1"`
+	AutoPromoteBasicWageMonthly bool    `json:"auto_promote_basic_wage_monthly"`
+}
+
+type ProfileSettingPutRes struct{}

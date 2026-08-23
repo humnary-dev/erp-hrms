@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS plant_payroll_currency_setting_tenant_isolation ON plant_payroll_currency_setting;
+DROP TABLE IF EXISTS plant_payroll_currency_setting;

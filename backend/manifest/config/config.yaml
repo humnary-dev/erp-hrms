@@ -1,0 +1,73 @@
+# MOD-01 HRM Workforce — application configuration.
+# No secrets are committed here — every sensitive value is `${ENV_VAR}` interpolation, resolved by
+# GoFrame's gcfg at load time. Local dev values live in .env (gitignored), loaded via docker-compose
+# or `direnv`/`source .env` — see manifest/config/config.dev.yaml.example for a filled-in template.
+
+server:
+  address: ":${APP_PORT}"
+  openapiPath: "/api.json"
+  swaggerPath: "/swagger"
+  dumpRouterMap: false
+  logPath: "manifest/log"
+  errorLogEnabled: true
+  accessLogEnabled: true
+  errorStack: true
+
+database:
+  logger:
+    level: "all"
+    stdout: true
+  default:
+    link: "pgsql:${DB_USER}:${DB_PASSWORD}@tcp(${DB_HOST}:${DB_PORT})/${DB_NAME}?sslmode=${DB_SSLMODE}"
+    debug: "${DB_DEBUG}"
+    maxIdle: 10
+    maxOpen: 60
+    maxConnLifetime: "30m"
+    queryTimeout: "10s"
+    execTimeout: "15s"
+    tranTimeout: "30s"
+
+logger:
+  level: "${LOG_LEVEL}"
+  format: "json"
+  stdout: true
+  writerColorEnable: false
+  # PII redaction is enforced in code (internal/middleware/pii_redact.go), not by glog config alone —
+  # see that file's doc comment for the field list this filters (national_id, mobile_primary, etc.).
+
+jwt:
+  secret: "${JWT_SECRET}"
+  issuer: "hrms-workforce"
+  accessTokenTTL: "15m"
+  refreshTokenTTL: "168h"
+
+kms:
+  endpoint: "${KMS_ENDPOINT}"
+  region: "${KMS_REGION}"
+  # Data-encryption-key alias the envelope-encryption helper (utility/crypto) unwraps per request.
+  # Never a raw key here — KMS holds the key-encryption-key, the app only ever sees plaintext DEKs
+  # after an unwrap call scoped to the running request.
+  keyAlias: "${KMS_KEY_ALIAS}"
+  # Base64 CiphertextBlob from a one-time `aws kms generate-data-key` bootstrap step — see
+  # utility/crypto/kms_provider.go's doc comment. Never a plaintext key.
+  wrappedDataKey: "${KMS_WRAPPED_DEK}"
+
+objectStorage:
+  endpoint: "${S3_ENDPOINT}"
+  region: "${S3_REGION}"
+  bucket: "${S3_BUCKET}"
+  accessKeyId: "${S3_ACCESS_KEY_ID}"
+  secretAccessKey: "${S3_SECRET_ACCESS_KEY}"
+  useSSL: "${S3_USE_SSL}"
+  presignExpirySeconds: 30 # mandated by §8 security checklist — do not raise without a security sign-off
+
+messageBus:
+  driver: "nats" # NATS JetStream — lighter fit than Kafka at this scale (Phase 2 outbox relay)
+  url: "${NATS_URL}"
+  stream: "hrms-workforce-events"
+
+rateLimit:
+  redisAddr: "${REDIS_ADDR}"
+  bulkImportPerTenantEvery: "5m" # §8: bulk import capped at 1 job per tenant per 5 minutes
+
+env: "${APP_ENV}" # dev | staging | prod

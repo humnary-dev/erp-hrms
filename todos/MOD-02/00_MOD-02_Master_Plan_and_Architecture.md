@@ -39,6 +39,7 @@ graph TD
 | [`05_Shift_Assignment_and_Bulk_Wizard_frontend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/05_Shift_Assignment_and_Bulk_Wizard_frontend.md) | Frontend UI | **Micro-Tasks for deep-gemma**: Single-employee assignment modal, live client-side CBA rule checker, and multi-employee bulk assignment wizard. | Complete |
 | [`06_OT_Authorization_and_Shift_Swap_Queues_frontend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/06_OT_Authorization_and_Shift_Swap_Queues_frontend.md) | Frontend UI | **Micro-Tasks for deep-gemma**: OT approval queue, shift swap request & supervisor approval interface, and holiday swap manager. | Complete |
 | [`07_Conflict_Report_and_Shift_Config_frontend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/07_Conflict_Report_and_Shift_Config_frontend.md) | Frontend UI | **Micro-Tasks for deep-gemma**: Roster conflict & understaffing report with 1-click resolvers, shift type segment configurator, and holiday calendar editor. | Complete |
+| [`08_Frontend_Design_System_Alignment_frontend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/08_Frontend_Design_System_Alignment_frontend.md) | Frontend UI | **Micro-Tasks for deep-gemma**: Restyle Tasks 04–07's screens onto MOD-01's design system (`theme.ts`, `SearchableSelect`, `ConfirmDialog`, header-card+tabs shell) — no behavior/API changes. | Not Started |
 
 ---
 

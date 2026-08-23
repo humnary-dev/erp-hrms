@@ -2,7 +2,7 @@
 
 **Source:** Conversation request, 2026-08-23. User asked for Global Search's employee matching to also cover `telephone1`, `telephone2`, `nationalNo`, `nssfNo`, `name`, `otherName`.
 
-**Status:** Not started. Investigation below maps each requested field to its real column and flags two things that block a straight "just add it to search" implementation — see Open Design Questions.
+**Status (2026-08-23):** Backend shipped. Decisions made in conversation: (1) exact-match via hash columns for `mobile_primary`/`mobile_secondary`/`national_id` (Open Question 1, option (a)); (2) "otherName" was a misnomer for `preferred_name`, which already exists on `employees` and just needed wiring into search (Open Question 2 resolved — not the contract's `other_name`, no new column needed). Frontend section below is still open (no display change was requested).
 
 ---
 
@@ -56,21 +56,27 @@ These are materially different amounts of work (one is a schema change touching 
 
 ---
 
-## Backend — Task Breakdown
+## Backend — Shipped 2026-08-23
 
-### Backend Task 1 — `nssf_no` into search (no open questions, cheap, do first)
-- [ ] Add `"nssf_no"` to `SearchColumns` in `employee_registry_service.go:41`.
-- [ ] Add `"nssf_no"` to `employeeListFields` (`employee_registry_service.go:31-37`) and to `EmployeeListItem` (`api/v1/workforce/employees.go`) plus its mapping in `employee_registry_mapping.go`, mirroring how `EL-HR-01` added other list fields — it's already on `EmployeeDetail`, just missing from the list/search path.
+### Backend Task 1 — `nssf_no` / `preferred_name` into search — done
+- [x] Added `"nssf_no"`, `"preferred_name"` to `SearchColumns` (`employee_registry_service.go:41`, `preferred_name` was already selected but never searched).
+- [x] Added `"nssf_no"` to `employeeListFields` and to `EmployeeListItem` (`api/v1/workforce/employees.go`) plus its mapping in `employee_registry_mapping.go` — it was already on `EmployeeDetail`, just missing from the list/search path.
 
-### Backend Task 2 — `mobile_primary` / `mobile_secondary` / `national_id` into search
-**Blocked on Open Design Question 1.** Once (a) or (b) is picked:
-- (a): migration adding `mobile_primary_hash`/`mobile_secondary_hash`, populate on insert/update (same hook site as `national_id_hash`, `piiEncryptOnInsert`/`piiEncryptOnUpdate` in `crypto_hook.go` or wherever `national_id_hash` is currently set — locate that call site first), add equality clauses (not `ILIKE`) against the three hash columns in the search path, keyed off the raw query hashed the same way before comparison.
-- (b): add a bounded decrypt-and-scan fallback in `employee_registry_service.go`'s list logic, following `duplicate.go`'s existing pattern, merged with the SQL-side `SearchColumns` hits.
+### Backend Task 2 — `mobile_primary` / `mobile_secondary` / `national_id` into search — done
+**Resolved: option (a), exact-match via hash columns.**
+- [x] Migration `000072_employee_mobile_hash_columns` adds `mobile_primary_hash`/`mobile_secondary_hash` (`VARCHAR(64)`, indexed, not unique — unlike `national_id_hash`, since sharing a phone number is expected) plus a down migration.
+- [x] Extended `dbkit`'s shared list mechanism rather than special-casing this one endpoint: `ListOptions.ExactMatchColumns` + `ListParams.SearchExact` (`internal/dbkit/pagination.go`) let `Lister.filtered` OR exact-equality clauses into the same search expression as the `ILIKE` ones, keyed off a caller-precomputed value (dbkit stays crypto-agnostic). Reusable by any other table that ends up needing the same encrypted-column-search pattern.
+- [x] `employee_registry_service.go`: `ExactMatchColumns: []string{"national_id_hash", "mobile_primary_hash", "mobile_secondary_hash"}`, `SearchExact` computed via new `employeeSearchExact()` (wraps `crypto.HashForLookup`, mirrors `national_id_hash`'s existing scheme).
+- [x] `Create` now also sets `mobile_primary_hash`/`mobile_secondary_hash` alongside the existing `national_id_hash` (new `mobileHashOrNil` helper in `util.go` for the optional secondary field). `Patch` recomputes both hash columns whenever `mobile_primary`/`mobile_secondary` change, so an edited phone number doesn't go stale in search — verified via manual PATCH test (old number stopped matching, new one matched immediately).
+- [x] `hack/backfill-mobile-hash` + `workforce.BackfillMobileHashes` (one-time-per-environment, same shape as `hack/kms-bootstrap`/`hack/retention-purge`): decrypts existing employees' `mobile_primary`/`mobile_secondary` via `dbkit`'s select hook and populates the hash columns for rows created before migration `000072`. Run once per environment after applying the migration.
+- **Known gap, not introduced by this change:** `dev_seed.sql` inserts `mobile_primary`/`national_id` as raw plaintext via direct SQL, bypassing the app's encrypt-on-insert hook entirely (pre-existing, separate from this task — surfaced earlier in this same conversation as the "message authentication failed" decrypt errors). Running the backfill against seed data hashes an empty string for every seeded employee (decrypt-on-select fails and nulls the field, same root cause), so seed employees aren't phone/ID-searchable until that seed bug is fixed independently. Verified the real create/search/patch path end-to-end instead, using a freshly created employee through the actual API (properly encrypted), then deleted it.
 
-### Backend Task 3 — `otherName`
-**Blocked on Open Design Question 2.**
-- (a): new migration `ALTER TABLE employees ADD COLUMN other_name VARCHAR(120)`, add to `EmployeeListItem`/`EmployeeDetail`, insert/update paths, and `SearchColumns`.
-- (b): join `tbl_employment_contract`/`tbl_employee_contract.other_name` into the employee list query (via `latest_contract` the same way `EmployeeContractBrief` is already assembled) and add it to `SearchColumns` as a joined-table column — confirm `dbkit.Lister`'s `ILIKE`-column mechanism supports a qualified/joined column name, or whether the search clause needs to be built manually for this one field.
+### Backend Task 3 — `preferred_name` (clarified from "otherName") — done
+**Resolved in conversation: the ask was `preferred_name`, not a new column or the contract's `other_name`.** `preferred_name` already existed on `employees`, already in `employeeListFields`/`EmployeeListItem`/mapping and Create/Patch — the only gap was search, closed by Task 1 above. No migration, no new column.
+
+### Verification
+- `go build ./...`, `go vet ./...`, `go test ./...` all clean.
+- Manual API test (HR_ADMIN dev-token): created an employee with distinct `mobile_primary`/`mobile_secondary`/`national_id`/`preferred_name`, patched in `nssf_no`. Confirmed via `GET /employees?search=...`: exact hits on full phone numbers, national ID, full `nssf_no` substring, `preferred_name`, `full_name`; correctly **missed** on partial phone/national-ID substrings (expected — exact-match only) and on unrelated terms. Patched `mobile_primary` to a new number and confirmed the old number stopped matching while the new one matched immediately. Cleaned up the test employee afterward.
 
 ---
 

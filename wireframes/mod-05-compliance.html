@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=1440">
+<title>FactoryHRMS — MOD-05 Compliance & Safety</title>
+<link rel="stylesheet" href="shared.css">
+<style>a.emp-link{color:var(--text-primary);text-decoration:none;}a.emp-link:hover{color:var(--accent);text-decoration:underline;}</style></head><body>
+<div class="mod-topbar"><div class="topbar-logo">⚙ FactoryHRMS <span class="erp-badge">ERP</span></div><a href="index.html" class="hub-link">⌂ Hub</a><div class="topbar-sep"></div><a href="mod-01-workforce.html" class="mod-link"><span>👥</span> Workforce <span class="mbadge">01</span></a><a href="mod-02-roster.html" class="mod-link"><span>📅</span> Roster <span class="mbadge">02</span></a><a href="mod-03-ta.html" class="mod-link"><span>⏱</span> T&amp;A <span class="mbadge">03</span></a><a href="mod-04-payroll.html" class="mod-link"><span>💰</span> Payroll <span class="mbadge">04</span></a><a href="mod-05-compliance.html" class="mod-link current"><span>🦺</span> Compliance <span class="mbadge">05</span></a><a href="mod-06-analytics.html" class="mod-link"><span>📈</span> Analytics <span class="mbadge">06</span></a><a href="mod-07-ess.html" class="mod-link"><span>📱</span> ESS <span class="mbadge">07</span></a><div class="topbar-user"><span class="topbar-tenant">PT. Steel Indo · Surabaya</span><div class="topbar-avatar">AR</div></div></div><div class="screen-tabbar"><div class="screen-tab active" id="ctab1" onclick="showScreen('c1',this)"><span class="tnum">5.1</span> Safety Dashboard</div>
+  <div class="screen-tab" id="ctab2" onclick="showScreen('c2',this)"><span class="tnum">5.2</span> Certificate Registry</div>
+  <div class="screen-tab" id="ctab3" onclick="showScreen('c3',this)"><span class="tnum">5.3</span> Incident Log</div>
+  <div class="screen-tab" id="ctab4" onclick="showScreen('c4',this)"><span class="tnum">5.4</span> Safety Training</div></div><div id="c1" class="screen active">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Compliance &amp; Safety › Dashboard</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">📄 Monthly Report</button><button class="btn btn-primary">🚨 Log Incident</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Compliance &amp; Safety</div>
+<div class="sb-item active" onclick="showScreen('c1',document.getElementById('ctab1'))"><span class="sb-icon">🛡</span>Safety Dashboard</div>
+<div class="sb-item" onclick="showScreen('c2',document.getElementById('ctab2'))"><span class="sb-icon">📜</span>Certificate Registry</div>
+<div class="sb-item" onclick="showScreen('c3',document.getElementById('ctab3'))"><span class="sb-icon">🚨</span>Incident Log<span class="sb-count warn">2</span></div>
+<div class="sb-item" onclick="showScreen('c4',document.getElementById('ctab4'))"><span class="sb-icon">📚</span>Safety Training</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-06-analytics.html'"><span class="sb-icon">📈</span>Analytics</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Compliance</span><span class="sep">›</span><span>Safety Dashboard</span></div>
+    <div class="page-title">Safety Dashboard · July 2025</div><div class="page-sub">Surabaya Plant · OHSAS 18001 aligned · 487 employees</div></div></div>
+    <div class="stat-strip cols-5">
+      <div class="stat-card"><div class="stat-label">Safety Score</div><div class="stat-val text-success">87/100</div><div class="stat-delta up">▲ 3pts vs last month</div></div>
+      <div class="stat-card"><div class="stat-label">Days Without Incident</div><div class="stat-val text-success">142</div><div class="stat-delta">LTI-free streak</div></div>
+      <div class="stat-card"><div class="stat-label">LTIFR</div><div class="stat-val">1.2</div><div class="stat-delta">per 1M hrs · target &lt;2</div></div>
+      <div class="stat-card"><div class="stat-label">Certs Expiring &lt;30d</div><div class="stat-val text-warning">8</div><div class="stat-delta">renewal needed</div></div>
+      <div class="stat-card"><div class="stat-label">Open Incidents</div><div class="stat-val text-danger">2</div><div class="stat-delta">under investigation</div></div>
+    </div>
+    <div class="content-pad"><div class="grid-2">
+      <div class="panel"><div class="panel-head">Safety KPIs — July 2025</div><div class="panel-body">
+        <div class="kv"><span class="kv-label">Near Misses Reported</span><span class="kv-value">5</span></div>
+        <div class="kv"><span class="kv-label">First Aid Cases</span><span class="kv-value">3</span></div>
+        <div class="kv"><span class="kv-label">Lost Time Injuries</span><span class="kv-value text-danger">1</span></div>
+        <div class="kv"><span class="kv-label">PPE Compliance Rate</span><span class="kv-value text-success">96.2%</span></div>
+        <div class="kv"><span class="kv-label">Safety Training Hours</span><span class="kv-value">324h</span></div>
+        <div class="kv"><span class="kv-label">Toolbox Talks Done</span><span class="kv-value">18 / 22</span></div>
+      </div></div>
+      <div class="panel"><div class="panel-head">Top Risk Areas</div><div class="panel-body">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Welding Station B</span><span class="fw7" style="color:var(--danger);">HIGH</span></div>
+            <div style="height:6px;background:var(--surface-2);border-radius:3px;"><div style="height:6px;border-radius:3px;background:var(--danger);width:82%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Forklift Zone</span><span class="fw7" style="color:var(--warning);">MED</span></div>
+            <div style="height:6px;background:var(--surface-2);border-radius:3px;"><div style="height:6px;border-radius:3px;background:var(--warning);width:58%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Chemical Storage</span><span class="fw7" style="color:var(--warning);">MED</span></div>
+            <div style="height:6px;background:var(--surface-2);border-radius:3px;"><div style="height:6px;border-radius:3px;background:var(--warning);width:44%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Assembly Line 3</span><span class="fw7" style="color:var(--success);">LOW</span></div>
+            <div style="height:6px;background:var(--surface-2);border-radius:3px;"><div style="height:6px;border-radius:3px;background:var(--success);width:22%;"></div></div>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+  </div>
+</div></div><div id="c2" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Compliance › Certificate Registry</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export</button><button class="btn btn-primary">+ Add Certificate</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Compliance &amp; Safety</div>
+<div class="sb-item active" onclick="showScreen('c1',document.getElementById('ctab1'))"><span class="sb-icon">🛡</span>Safety Dashboard</div>
+<div class="sb-item" onclick="showScreen('c2',document.getElementById('ctab2'))"><span class="sb-icon">📜</span>Certificate Registry</div>
+<div class="sb-item" onclick="showScreen('c3',document.getElementById('ctab3'))"><span class="sb-icon">🚨</span>Incident Log<span class="sb-count warn">2</span></div>
+<div class="sb-item" onclick="showScreen('c4',document.getElementById('ctab4'))"><span class="sb-icon">📚</span>Safety Training</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-06-analytics.html'"><span class="sb-icon">📈</span>Analytics</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Compliance</span><span class="sep">›</span><span>Certificate Registry</span></div>
+    <div class="page-title">Certificate Registry</div><div class="page-sub">287 active certs · 8 expiring &lt;30 days · 3 expired</div></div></div>
+    <div class="toolbar">
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);font-size:11px;font-weight:600;color:var(--danger);">🔴 Expired · 3</div>
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);font-size:11px;font-weight:600;color:var(--warning);">🟡 Expiring &lt;30d · 8</div>
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);font-size:11px;font-weight:600;color:var(--success);">🟢 Valid · 276</div>
+      <div class="toolbar-sep"></div>
+      <select class="select"><option>All Types</option><option>K3 Welder</option><option>Forklift</option><option>Electrical</option></select>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>EMPLOYEE</th><th>CERT TYPE</th><th>CERT NO.</th><th>ISSUER</th><th>ISSUED</th><th>EXPIRES</th><th>STATUS</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(239,68,68,.04);">
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Budi Wicaksono</a><div class="emp-code">EMP-00412</div></div></div></td>
+        <td class="fw7">K3 Welder (SMAW)</td><td class="mono muted">WLD-2021-00412</td><td class="muted">Depnaker</td>
+        <td class="mono muted">2021-08-15</td><td class="mono text-danger">2024-08-15 ✗</td>
+        <td><span class="cert cert-exp">EXPIRED</span></td>
+        <td style="text-align:right;"><button class="btn btn-danger btn-sm">Renew Now</button></td>
+      </tr>
+      <tr style="background:rgba(245,158,11,.03);">
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Rizky Kurniawan</a><div class="emp-code">EMP-01102</div></div></div></td>
+        <td class="fw7">SIO Forklift</td><td class="mono muted">FLK-2022-01102</td><td class="muted">Disnaker Surabaya</td>
+        <td class="mono muted">2022-09-01</td><td class="mono text-warning">2025-08-12</td>
+        <td><span class="cert cert-soon">EXPIRING</span></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Schedule Renewal</button></td>
+      </tr>
+      <tr>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#22C55E,#16A34A);">AH</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Ahmad Hidayat</a><div class="emp-code">EMP-00093</div></div></div></td>
+        <td class="fw7">PUIL Electrical Tech</td><td class="mono muted">ELC-2023-00093</td><td class="muted">PLN Cert. Div.</td>
+        <td class="mono muted">2023-03-10</td><td class="mono text-success">2026-03-10</td>
+        <td><span class="cert cert-ok">VALID</span></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">View</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><div id="c3" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Compliance › Incident Log</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export LTIFR Report</button><button class="btn btn-primary">🚨 Log New Incident</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Compliance &amp; Safety</div>
+<div class="sb-item active" onclick="showScreen('c1',document.getElementById('ctab1'))"><span class="sb-icon">🛡</span>Safety Dashboard</div>
+<div class="sb-item" onclick="showScreen('c2',document.getElementById('ctab2'))"><span class="sb-icon">📜</span>Certificate Registry</div>
+<div class="sb-item" onclick="showScreen('c3',document.getElementById('ctab3'))"><span class="sb-icon">🚨</span>Incident Log<span class="sb-count warn">2</span></div>
+<div class="sb-item" onclick="showScreen('c4',document.getElementById('ctab4'))"><span class="sb-icon">📚</span>Safety Training</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-06-analytics.html'"><span class="sb-icon">📈</span>Analytics</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Compliance</span><span class="sep">›</span><span>Incident Log</span></div>
+    <div class="page-title">Incident Log · 2025</div><div class="page-sub">5 incidents YTD · LTIFR 1.2 · 2 under investigation</div></div></div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>ID</th><th>DATE</th><th>EMPLOYEE</th><th>TYPE</th><th>SEVERITY</th><th>LOCATION</th><th>LOST DAYS</th><th>STATUS</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(239,68,68,.04);">
+        <td class="mono text-accent">#INC-025</td><td class="mono muted">Jul 18, 2025</td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">WS</div><div><div class="emp-name">Wahyu Santoso</div><div class="emp-code">EMP-00221</div></div></div></td>
+        <td class="fw7">LTI — Flash Burn</td>
+        <td><span class="badge badge-suspended"><span class="badge-dot"></span>HIGH</span></td>
+        <td class="muted" style="font-size:11px;">Welding Bay B3</td>
+        <td class="text-danger fw7">4</td>
+        <td><span class="badge badge-info"><span class="badge-dot"></span>INVESTIGATING</span></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Open Report</button></td>
+      </tr>
+      <tr style="background:rgba(245,158,11,.03);">
+        <td class="mono text-accent">#INC-024</td><td class="mono muted">Jul 9, 2025</td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">NS</div><div><div class="emp-name">Nur Salim</div><div class="emp-code">EMP-00458</div></div></div></td>
+        <td class="fw7">Near Miss — Forklift</td>
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>MED</span></td>
+        <td class="muted" style="font-size:11px;">Warehouse Zone C</td>
+        <td class="text-success fw7">0</td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>CLOSED</span></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">View</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><div id="c4" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Compliance › Safety Training Schedule</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">📅 Add Training</button><button class="btn btn-primary">⬇ Export</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Compliance &amp; Safety</div>
+<div class="sb-item active" onclick="showScreen('c1',document.getElementById('ctab1'))"><span class="sb-icon">🛡</span>Safety Dashboard</div>
+<div class="sb-item" onclick="showScreen('c2',document.getElementById('ctab2'))"><span class="sb-icon">📜</span>Certificate Registry</div>
+<div class="sb-item" onclick="showScreen('c3',document.getElementById('ctab3'))"><span class="sb-icon">🚨</span>Incident Log<span class="sb-count warn">2</span></div>
+<div class="sb-item" onclick="showScreen('c4',document.getElementById('ctab4'))"><span class="sb-icon">📚</span>Safety Training</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-06-analytics.html'"><span class="sb-icon">📈</span>Analytics</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Compliance</span><span class="sep">›</span><span>Safety Training</span></div>
+    <div class="page-title">Safety Training Schedule · 2025</div><div class="page-sub">12 programs · 87% completion rate YTD</div></div></div>
+    <div class="stat-strip cols-4">
+      <div class="stat-card"><div class="stat-label">Completion Rate</div><div class="stat-val text-success">87%</div><div class="stat-delta">YTD</div></div>
+      <div class="stat-card"><div class="stat-label">Hours Delivered</div><div class="stat-val">2,840h</div><div class="stat-delta">YTD</div></div>
+      <div class="stat-card"><div class="stat-label">Upcoming (30d)</div><div class="stat-val text-accent">4</div><div class="stat-delta">sessions</div></div>
+      <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-val text-danger">2</div><div class="stat-delta">programs</div></div>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>PROGRAM</th><th>TYPE</th><th>TARGET DEPT</th><th>SCHEDULED</th><th>TRAINER</th><th>MANDATORY</th><th>COMPLETION</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(245,158,11,.03);">
+        <td class="fw7">Fire Evacuation Drill</td><td class="muted" style="font-size:11px;">Emergency Response</td><td class="muted" style="font-size:11px;">All Plant</td>
+        <td class="mono text-warning">Jul 30, 2025</td><td class="muted">PT. Safety Pro</td>
+        <td><span class="cert cert-ok">YES</span></td><td><div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:2px;"><div style="width:0%;height:5px;background:var(--warning);border-radius:2px;"></div></div><span style="font-size:10px;">0%</span></div></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Manage</button></td>
+      </tr>
+      <tr><td class="fw7">K3 Welding Refresher</td><td class="muted" style="font-size:11px;">Technical Safety</td><td class="muted" style="font-size:11px;">Fabrication</td>
+        <td class="mono">Aug 5, 2025</td><td class="muted">Internal K3</td>
+        <td><span class="cert cert-ok">YES</span></td><td><div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:2px;"><div style="width:0%;height:5px;background:var(--success);border-radius:2px;"></div></div><span style="font-size:10px;">0%</span></div></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Manage</button></td>
+      </tr>
+      <tr><td class="fw7">PPE Proper Use</td><td class="muted" style="font-size:11px;">General Safety</td><td class="muted" style="font-size:11px;">All Depts</td>
+        <td class="mono text-success">Jun 15, 2025</td><td class="muted">Safety Officer</td>
+        <td><span class="cert cert-ok">YES</span></td><td><div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:2px;"><div style="width:94%;height:5px;background:var(--success);border-radius:2px;"></div></div><span style="font-size:10px;color:var(--success);">94%</span></div></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm">View</button></td>
+      </tr>
+      <tr style="background:rgba(239,68,68,.03);">
+        <td class="fw7">Chemical Handling SOP</td><td class="muted" style="font-size:11px;">Hazmat</td><td class="muted" style="font-size:11px;">Maintenance</td>
+        <td class="mono text-danger">May 1, 2025 ✗</td><td class="muted">—</td>
+        <td><span class="cert cert-ok">YES</span></td><td><div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:2px;"><div style="width:32%;height:5px;background:var(--danger);border-radius:2px;"></div></div><span style="font-size:10px;color:var(--danger);">32%</span></div></td>
+        <td style="text-align:right;"><button class="btn btn-danger btn-sm">Reschedule</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><script>
+function showScreen(id,el){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.screen-tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');if(el)el.classList.add('active');}
+</script></body></html>

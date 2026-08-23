@@ -1,0 +1,22 @@
+apiVersion: v2
+name: hrms-tenant
+description: Factory HRMS — Per-Tenant Silo Deployment Chart
+type: application
+version: 1.0.0
+appVersion: "2.1.4"
+
+keywords:
+  - hrms
+  - manufacturing
+  - multi-tenant
+  - saas
+
+maintainers:
+  - name: HRMS Platform Team
+    email: platform@yourhrms.com
+
+dependencies:
+  - name: redis
+    version: "18.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: redis.enabled

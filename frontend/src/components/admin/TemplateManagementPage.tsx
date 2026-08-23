@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import StatusToast from "@/components/ui/StatusToast";
+import PdfViewerModal from "@/components/ui/PdfViewerModal";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useConfirm } from "@/hooks/useConfirmDialog";
@@ -59,6 +60,23 @@ export default function TemplateManagementPage() {
   const isSystemAdmin = role === "SYSTEM_ADMIN";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
+
+  const [pdfModalState, setPdfModalState] = useState<{
+    isOpen: boolean;
+    url: string | null;
+    title: string;
+    subtitle: string;
+    filename: string;
+    isLoading: boolean;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    url: null,
+    title: "Template Preview",
+    subtitle: "",
+    filename: "template.pdf",
+    isLoading: false,
+  });
   const confirm = useConfirm();
   const { showDependencyBlocked } = useDependencyBlockedDialog();
 
@@ -167,18 +185,30 @@ export default function TemplateManagementPage() {
   };
 
   const handleDownloadPdf = async (template: TemplateDTO) => {
-    // Open the tab synchronously, in direct response to the click — see useDownloadTemplatePdfMutation's
-    // doc comment for why this can't wait for the presign round trip first.
-    const previewWindow = window.open("", "_blank");
+    const filename = `${template.name.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: `Template Preview - ${template.name}`,
+      subtitle: `${template.type} • ${template.file_name}`,
+      filename,
+      isLoading: true,
+      errorMessage: null,
+    });
+
     try {
       const result = await downloadPdfMutation.mutateAsync(template.id);
-      if (previewWindow) {
-        previewWindow.location.href = result.url;
-      } else {
-        window.open(result.url, "_blank");
-      }
+      setPdfModalState((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+      }));
     } catch (err: unknown) {
-      previewWindow?.close();
+      setPdfModalState((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to convert / load PDF preview.",
+      }));
       flashError(err instanceof Error ? err.message : "Failed to convert / download PDF.");
     }
   };
@@ -635,6 +665,18 @@ export default function TemplateManagementPage() {
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Supported formats: OpenDocument Text (.odt), Microsoft Word (.doc, .docx)
       </p>
+
+      {/* Embedded In-App PDF Preview Modal */}
+      <PdfViewerModal
+        isOpen={pdfModalState.isOpen}
+        onClose={() => setPdfModalState((prev) => ({ ...prev, isOpen: false }))}
+        url={pdfModalState.url}
+        title={pdfModalState.title}
+        subtitle={pdfModalState.subtitle}
+        filename={pdfModalState.filename}
+        isLoading={pdfModalState.isLoading}
+        errorMessage={pdfModalState.errorMessage}
+      />
     </div>
   );
 }

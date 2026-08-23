@@ -1,0 +1,3203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920">
+<title>MOD-01 HRM Workforce — Wireframes</title>
+<style>
+  /* ─── DESIGN TOKENS ─── */
+  :root {
+    --bg:          #0F172A;
+    --surface:     #1E293B;
+    --surface-2:   #273449;
+    --surface-3:   #334155;
+    --border:      #334155;
+    --border-subtle: #1E293B;
+    --text-primary:   #F1F5F9;
+    --text-secondary: #94A3B8;
+    --text-muted:     #64748B;
+    --accent:      #38BDF8;
+    --accent-dim:  #0EA5E9;
+    --success:     #22C55E;
+    --warning:     #F59E0B;
+    --danger:      #EF4444;
+    --info:        #818CF8;
+
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #020617;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ─── SCREEN TAB NAV ─── */
+  .nav-tabs {
+    position: fixed;
+    top: 44px; left: 0; right: 0;
+    z-index: 1000;
+    display: flex;
+    background: #0A1628;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    gap: 0;
+    height: 44px;
+    align-items: stretch;
+  }
+  .nav-module-label {
+    display: flex; align-items: center;
+    font-size: 9px; font-weight: 800; letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 14px 0 4px;
+    border-right: 1px solid var(--border);
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+  .nav-tab {
+    display: flex; align-items: center;
+    padding: 0 16px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    border-bottom: 2px solid transparent;
+    transition: all .12s;
+    white-space: nowrap;
+    gap: 6px;
+  }
+  .nav-tab:hover  { color: var(--text-primary); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,.04); }
+  .nav-tab .tab-num { font-size: 9px; opacity: .6; font-family: var(--font-mono); }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; min-height: 100vh; padding-top: 92px; }
+  .screen.active { display: block; }
+
+  /* ─── MODULE NAV ─── */
+  .mod-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    background: #020617;
+    border-bottom: 1px solid #1E293B;
+    padding: 0 16px;
+    gap: 2px;
+    height: 44px;
+  }
+  .mod-nav-logo {
+    font-size: 12px; font-weight: 800; color: var(--accent);
+    letter-spacing: -.3px; margin-right: 16px;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .mod-nav-logo .badge { font-size: 8px; background: var(--accent); color: #000; padding: 1px 5px; border-radius: 2px; font-weight: 700; }
+  .mod-nav-sep { width: 1px; height: 20px; background: #334155; margin: 0 8px; }
+  .mod-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 11px; font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all .12s;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .mod-item:hover:not(.mod-disabled) { color: var(--text-secondary); background: var(--surface); }
+  .mod-item.mod-active { color: var(--accent); background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.25); }
+  .mod-item.mod-disabled { opacity: .3; cursor: not-allowed; font-size: 10px; }
+  .mod-item .mod-badge {
+    font-size: 8px; font-weight: 700;
+    background: var(--surface-3); color: var(--text-muted);
+    padding: 1px 4px; border-radius: 3px; letter-spacing: .3px;
+  }
+  .mod-item.mod-active .mod-badge { background: rgba(56,189,248,.2); color: var(--accent); }
+  .mod-item.mod-disabled .mod-badge { background: var(--surface-2); }
+
+  /* ─── SHARED SHELL ─── */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: 56px 1fr;
+    min-height: calc(100vh - 48px);
+  }
+
+  /* top bar */
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    gap: 16px;
+  }
+  .logo {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -.3px;
+    margin-right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .logo .badge {
+    font-size: 9px;
+    background: var(--accent);
+    color: #000;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+    letter-spacing: .5px;
+  }
+  .topbar-title {
+    font-size: 13px;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .topbar-icon {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 12px 0;
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    margin-bottom: 8px;
+  }
+  .sidebar-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 6px 16px 4px;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    border-left: 2px solid transparent;
+    transition: all .1s;
+  }
+  .sidebar-item:hover { background: var(--surface-2); color: var(--text-primary); }
+  .sidebar-item.active {
+    background: rgba(56,189,248,.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .sidebar-icon { font-size: 14px; width: 18px; text-align: center; }
+  .sidebar-count {
+    margin-left: auto;
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .sidebar-count.warn { background: rgba(245,158,11,.15); color: var(--warning); }
+
+  /* content */
+  .content {
+    background: var(--bg);
+    overflow: auto;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all .1s;
+    white-space: nowrap;
+  }
+  .btn-primary   { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #7DD3FC; }
+  .btn-secondary { background: var(--surface-2); color: var(--text-primary); border-color: var(--border); }
+  .btn-secondary:hover { background: var(--surface-3); }
+  .btn-ghost     { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); }
+  .btn-danger    { background: rgba(239,68,68,.15); color: var(--danger); border-color: rgba(239,68,68,.3); }
+  .btn-sm        { padding: 4px 10px; font-size: 11px; }
+  .btn-icon      { padding: 7px; }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .3px;
+  }
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .badge-active   { background: rgba(34,197,94,.12);  color: var(--success); }
+  .badge-active   .badge-dot { background: var(--success); }
+  .badge-probation{ background: rgba(245,158,11,.12); color: var(--warning); }
+  .badge-probation .badge-dot { background: var(--warning); }
+  .badge-suspended{ background: rgba(239,68,68,.12);  color: var(--danger); }
+  .badge-suspended .badge-dot { background: var(--danger); }
+  .badge-terminated{background: rgba(100,116,139,.15);color: var(--text-muted); }
+  .badge-terminated .badge-dot { background: var(--text-muted); }
+  .badge-contract { background: rgba(129,140,248,.12); color: var(--info); }
+  .badge-contract .badge-dot { background: var(--info); }
+  .badge-permanent{ background: rgba(56,189,248,.10); color: var(--accent); }
+  .badge-permanent .badge-dot { background: var(--accent); }
+  .badge-cert {
+    background: rgba(34,197,94,.1);
+    color: var(--success);
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .badge-cert.exp { background: rgba(239,68,68,.1); color: var(--danger); }
+  .badge-cert.soon{ background: rgba(245,158,11,.1); color: var(--warning); }
+
+  /* ─── INPUTS ─── */
+  .input {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: var(--radius-md);
+    padding: 7px 12px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+    outline: none;
+    transition: border-color .1s;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input::placeholder { color: var(--text-muted); }
+  .select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: var(--radius-md);
+    padding: 7px 28px 7px 12px;
+    font-size: 12px;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+  }
+  .input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .input-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .input-wrap .input { padding-left: 32px; }
+
+  /* ─── TABLE ─── */
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th {
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  thead th.sortable { cursor: pointer; }
+  thead th.sortable:hover { color: var(--text-primary); }
+  thead th .sort-icon { margin-left: 4px; opacity: .5; }
+  thead th.sorted { color: var(--accent); }
+  thead th.sorted .sort-icon { opacity: 1; }
+  tbody tr {
+    border-bottom: 1px solid var(--border-subtle);
+    cursor: pointer;
+    transition: background .1s;
+  }
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+  tbody tr.selected { background: rgba(56,189,248,.06); }
+  tbody td {
+    padding: 10px 14px;
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+  tbody td.muted { color: var(--text-secondary); }
+  tbody td.mono { font-family: var(--font-mono); font-size: 11px; }
+
+  /* checkbox */
+  .cb {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    display: inline-block;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .cb.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 0;
+    margin-bottom: 20px;
+  }
+  .page-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+  .page-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .breadcrumb {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .breadcrumb span { color: var(--text-secondary); }
+  .breadcrumb .sep { color: var(--text-muted); }
+
+  /* ─── TOOLBAR ─── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 24px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .toolbar-divider {
+    width: 1px; height: 24px;
+    background: var(--border);
+  }
+  .result-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .result-count strong { color: var(--text-secondary); }
+
+  /* ─── CARDS / STATS ─── */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    padding: 0 24px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+  .stat-value { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+  .stat-delta { font-size: 10px; color: var(--text-muted); }
+  .stat-delta.up   { color: var(--success); }
+  .stat-delta.down { color: var(--danger); }
+
+  /* ─── PAGINATION ─── */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .pg-pages { display: flex; gap: 4px; }
+  .pg-btn {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pg-btn.active { background: var(--accent); color: #000; }
+  .pg-btn:hover:not(.active) { background: var(--surface-3); }
+
+  /* ─── PROFILE LAYOUT ─── */
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 20px;
+    padding: 0 24px 24px;
+  }
+  .profile-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .profile-avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .profile-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .profile-emp-code { font-size: 11px; font-family: var(--font-mono); color: var(--accent); margin-bottom: 4px; }
+  .profile-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--border-subtle); font-size: 11px; }
+  .kv-label { color: var(--text-muted); }
+  .kv-value { color: var(--text-primary); font-weight: 500; }
+  .quick-action-list { display: flex; flex-direction: column; gap: 4px; }
+  .quick-action {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .quick-action:hover { color: var(--text-primary); background: var(--surface-3); }
+
+  /* profile tabs */
+  .profile-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    gap: 0;
+  }
+  .profile-tab {
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .profile-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* form grid */
+  .form-section { margin-bottom: 28px; }
+  .form-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .form-row { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+  .form-label.required::after { content: ' *'; color: var(--danger); }
+  .form-value { font-size: 12px; color: var(--text-primary); font-weight: 500; }
+  .form-hint { font-size: 10px; color: var(--text-muted); }
+
+  /* audit trail */
+  .audit-trail { margin-top: 20px; }
+  .audit-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .audit-entry { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-subtle); }
+  .audit-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .audit-dot.info  { background: var(--info); }
+  .audit-dot.warn  { background: var(--warning); }
+  .audit-dot.succ  { background: var(--success); }
+  .audit-dot.danger{ background: var(--danger); }
+  .audit-text { font-size: 12px; color: var(--text-primary); }
+  .audit-sub  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* history tables */
+  .hist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .hist-table th {
+    background: var(--surface-2);
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .hist-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+  .hist-table tr:last-child td { border-bottom: none; }
+  .change-arrow { color: var(--text-muted); margin: 0 6px; }
+  .change-new   { color: var(--success); font-weight: 600; }
+
+  /* timeline bar */
+  .timeline-bar {
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    margin: 12px 0;
+    position: relative;
+    overflow: visible;
+  }
+  .timeline-seg {
+    position: absolute;
+    height: 4px;
+    border-radius: 2px;
+    top: 0;
+  }
+
+  /* ─── WIZARD ─── */
+  .wizard-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px 24px;
+    gap: 0;
+    position: relative;
+  }
+  .wiz-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    z-index: 1;
+    min-width: 120px;
+  }
+  .wiz-step::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: 60px;
+    width: 120px;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .wiz-step:last-child::after { display: none; }
+  .wiz-step.done::after  { background: var(--accent); }
+  .wiz-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg);
+    position: relative;
+    z-index: 1;
+  }
+  .wiz-step.active .wiz-num { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,.08); }
+  .wiz-step.done   .wiz-num { border-color: var(--accent); background: var(--accent); color: #000; }
+  .wiz-label { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .wiz-step.active .wiz-label { color: var(--accent); }
+  .wiz-step.done   .wiz-label { color: var(--text-secondary); }
+
+  .wizard-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 0 24px;
+  }
+
+  .wizard-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+  .wizard-panel-title {
+    font-size: 13px; font-weight: 700; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .wizard-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+    margin-top: 24px;
+  }
+
+  /* field with inline validation */
+  .field-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  .field-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+  .field-label .req { color: var(--danger); }
+  .field-input {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    font-size: 12px;
+    width: 100%;
+  }
+  .field-input.filled { border-color: rgba(56,189,248,.4); }
+  .field-input.error  { border-color: var(--danger); }
+  .field-input.disabled { opacity: .4; cursor: not-allowed; }
+  .field-hint { font-size: 10px; color: var(--text-muted); }
+  .field-error { font-size: 10px; color: var(--danger); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* biometric enrollment */
+  .bio-slot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .bio-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--surface-3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .bio-status { margin-left: auto; }
+  .bio-label { font-size: 12px; font-weight: 500; }
+  .bio-sub   { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+  /* panel section */
+  .panel-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .panel-body { padding: 16px; }
+
+  /* compensation delta */
+  .comp-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600;
+  }
+  .comp-delta.up { color: var(--success); }
+
+  /* floating annotation */
+  .annotation {
+    position: absolute;
+    background: rgba(245,158,11,.9);
+    color: #000;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* ─── MISC ─── */
+  .tag {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px; font-weight: 600;
+    background: var(--surface-3);
+    color: var(--text-muted);
+  }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .mono { font-family: var(--font-mono); font-size: 11px; }
+  .text-muted { color: var(--text-muted); }
+  .text-accent { color: var(--accent); }
+  .text-success { color: var(--success); }
+  .text-warning { color: var(--warning); }
+  .text-danger  { color: var(--danger); }
+  .fw700 { font-weight: 700; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* emp photo placeholder */
+  .emp-row-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* bulk action bar */
+  .bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(56,189,248,.08);
+    border: 1px solid rgba(56,189,248,.2);
+    border-radius: var(--radius-md);
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .bulk-bar-count { font-weight: 700; margin-right: 4px; }
+
+  /* review summary */
+  .review-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .review-row:last-child { border: none; }
+  .review-key { color: var(--text-muted); }
+  .review-val { color: var(--text-primary); font-weight: 500; }
+
+  /* emp type colors */
+  .type-perm   { color: var(--accent); }
+  .type-prob   { color: var(--warning); }
+  .type-contract{ color: var(--info); }
+  .type-temp   { color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- ─── MODULE NAV (top row) ─── -->
+<div class="mod-nav">
+  <div class="mod-nav-logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+  <div class="mod-nav-sep"></div>
+  <div class="mod-item mod-active" id="modnav-01" onclick="showModule('mod01', this)">
+    <span>👥</span> Workforce Registry
+    <span class="mod-badge">MOD-01</span>
+  </div>
+  <div class="mod-item" id="modnav-02" onclick="showModule('mod02', this)">
+    <span>📅</span> Shift &amp; Roster
+    <span class="mod-badge">MOD-02</span>
+  </div>
+  <div class="mod-item" id="modnav-03" onclick="showModule('mod03',this)"><span>⏱</span> Time &amp; Attendance <span class="mod-badge">MOD-03</span></div>
+  <div class="mod-item" id="modnav-04" onclick="showModule('mod04',this)"><span>💰</span> Payroll <span class="mod-badge">MOD-04</span></div>
+  <div class="mod-item" id="modnav-05" onclick="showModule('mod05',this)"><span>🦺</span> Compliance &amp; Safety <span class="mod-badge">MOD-05</span></div>
+  <div class="mod-item" id="modnav-06" onclick="showModule('mod06',this)"><span>📈</span> Labor Analytics <span class="mod-badge">MOD-06</span></div>
+  <div class="mod-item" id="modnav-07" onclick="showModule('mod07',this)"><span>📱</span> ESS <span class="mod-badge">MOD-07</span></div>
+</div>
+
+<!-- ─── SCREEN TABS (second row, swaps per module) ─── -->
+<div class="nav-tabs">
+  <!-- MOD-01 tabs -->
+  <div id="tabs-mod01" style="display:flex;align-items:stretch;gap:0;">
+    <div class="nav-module-label">MOD-01</div>
+    <div class="nav-tab active" id="tab-s1" onclick="showScreen('s1',this)"><span class="tab-num">6.1</span> All Employees</div>
+    <div class="nav-tab" id="tab-s2" onclick="showScreen('s2',this)"><span class="tab-num">6.2</span> Employee Profile — PII</div>
+    <div class="nav-tab" id="tab-s3" onclick="showScreen('s3',this)"><span class="tab-num">6.3</span> Position &amp; Comp History</div>
+    <div class="nav-tab" id="tab-s4" onclick="showScreen('s4',this)"><span class="tab-num">6.4</span> Add New Employee</div>
+  </div>
+  <!-- MOD-02 tabs -->
+  <div id="tabs-mod02" style="display:none;">
+    <div class="nav-module-label">MOD-02</div>
+    <div class="nav-tab" id="tab-s5" onclick="showScreen('s5',this)"><span class="tab-num">2.1</span> Roster Grid</div>
+    <div class="nav-tab" id="tab-s6" onclick="showScreen('s6',this)"><span class="tab-num">2.2</span> Shift Assignment</div>
+    <div class="nav-tab" id="tab-s7" onclick="showScreen('s7',this)"><span class="tab-num">2.3</span> Shift Types Config</div>
+    <div class="nav-tab" id="tab-s8" onclick="showScreen('s8',this)"><span class="tab-num">2.4</span> Conflict Report</div>
+  </div>
+  <!-- MOD-03 tabs -->
+  <div id="tabs-mod03" style="display:none;">
+    <div class="nav-module-label">MOD-03</div>
+    <div class="nav-tab" id="tab-s9"  onclick="showScreen('s9',this)"><span class="tab-num">3.1</span> Daily Overview</div>
+    <div class="nav-tab" id="tab-s10" onclick="showScreen('s10',this)"><span class="tab-num">3.2</span> Anomaly Workbench</div>
+    <div class="nav-tab" id="tab-s11" onclick="showScreen('s11',this)"><span class="tab-num">3.3</span> Leave Queue</div>
+    <div class="nav-tab" id="tab-s12" onclick="showScreen('s12',this)"><span class="tab-num">3.4</span> Monthly Matrix</div>
+  </div>
+  <!-- MOD-04 tabs -->
+  <div id="tabs-mod04" style="display:none;">
+    <div class="nav-module-label">MOD-04</div>
+    <div class="nav-tab" id="tab-s13" onclick="showScreen('s13',this)"><span class="tab-num">4.1</span> Pay Run Dashboard</div>
+    <div class="nav-tab" id="tab-s14" onclick="showScreen('s14',this)"><span class="tab-num">4.2</span> Pay Run Detail</div>
+    <div class="nav-tab" id="tab-s15" onclick="showScreen('s15',this)"><span class="tab-num">4.3</span> Payslip Preview</div>
+    <div class="nav-tab" id="tab-s16" onclick="showScreen('s16',this)"><span class="tab-num">4.4</span> Approval Workflow</div>
+  </div>
+  <!-- MOD-05 tabs -->
+  <div id="tabs-mod05" style="display:none;">
+    <div class="nav-module-label">MOD-05</div>
+    <div class="nav-tab" id="tab-s17" onclick="showScreen('s17',this)"><span class="tab-num">5.1</span> Safety Dashboard</div>
+    <div class="nav-tab" id="tab-s18" onclick="showScreen('s18',this)"><span class="tab-num">5.2</span> Certificate Registry</div>
+    <div class="nav-tab" id="tab-s19" onclick="showScreen('s19',this)"><span class="tab-num">5.3</span> Incident Log</div>
+    <div class="nav-tab" id="tab-s20" onclick="showScreen('s20',this)"><span class="tab-num">5.4</span> Safety Training</div>
+  </div>
+  <!-- MOD-06 tabs -->
+  <div id="tabs-mod06" style="display:none;">
+    <div class="nav-module-label">MOD-06</div>
+    <div class="nav-tab" id="tab-s21" onclick="showScreen('s21',this)"><span class="tab-num">6.1</span> Cost Overview</div>
+    <div class="nav-tab" id="tab-s22" onclick="showScreen('s22',this)"><span class="tab-num">6.2</span> Dept Breakdown</div>
+    <div class="nav-tab" id="tab-s23" onclick="showScreen('s23',this)"><span class="tab-num">6.3</span> OT Cost Analysis</div>
+    <div class="nav-tab" id="tab-s24" onclick="showScreen('s24',this)"><span class="tab-num">6.4</span> Budget vs Actual</div>
+  </div>
+  <!-- MOD-07 tabs -->
+  <div id="tabs-mod07" style="display:none;">
+    <div class="nav-module-label">MOD-07</div>
+    <div class="nav-tab" id="tab-s25" onclick="showScreen('s25',this)"><span class="tab-num">7.1</span> ESS Home</div>
+    <div class="nav-tab" id="tab-s26" onclick="showScreen('s26',this)"><span class="tab-num">7.2</span> My Payslips</div>
+    <div class="nav-tab" id="tab-s27" onclick="showScreen('s27',this)"><span class="tab-num">7.3</span> Leave Application</div>
+    <div class="nav-tab" id="tab-s28" onclick="showScreen('s28',this)"><span class="tab-num">7.4</span> My Profile</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 6.1 — ALL EMPLOYEES MASTER LIST
+══════════════════════════════════════════════ -->
+<div id="s1" class="screen active">
+<div class="shell">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <span>⚙</span> FactoryHRMS <span class="badge">ERP</span>
+    </div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workforce</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">👥</span>Employees<span class="sidebar-count">1,247</span></div>
+      <div class="sidebar-item"><span class="sidebar-icon">📋</span>Positions</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🏭</span>Departments</div>
+      <div class="sidebar-item"><span class="sidebar-icon">📄</span>Documents<span class="sidebar-count warn">14</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item"><span class="sidebar-icon">📅</span>Roster</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⏱</span>Shifts</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Time &amp; Attendance</div>
+      <div class="sidebar-item"><span class="sidebar-icon">👆</span>Punches</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⚠️</span>Anomalies<span class="sidebar-count warn">32</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Payroll</div>
+      <div class="sidebar-item"><span class="sidebar-icon">💰</span>Pay Runs</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🏦</span>Bank Accounts</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Compliance</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🦺</span>Safety Certs<span class="sidebar-count warn">7</span></div>
+      <div class="sidebar-item"><span class="sidebar-icon">📊</span>Reports</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb">
+          <span>Workforce</span><span class="sep">›</span><span>Employees</span>
+        </div>
+        <div class="page-title">All Employees</div>
+        <div class="page-subtitle">1,247 employees · 1,189 active · 42 on probation · 16 suspended</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-ghost btn-sm">⬇ Export CSV</button>
+        <button class="btn btn-ghost btn-sm">↑ Import</button>
+        <button class="btn btn-primary">+ Add Employee</button>
+      </div>
+    </div>
+
+    <!-- Stat Strip -->
+    <div class="stat-strip">
+      <div class="stat-card">
+        <div class="stat-label">Total Employees</div>
+        <div class="stat-value">1,247</div>
+        <div class="stat-delta up">▲ 12 this month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active</div>
+        <div class="stat-value text-success">1,189</div>
+        <div class="stat-delta">95.3% of headcount</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">On Probation</div>
+        <div class="stat-value text-warning">42</div>
+        <div class="stat-delta">3.4% · avg 28d remaining</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Suspended</div>
+        <div class="stat-value text-danger">16</div>
+        <div class="stat-delta down">▲ 3 since last week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Expiring Certs</div>
+        <div class="stat-value text-warning">7</div>
+        <div class="stat-delta">within 30 days</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="input-wrap">
+        <span class="input-icon">🔍</span>
+        <input class="input" style="width:280px;" placeholder="Search name, emp code, badge…">
+      </div>
+      <select class="select">
+        <option>All Departments</option>
+        <option>Fabrication</option>
+        <option>Assembly</option>
+        <option>Quality Control</option>
+        <option>Maintenance</option>
+        <option>Logistics</option>
+        <option>HR &amp; Admin</option>
+      </select>
+      <select class="select">
+        <option>All Status</option>
+        <option>Active</option>
+        <option>Probation</option>
+        <option>Suspended</option>
+        <option>Terminated</option>
+      </select>
+      <select class="select">
+        <option>All Types</option>
+        <option>Permanent</option>
+        <option>Contract</option>
+        <option>Temporary</option>
+        <option>Apprentice</option>
+        <option>Agency</option>
+      </select>
+      <select class="select">
+        <option>All Shifts</option>
+        <option>Shift A1 (06–14)</option>
+        <option>Shift B2 (14–22)</option>
+        <option>Shift C3 (22–06)</option>
+      </select>
+      <div class="toolbar-divider"></div>
+      <button class="btn btn-ghost btn-sm">⚡ Filters</button>
+      <button class="btn btn-ghost btn-sm">☰ Columns</button>
+      <div class="result-count"><strong>1,247</strong> results</div>
+    </div>
+
+    <!-- Bulk action bar (3 selected) -->
+    <div style="padding:0 24px;margin-bottom:12px;">
+      <div class="bulk-bar">
+        <div><span class="bulk-bar-count">3</span> employees selected</div>
+        <div class="toolbar-divider"></div>
+        <button class="btn btn-ghost btn-sm">📋 Assign Shift</button>
+        <button class="btn btn-ghost btn-sm">📤 Export</button>
+        <button class="btn btn-ghost btn-sm">✉ Send Notice</button>
+        <button class="btn btn-danger btn-sm">⚠ Suspend</button>
+        <div style="margin-left:auto;cursor:pointer;color:var(--text-muted);">✕ Clear</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div style="padding:0 24px;">
+    <div class="panel-section">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;"><div class="cb checked"></div></th>
+            <th class="sortable sorted">EMP CODE <span class="sort-icon">↑</span></th>
+            <th>BADGE</th>
+            <th class="sortable">FULL NAME <span class="sort-icon">↕</span></th>
+            <th class="sortable">DEPT / POSITION <span class="sort-icon">↕</span></th>
+            <th>TYPE</th>
+            <th>STATUS</th>
+            <th class="sortable">JOINED <span class="sort-icon">↕</span></th>
+            <th>SHIFT</th>
+            <th>CERTS</th>
+            <th style="width:80px;text-align:right;">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- Row 1 – selected -->
+          <tr class="selected">
+            <td><div class="cb checked"></div></td>
+            <td class="mono text-accent">EMP-00412</td>
+            <td class="mono muted">B-0412</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div>
+                <div>
+                  <div class="fw700">Budi Wicaksono</div>
+                  <div class="text-muted" style="font-size:10px;">budi.w@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Fabrication</div>
+              <div class="text-muted" style="font-size:10px;">Senior Welder</div>
+            </td>
+            <td><span class="badge badge-permanent"><span class="badge-dot"></span>PERMANENT</span></td>
+            <td><span class="badge badge-active"><span class="badge-dot"></span>ACTIVE</span></td>
+            <td class="muted">14 Jan 2019</td>
+            <td><span class="tag">A1</span></td>
+            <td>
+              <span class="badge-cert">K3</span>
+              <span class="badge-cert soon">SMAW</span>
+            </td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 2 – selected -->
+          <tr class="selected">
+            <td><div class="cb checked"></div></td>
+            <td class="mono text-accent">EMP-00587</td>
+            <td class="mono muted">B-0587</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div>
+                <div>
+                  <div class="fw700">Siti Rahayu</div>
+                  <div class="text-muted" style="font-size:10px;">siti.r@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Quality Control</div>
+              <div class="text-muted" style="font-size:10px;">QC Inspector II</div>
+            </td>
+            <td><span class="badge badge-contract"><span class="badge-dot"></span>CONTRACT</span></td>
+            <td><span class="badge badge-probation"><span class="badge-dot"></span>PROBATION</span></td>
+            <td class="muted">02 Oct 2024</td>
+            <td><span class="tag">B2</span></td>
+            <td>
+              <span class="badge-cert">ISO</span>
+            </td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 3 – selected -->
+          <tr class="selected">
+            <td><div class="cb checked"></div></td>
+            <td class="mono text-accent">EMP-00093</td>
+            <td class="mono muted">B-0093</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#22C55E,#16A34A);">AH</div>
+                <div>
+                  <div class="fw700">Ahmad Hidayat</div>
+                  <div class="text-muted" style="font-size:10px;">ahmad.h@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Maintenance</div>
+              <div class="text-muted" style="font-size:10px;">Electrical Technician</div>
+            </td>
+            <td><span class="badge badge-permanent"><span class="badge-dot"></span>PERMANENT</span></td>
+            <td><span class="badge badge-active"><span class="badge-dot"></span>ACTIVE</span></td>
+            <td class="muted">22 Mar 2016</td>
+            <td><span class="tag">C3</span></td>
+            <td>
+              <span class="badge-cert">K3</span>
+              <span class="badge-cert">LV</span>
+              <span class="badge-cert exp">LOTO</span>
+            </td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 4 -->
+          <tr>
+            <td><div class="cb"></div></td>
+            <td class="mono text-accent">EMP-00731</td>
+            <td class="mono muted">B-0731</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#EF4444,#DC2626);">DN</div>
+                <div>
+                  <div class="fw700">Dewi Ningrum</div>
+                  <div class="text-muted" style="font-size:10px;">dewi.n@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Assembly</div>
+              <div class="text-muted" style="font-size:10px;">Assembly Operator</div>
+            </td>
+            <td><span class="badge badge-permanent"><span class="badge-dot"></span>PERMANENT</span></td>
+            <td><span class="badge badge-suspended"><span class="badge-dot"></span>SUSPENDED</span></td>
+            <td class="muted">08 Jun 2021</td>
+            <td><span class="tag">A1</span></td>
+            <td>—</td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 5 -->
+          <tr>
+            <td><div class="cb"></div></td>
+            <td class="mono text-accent">EMP-01102</td>
+            <td class="mono muted">B-1102</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div>
+                <div>
+                  <div class="fw700">Rizky Kurniawan</div>
+                  <div class="text-muted" style="font-size:10px;">rizky.k@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Logistics</div>
+              <div class="text-muted" style="font-size:10px;">Forklift Operator</div>
+            </td>
+            <td><span class="badge badge-contract" style="background:rgba(245,158,11,.12);color:var(--warning);"><span class="badge-dot" style="background:var(--warning)"></span>APPRENTICE</span></td>
+            <td><span class="badge badge-active"><span class="badge-dot"></span>ACTIVE</span></td>
+            <td class="muted">15 Jul 2025</td>
+            <td><span class="tag">B2</span></td>
+            <td>
+              <span class="badge-cert">SIO</span>
+            </td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 6 -->
+          <tr>
+            <td><div class="cb"></div></td>
+            <td class="mono text-accent">EMP-00204</td>
+            <td class="mono muted">B-0204</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:linear-gradient(135deg,#06B6D4,#0891B2);">YP</div>
+                <div>
+                  <div class="fw700">Yuli Pratiwi</div>
+                  <div class="text-muted" style="font-size:10px;">yuli.p@factory.co.id</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>HR &amp; Admin</div>
+              <div class="text-muted" style="font-size:10px;">HR Specialist</div>
+            </td>
+            <td><span class="badge badge-permanent"><span class="badge-dot"></span>PERMANENT</span></td>
+            <td><span class="badge badge-active"><span class="badge-dot"></span>ACTIVE</span></td>
+            <td class="muted">03 Sep 2018</td>
+            <td><span class="tag" style="background:rgba(129,140,248,.15);color:var(--info);">OFFICE</span></td>
+            <td>
+              <span class="badge-cert">K3</span>
+              <span class="badge-cert">BNSP</span>
+            </td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+          <!-- Row 7 – terminated -->
+          <tr style="opacity:.55;">
+            <td><div class="cb"></div></td>
+            <td class="mono">EMP-00019</td>
+            <td class="mono muted">B-0019</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="emp-row-avatar" style="background:var(--surface-3);">MP</div>
+                <div>
+                  <div>Muhammad Prayoga</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>Fabrication</div>
+              <div class="text-muted" style="font-size:10px;">Welder</div>
+            </td>
+            <td><span class="badge badge-permanent"><span class="badge-dot"></span>PERMANENT</span></td>
+            <td><span class="badge badge-terminated"><span class="badge-dot"></span>TERMINATED</span></td>
+            <td class="muted">12 Feb 2014</td>
+            <td>—</td>
+            <td>—</td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+    </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <div>Showing <strong>1–25</strong> of <strong>1,247</strong> employees</div>
+      <div class="pg-pages">
+        <div class="pg-btn">‹</div>
+        <div class="pg-btn active">1</div>
+        <div class="pg-btn">2</div>
+        <div class="pg-btn">3</div>
+        <div class="pg-btn" style="background:transparent;color:var(--text-muted);">…</div>
+        <div class="pg-btn">50</div>
+        <div class="pg-btn">›</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="color:var(--text-muted);">Rows per page</span>
+        <select class="select" style="padding:4px 8px;font-size:11px;">
+          <option>25</option><option>50</option><option>100</option>
+        </select>
+      </div>
+    </div>
+  </div><!-- /content -->
+</div><!-- /shell -->
+</div><!-- /screen s1 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 6.2 — EMPLOYEE PROFILE · PII TAB
+══════════════════════════════════════════════ -->
+<div id="s2" class="screen">
+<div class="shell">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR (same) -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workforce</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">👥</span>Employees<span class="sidebar-count">1,247</span></div>
+      <div class="sidebar-item"><span class="sidebar-icon">📋</span>Positions</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🏭</span>Departments</div>
+      <div class="sidebar-item"><span class="sidebar-icon">📄</span>Documents<span class="sidebar-count warn">14</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item"><span class="sidebar-icon">📅</span>Roster</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⏱</span>Shifts</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Time &amp; Attendance</div>
+      <div class="sidebar-item"><span class="sidebar-icon">👆</span>Punches</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⚠️</span>Anomalies<span class="sidebar-count warn">32</span></div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="page-header" style="margin-bottom:8px;">
+      <div>
+        <div class="breadcrumb">
+          <span style="cursor:pointer;text-decoration:underline;">Employees</span>
+          <span class="sep">›</span>
+          <span>Budi Wicaksono</span>
+          <span class="sep">›</span>
+          <span>Profile</span>
+        </div>
+        <div class="page-title" style="display:flex;align-items:center;gap:10px;">
+          Budi Wicaksono
+          <span class="badge badge-active" style="font-size:10px;"><span class="badge-dot"></span>ACTIVE</span>
+          <span class="badge badge-permanent" style="font-size:10px;"><span class="badge-dot"></span>PERMANENT</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">📄 View Documents</button>
+        <button class="btn btn-ghost btn-sm">📅 View Roster</button>
+        <button class="btn btn-ghost btn-sm">⏱ View Attendance</button>
+        <div class="toolbar-divider"></div>
+        <button class="btn btn-secondary btn-sm">✎ Edit</button>
+        <button class="btn btn-ghost btn-sm btn-icon">⋯</button>
+      </div>
+    </div>
+
+    <!-- Profile Tabs -->
+    <div style="padding:0 24px;">
+      <div class="profile-tabs">
+        <div class="profile-tab active">Personal Info</div>
+        <div class="profile-tab">Position &amp; Comp</div>
+        <div class="profile-tab">Bank Accounts</div>
+        <div class="profile-tab">Documents</div>
+        <div class="profile-tab">Safety &amp; Certs</div>
+        <div class="profile-tab">Attendance</div>
+        <div class="profile-tab">Payslips</div>
+      </div>
+    </div>
+
+    <!-- Profile Layout -->
+    <div class="profile-layout">
+
+      <!-- LEFT PANEL -->
+      <div class="profile-sidebar">
+        <!-- Identity card -->
+        <div class="profile-card">
+          <div class="profile-avatar">BW</div>
+          <div class="profile-name">Budi Wicaksono</div>
+          <div class="profile-emp-code">EMP-00412</div>
+          <div class="profile-title">Senior Welder · Fabrication</div>
+          <div class="kv"><span class="kv-label">Badge No</span><span class="kv-value mono">B-0412</span></div>
+          <div class="kv"><span class="kv-label">Shift</span><span class="kv-value">A1 · 06:00–14:00</span></div>
+          <div class="kv"><span class="kv-label">Reports To</span><span class="kv-value text-accent">Agus Riyanto</span></div>
+          <div class="kv"><span class="kv-label">Hired</span><span class="kv-value">14 Jan 2019</span></div>
+          <div class="kv"><span class="kv-label">Tenure</span><span class="kv-value">6 yr 6 mo</span></div>
+          <div class="kv"><span class="kv-label">BPJS TK</span><span class="kv-value mono">47010032844</span></div>
+          <div class="kv"><span class="kv-label">BPJS KES</span><span class="kv-value mono">0001234567890</span></div>
+        </div>
+
+        <!-- Certs -->
+        <div class="profile-card">
+          <div class="form-section-title" style="margin-bottom:10px;">Safety Certifications</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--surface-2);border-radius:4px;">
+              <span style="font-size:11px;">K3 Umum</span>
+              <span class="badge-cert">Valid · 2026-12-01</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--surface-2);border-radius:4px;">
+              <span style="font-size:11px;">SMAW Level II</span>
+              <span class="badge-cert soon">Exp 2025-09-15</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--surface-2);border-radius:4px;">
+              <span style="font-size:11px;">Working at Height</span>
+              <span class="badge-cert">Valid · 2027-03-20</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="profile-card">
+          <div class="form-section-title" style="margin-bottom:10px;">Quick Actions</div>
+          <div class="quick-action-list">
+            <div class="quick-action">📋 Assign to Shift</div>
+            <div class="quick-action">📬 Send Payslip</div>
+            <div class="quick-action">📄 Generate Contract</div>
+            <div class="quick-action">⚠ Raise Suspension</div>
+            <div class="quick-action" style="color:var(--danger);">🚫 Terminate</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div>
+        <!-- Personal Info -->
+        <div class="panel-section">
+          <div class="panel-header">
+            Personal Information
+            <button class="btn btn-ghost btn-sm">✎ Edit Section</button>
+          </div>
+          <div class="panel-body">
+            <div class="form-section">
+              <div class="form-section-title">Identity</div>
+              <div class="form-grid-3">
+                <div class="form-row">
+                  <div class="form-label">Full Name (Legal)</div>
+                  <div class="form-value">Budi Wicaksono</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Gender</div>
+                  <div class="form-value">Male</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Date of Birth</div>
+                  <div class="form-value">12 April 1988 (37 yrs)</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">NIK (National ID)</div>
+                  <div class="form-value mono" style="display:flex;align-items:center;gap:6px;">
+                    ••••••••••••••••
+                    <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;">Reveal</button>
+                  </div>
+                  <div class="form-hint">Encrypted · last 4: 2847</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">NPWP</div>
+                  <div class="form-value mono">••.•••.•••.•-•••.•••</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Marital Status</div>
+                  <div class="form-value">Married (K/2)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-title">Contact</div>
+              <div class="form-grid">
+                <div class="form-row">
+                  <div class="form-label">Work Email</div>
+                  <div class="form-value text-accent">budi.w@factory.co.id</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Phone (Personal)</div>
+                  <div class="form-value">+62 812-3456-7890</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Emergency Contact</div>
+                  <div class="form-value">Sri Wicaksono (Wife)</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Emergency Phone</div>
+                  <div class="form-value">+62 813-9876-5432</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-title">Address</div>
+              <div class="form-grid">
+                <div class="form-row">
+                  <div class="form-label">KTP Address</div>
+                  <div class="form-value">Jl. Raya Darmo No. 45, RT 02/RW 07,<br>Kel. Darmo, Kec. Wonokromo</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-label">Domicile Address</div>
+                  <div class="form-value">Jl. Mayjend Sungkono No. 12, Surabaya<br>Jawa Timur 60225</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Biometric -->
+        <div class="panel-section">
+          <div class="panel-header">
+            Biometric Enrollment
+            <button class="btn btn-ghost btn-sm">+ Enroll Device</button>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="bio-slot">
+                <div class="bio-icon">👆</div>
+                <div>
+                  <div class="bio-label">Fingerprint</div>
+                  <div class="bio-sub">Right index · enrolled 14 Jan 2019</div>
+                </div>
+                <div class="bio-status"><span class="badge-cert">Enrolled</span></div>
+              </div>
+              <div class="bio-slot">
+                <div class="bio-icon">😊</div>
+                <div>
+                  <div class="bio-label">Face ID</div>
+                  <div class="bio-sub">Kiosk Gate-1 · enrolled 03 Jun 2022</div>
+                </div>
+                <div class="bio-status"><span class="badge-cert">Enrolled</span></div>
+              </div>
+              <div class="bio-slot">
+                <div class="bio-icon">💳</div>
+                <div>
+                  <div class="bio-label">RFID Card</div>
+                  <div class="bio-sub">Card ID: RF-004127</div>
+                </div>
+                <div class="bio-status"><span class="badge-cert">Active</span></div>
+              </div>
+              <div class="bio-slot" style="opacity:.5;border-style:dashed;">
+                <div class="bio-icon">📱</div>
+                <div>
+                  <div class="bio-label">Mobile PIN</div>
+                  <div class="bio-sub">Not enrolled</div>
+                </div>
+                <div class="bio-status"><button class="btn btn-ghost btn-sm">Enroll</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Trail -->
+        <div class="panel-section">
+          <div class="panel-header">
+            Audit Trail
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="font-size:11px;color:var(--text-muted);">Last 10 events</span>
+              <button class="btn btn-ghost btn-sm">View All</button>
+            </div>
+          </div>
+          <div class="panel-body" style="padding:8px 16px;">
+            <div class="audit-entry">
+              <div class="audit-dot succ"></div>
+              <div>
+                <div class="audit-text"><strong>Bank account verified</strong> — BCA ••••7890 confirmed</div>
+                <div class="audit-sub">2025-07-18 09:14 · by Yuli Pratiwi (HR Specialist)</div>
+              </div>
+            </div>
+            <div class="audit-entry">
+              <div class="audit-dot info"></div>
+              <div>
+                <div class="audit-text"><strong>Shift reassigned</strong> — C3 → A1</div>
+                <div class="audit-sub">2025-07-01 08:00 · by Agus Riyanto (Supervisor)</div>
+              </div>
+            </div>
+            <div class="audit-entry">
+              <div class="audit-dot warn"></div>
+              <div>
+                <div class="audit-text"><strong>Certificate expiry alert</strong> — SMAW Level II expires 2025-09-15</div>
+                <div class="audit-sub">2025-06-15 00:00 · System (auto-alert)</div>
+              </div>
+            </div>
+            <div class="audit-entry">
+              <div class="audit-dot info"></div>
+              <div>
+                <div class="audit-text"><strong>Position changed</strong> — Welder II → Senior Welder</div>
+                <div class="audit-sub">2024-01-01 00:00 · by Yuli Pratiwi (HR Specialist)</div>
+              </div>
+            </div>
+            <div class="audit-entry">
+              <div class="audit-dot succ"></div>
+              <div>
+                <div class="audit-text"><strong>Salary adjustment</strong> — IDR 6,200,000 → IDR 7,500,000</div>
+                <div class="audit-sub">2024-01-01 00:00 · by Yuli Pratiwi (HR Specialist) · approved by Director</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /right -->
+    </div><!-- /profile-layout -->
+  </div><!-- /content -->
+</div><!-- /shell -->
+</div><!-- /screen s2 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 6.3 — POSITION & COMP HISTORY
+══════════════════════════════════════════════ -->
+<div id="s3" class="screen">
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workforce</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">👥</span>Employees<span class="sidebar-count">1,247</span></div>
+      <div class="sidebar-item"><span class="sidebar-icon">📋</span>Positions</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🏭</span>Departments</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item"><span class="sidebar-icon">📅</span>Roster</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header" style="margin-bottom:8px;">
+      <div>
+        <div class="breadcrumb">
+          <span style="cursor:pointer;text-decoration:underline;">Employees</span>
+          <span class="sep">›</span>
+          <span>Budi Wicaksono</span>
+          <span class="sep">›</span>
+          <span>Position &amp; Comp</span>
+        </div>
+        <div class="page-title" style="display:flex;align-items:center;gap:10px;">
+          Budi Wicaksono
+          <span class="badge badge-active" style="font-size:10px;"><span class="badge-dot"></span>ACTIVE</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">📄 View Documents</button>
+        <button class="btn btn-secondary btn-sm">+ Add Position Change</button>
+        <button class="btn btn-primary btn-sm">+ Salary Adjustment</button>
+      </div>
+    </div>
+
+    <!-- Profile Tabs -->
+    <div style="padding:0 24px;">
+      <div class="profile-tabs">
+        <div class="profile-tab">Personal Info</div>
+        <div class="profile-tab active">Position &amp; Comp</div>
+        <div class="profile-tab">Bank Accounts</div>
+        <div class="profile-tab">Documents</div>
+        <div class="profile-tab">Safety &amp; Certs</div>
+        <div class="profile-tab">Attendance</div>
+        <div class="profile-tab">Payslips</div>
+      </div>
+    </div>
+
+    <div style="padding:0 24px 24px;">
+
+      <!-- Salary Timeline Chart -->
+      <div class="panel-section" style="margin-bottom:16px;">
+        <div class="panel-header">
+          Compensation Timeline
+          <span style="font-size:11px;color:var(--text-muted);">Effective salary history over tenure</span>
+        </div>
+        <div class="panel-body">
+          <!-- Simplified timeline visualization -->
+          <div style="position:relative;padding:12px 0 28px;">
+            <!-- Year labels -->
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:8px;padding:0 4px;">
+              <span>Jan 2019</span><span>Jan 2020</span><span>Jan 2021</span><span>Jan 2022</span><span>Jan 2023</span><span>Jan 2024</span><span>Jan 2025</span><span>Jul 2025</span>
+            </div>
+            <!-- Salary bar (stepped) -->
+            <div style="height:48px;background:var(--surface-2);border-radius:4px;position:relative;overflow:hidden;">
+              <div style="position:absolute;left:0;top:0;width:17%;height:100%;background:rgba(56,189,248,.15);border-right:2px solid var(--accent);display:flex;align-items:flex-end;padding:4px 6px;">
+                <span style="font-size:9px;color:var(--accent);">4.5M</span>
+              </div>
+              <div style="position:absolute;left:17%;top:0;width:17%;height:100%;background:rgba(56,189,248,.22);border-right:2px solid var(--accent);display:flex;align-items:flex-end;padding:4px 6px;">
+                <span style="font-size:9px;color:var(--accent);">5.0M</span>
+              </div>
+              <div style="position:absolute;left:34%;top:0;width:17%;height:100%;background:rgba(56,189,248,.28);border-right:2px solid var(--accent);display:flex;align-items:flex-end;padding:4px 6px;">
+                <span style="font-size:9px;color:var(--accent);">5.5M</span>
+              </div>
+              <div style="position:absolute;left:51%;top:0;width:17%;height:100%;background:rgba(56,189,248,.32);border-right:2px solid var(--accent);display:flex;align-items:flex-end;padding:4px 6px;">
+                <span style="font-size:9px;color:var(--accent);">6.2M</span>
+              </div>
+              <div style="position:absolute;left:68%;top:0;width:32%;height:100%;background:rgba(56,189,248,.40);display:flex;align-items:flex-end;padding:4px 6px;">
+                <span style="font-size:9px;color:var(--accent);font-weight:700;">7.5M ← current</span>
+              </div>
+            </div>
+            <!-- Current marker -->
+            <div style="position:absolute;right:4px;top:-2px;font-size:9px;color:var(--success);">●</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two columns: Position History + Comp History -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+        <!-- Position History -->
+        <div class="panel-section">
+          <div class="panel-header">
+            Position History
+            <button class="btn btn-ghost btn-sm">+ Add</button>
+          </div>
+          <table class="hist-table">
+            <thead>
+              <tr>
+                <th>EFFECTIVE</th>
+                <th>POSITION</th>
+                <th>DEPARTMENT</th>
+                <th>CHANGED BY</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:rgba(56,189,248,.04);">
+                <td>
+                  <div class="mono" style="font-size:11px;color:var(--accent);">2024-01-01</div>
+                  <div style="font-size:9px;color:var(--success);">● current</div>
+                </td>
+                <td>
+                  <div class="fw700">Senior Welder</div>
+                  <div style="font-size:10px;color:var(--text-muted);">Grade: 5B</div>
+                </td>
+                <td>Fabrication</td>
+                <td style="font-size:11px;color:var(--text-muted);">Yuli P.</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="mono" style="font-size:11px;">2021-07-01</div>
+                </td>
+                <td>
+                  <div>Welder II</div>
+                  <div style="font-size:10px;color:var(--text-muted);">Grade: 4A</div>
+                </td>
+                <td>Fabrication</td>
+                <td style="font-size:11px;color:var(--text-muted);">Yuli P.</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="mono" style="font-size:11px;">2020-01-01</div>
+                </td>
+                <td>
+                  <div>Welder I</div>
+                  <div style="font-size:10px;color:var(--text-muted);">Grade: 3B</div>
+                </td>
+                <td>Fabrication</td>
+                <td style="font-size:11px;color:var(--text-muted);">Sri H.</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="mono" style="font-size:11px;">2019-01-14</div>
+                  <div style="font-size:9px;color:var(--text-muted);">● hired</div>
+                </td>
+                <td>
+                  <div>Welder Trainee</div>
+                  <div style="font-size:10px;color:var(--text-muted);">Grade: 2A</div>
+                </td>
+                <td>Fabrication</td>
+                <td style="font-size:11px;color:var(--text-muted);">System</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Compensation History -->
+        <div class="panel-section">
+          <div class="panel-header">
+            Compensation History
+            <button class="btn btn-ghost btn-sm">+ Adjust</button>
+          </div>
+          <table class="hist-table">
+            <thead>
+              <tr>
+                <th>EFFECTIVE</th>
+                <th>BASE SALARY</th>
+                <th>CHANGE</th>
+                <th>REASON</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:rgba(56,189,248,.04);">
+                <td>
+                  <div class="mono" style="font-size:11px;color:var(--accent);">2024-01-01</div>
+                  <div style="font-size:9px;color:var(--success);">● current</div>
+                </td>
+                <td>
+                  <div class="fw700">IDR 7,500,000</div>
+                </td>
+                <td>
+                  <div class="comp-delta up">▲ +21.0%</div>
+                  <div style="font-size:10px;color:var(--text-muted);">+IDR 1,300,000</div>
+                </td>
+                <td style="font-size:11px;">Promotion</td>
+              </tr>
+              <tr>
+                <td><div class="mono" style="font-size:11px;">2023-01-01</div></td>
+                <td>IDR 6,200,000</td>
+                <td><div class="comp-delta up" style="font-size:11px;">▲ +12.7%</div></td>
+                <td style="font-size:11px;color:var(--text-muted);">Annual Review</td>
+              </tr>
+              <tr>
+                <td><div class="mono" style="font-size:11px;">2022-01-01</div></td>
+                <td>IDR 5,500,000</td>
+                <td><div class="comp-delta up" style="font-size:11px;">▲ +10.0%</div></td>
+                <td style="font-size:11px;color:var(--text-muted);">Annual Review</td>
+              </tr>
+              <tr>
+                <td><div class="mono" style="font-size:11px;">2021-01-01</div></td>
+                <td>IDR 5,000,000</td>
+                <td><div class="comp-delta up" style="font-size:11px;">▲ +11.1%</div></td>
+                <td style="font-size:11px;color:var(--text-muted);">Annual Review</td>
+              </tr>
+              <tr>
+                <td><div class="mono" style="font-size:11px;">2019-01-14</div><div style="font-size:9px;color:var(--text-muted);">● hired</div></td>
+                <td>IDR 4,500,000</td>
+                <td><span style="font-size:10px;color:var(--text-muted);">Starting</span></td>
+                <td style="font-size:11px;color:var(--text-muted);">Initial hire</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div><!-- /grid -->
+
+      <!-- Allowances & Benefits -->
+      <div class="panel-section" style="margin-top:16px;">
+        <div class="panel-header">
+          Current Allowances &amp; Benefits
+          <button class="btn btn-ghost btn-sm">✎ Edit</button>
+        </div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+            <div class="stat-card" style="padding:12px;">
+              <div class="stat-label">Transport</div>
+              <div class="stat-value" style="font-size:16px;">IDR 500,000</div>
+              <div class="stat-delta">per month</div>
+            </div>
+            <div class="stat-card" style="padding:12px;">
+              <div class="stat-label">Meal</div>
+              <div class="stat-value" style="font-size:16px;">IDR 350,000</div>
+              <div class="stat-delta">per month</div>
+            </div>
+            <div class="stat-card" style="padding:12px;">
+              <div class="stat-label">Hazard</div>
+              <div class="stat-value" style="font-size:16px;">IDR 750,000</div>
+              <div class="stat-delta">per month · Fab zone</div>
+            </div>
+            <div class="stat-card" style="padding:12px;">
+              <div class="stat-label">BPJS Ketenagakerjaan</div>
+              <div class="stat-value" style="font-size:16px;">2% / 3.7%</div>
+              <div class="stat-delta">employee / employer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /padding -->
+  </div><!-- /content -->
+</div><!-- /shell -->
+</div><!-- /screen s3 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 6.4 — ADD NEW EMPLOYEE WIZARD
+══════════════════════════════════════════════ -->
+<div id="s4" class="screen">
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workforce</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">👥</span>Employees<span class="sidebar-count">1,247</span></div>
+      <div class="sidebar-item"><span class="sidebar-icon">📋</span>Positions</div>
+      <div class="sidebar-item"><span class="sidebar-icon">🏭</span>Departments</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header" style="margin-bottom:4px;">
+      <div>
+        <div class="breadcrumb">
+          <span style="cursor:pointer;text-decoration:underline;">Employees</span>
+          <span class="sep">›</span>
+          <span>Add New Employee</span>
+        </div>
+        <div class="page-title">Add New Employee</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">✕ Cancel</button>
+      </div>
+    </div>
+
+    <!-- Wizard Steps -->
+    <div class="wizard-steps">
+      <div class="wiz-step done">
+        <div class="wiz-num">✓</div>
+        <div class="wiz-label">Personal Info</div>
+      </div>
+      <div class="wiz-step active">
+        <div class="wiz-num">2</div>
+        <div class="wiz-label">Employment</div>
+      </div>
+      <div class="wiz-step">
+        <div class="wiz-num">3</div>
+        <div class="wiz-label">Compensation</div>
+      </div>
+      <div class="wiz-step">
+        <div class="wiz-num">4</div>
+        <div class="wiz-label">Review &amp; Submit</div>
+      </div>
+    </div>
+
+    <!-- Step Indicator -->
+    <div style="text-align:center;margin-bottom:20px;font-size:12px;color:var(--text-muted);">
+      Step 2 of 4 — <strong style="color:var(--text-secondary);">Employment Details</strong>
+    </div>
+
+    <!-- Wizard Body -->
+    <div class="wizard-body">
+
+      <!-- LEFT: Employment Details -->
+      <div class="wizard-panel">
+        <div class="wizard-panel-title">
+          <span style="font-size:18px;">🏭</span> Employment Details
+        </div>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-group">
+            <div class="field-label">Employee Type <span class="req">*</span></div>
+            <select class="field-input" style="cursor:pointer;">
+              <option>PERMANENT</option>
+              <option>PROBATION</option>
+              <option selected>CONTRACT</option>
+              <option>TEMPORARY</option>
+              <option>APPRENTICE</option>
+              <option>AGENCY</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Employee Status <span class="req">*</span></div>
+            <select class="field-input">
+              <option selected>ACTIVE</option>
+              <option>PROBATION</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-group">
+            <div class="field-label">Hire Date <span class="req">*</span></div>
+            <input class="field-input filled" type="text" value="2025-07-24">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Contract End Date</div>
+            <input class="field-input" type="text" placeholder="YYYY-MM-DD">
+            <div class="field-hint">Required for CONTRACT / TEMPORARY types</div>
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-group">
+            <div class="field-label">Department <span class="req">*</span></div>
+            <select class="field-input filled">
+              <option selected>Fabrication</option>
+              <option>Assembly</option>
+              <option>Quality Control</option>
+              <option>Maintenance</option>
+              <option>Logistics</option>
+              <option>HR &amp; Admin</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Cost Centre</div>
+            <select class="field-input">
+              <option>CC-FAB-001 · Fab Line A</option>
+              <option>CC-FAB-002 · Fab Line B</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-group">
+            <div class="field-label">Position / Job Title <span class="req">*</span></div>
+            <select class="field-input filled">
+              <option>Welder Trainee</option>
+              <option selected>Welder I</option>
+              <option>Welder II</option>
+              <option>Senior Welder</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Grade</div>
+            <input class="field-input filled" value="3B" type="text">
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-bottom:14px;">
+          <div class="field-label">Reports To (Supervisor) <span class="req">*</span></div>
+          <input class="field-input filled" type="text" value="Agus Riyanto · EMP-00077">
+          <div class="field-hint">Type name or emp code to search</div>
+        </div>
+
+        <div class="field-row-3" style="margin-bottom:14px;">
+          <div class="field-group">
+            <div class="field-label">Work Location</div>
+            <select class="field-input filled">
+              <option selected>Surabaya Plant</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Work Shift</div>
+            <select class="field-input">
+              <option>A1 · 06:00–14:00</option>
+              <option selected>B2 · 14:00–22:00</option>
+              <option>C3 · 22:00–06:00</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Probation End</div>
+            <input class="field-input" type="text" placeholder="YYYY-MM-DD">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Auto-generated IDs + Biometric -->
+      <div>
+
+        <!-- Auto-generated fields -->
+        <div class="wizard-panel" style="margin-bottom:16px;">
+          <div class="wizard-panel-title">
+            <span style="font-size:18px;">🆔</span> Auto-Generated Identifiers
+          </div>
+
+          <div style="background:var(--surface-2);border-radius:var(--radius-md);padding:16px;margin-bottom:14px;border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div class="field-label">Employee Code</div>
+              <span style="font-size:10px;color:var(--text-muted);">auto-assigned on save</span>
+            </div>
+            <div style="font-size:20px;font-family:var(--font-mono);font-weight:700;color:var(--accent);letter-spacing:2px;">EMP-01248</div>
+            <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Sequential · unique per tenant</div>
+          </div>
+
+          <div class="field-group" style="margin-bottom:14px;">
+            <div class="field-label">Badge Number <span class="req">*</span></div>
+            <div style="display:flex;gap:8px;">
+              <input class="field-input" type="text" placeholder="B-XXXX" style="flex:1;">
+              <button class="btn btn-secondary btn-sm">Auto</button>
+            </div>
+            <div class="field-hint">Physical badge / RFID card number</div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">Work Email</div>
+            <input class="field-input" type="text" placeholder="firstname.lastname@factory.co.id" value="rizky.n@factory.co.id">
+            <div class="field-hint">Auto-generated · edit if needed</div>
+          </div>
+        </div>
+
+        <!-- Biometric Enrollment (optional) -->
+        <div class="wizard-panel">
+          <div class="wizard-panel-title">
+            <span style="font-size:18px;">👆</span> Biometric Enrollment
+            <span style="font-size:10px;color:var(--text-muted);font-weight:400;margin-left:4px;">(optional at this stage)</span>
+          </div>
+
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:14px;">
+            Biometric enrollment can be completed at the kiosk on the employee's first day. Skip and enroll later.
+          </div>
+
+          <div class="bio-slot" style="margin-bottom:8px;">
+            <div class="bio-icon">👆</div>
+            <div><div class="bio-label">Fingerprint</div><div class="bio-sub">Not enrolled</div></div>
+            <div class="bio-status"><button class="btn btn-ghost btn-sm" style="opacity:.5;" disabled>Enroll at Kiosk</button></div>
+          </div>
+          <div class="bio-slot" style="margin-bottom:8px;">
+            <div class="bio-icon">😊</div>
+            <div><div class="bio-label">Face ID</div><div class="bio-sub">Not enrolled</div></div>
+            <div class="bio-status"><button class="btn btn-ghost btn-sm" style="opacity:.5;" disabled>Enroll at Kiosk</button></div>
+          </div>
+          <div class="bio-slot">
+            <div class="bio-icon">💳</div>
+            <div><div class="bio-label">RFID Card</div><div class="bio-sub">Enter card ID after badge assignment</div></div>
+            <div class="bio-status"><button class="btn btn-ghost btn-sm">Assign Card</button></div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /wizard-body -->
+
+    <!-- Wizard Actions -->
+    <div class="wizard-actions">
+      <div style="font-size:11px;color:var(--text-muted);margin-right:auto;">
+        ✓ Step 1 completed · Step 2 in progress
+      </div>
+      <button class="btn btn-ghost">‹ Back</button>
+      <button class="btn btn-secondary">Save Draft</button>
+      <button class="btn btn-primary">Next: Compensation ›</button>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /shell -->
+</div><!-- /screen s4 -->
+
+
+<script>
+/* ─── MODULE SWITCHING ─── */
+const moduleScreens = {
+  mod01: ['s1','s2','s3','s4'],
+  mod02: ['s5','s6','s7','s8'],
+  mod03: ['s9','s10','s11','s12'],
+  mod04: ['s13','s14','s15','s16'],
+  mod05: ['s17','s18','s19','s20'],
+  mod06: ['s21','s22','s23','s24'],
+  mod07: ['s25','s26','s27','s28'],
+};
+const moduleFirstScreen = { mod01:'s1', mod02:'s5', mod03:'s9', mod04:'s13', mod05:'s17', mod06:'s21', mod07:'s25' };
+const allModIds = ['mod01','mod02','mod03','mod04','mod05','mod06','mod07'];
+
+function showModule(modId, el) {
+  // update module nav
+  document.querySelectorAll('.mod-item').forEach(m => m.classList.remove('mod-active'));
+  el.classList.add('mod-active');
+  // swap screen tab groups — use flex so children align in the nav-tabs row
+  allModIds.forEach(m => { document.getElementById('tabs-'+m).style.display = 'none'; });
+  document.getElementById('tabs-' + modId).style.display = 'flex';
+  document.getElementById('tabs-' + modId).style.alignItems = 'stretch';
+  document.getElementById('tabs-' + modId).style.gap = '0';
+  // show first screen of this module
+  const first = moduleFirstScreen[modId];
+  const firstTab = document.getElementById('tab-' + first);
+  showScreen(first, firstTab);
+}
+
+function showScreen(id, tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (tab) tab.classList.add('active');
+}
+
+// MOD-01: Row click → profile
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#s1 tbody tr').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button') || e.target.closest('.cb')) return;
+      showScreen('s2', document.getElementById('tab-s2'));
+    });
+  });
+  // Checkbox toggle
+  document.querySelectorAll('tbody .cb').forEach(cb => {
+    cb.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cb.classList.toggle('checked');
+    });
+  });
+  // MOD-02: Roster cell click → shift assignment
+  document.querySelectorAll('.roster-cell.clickable').forEach(cell => {
+    cell.addEventListener('click', () => {
+      showScreen('s6', document.getElementById('tab-s6'));
+    });
+  });
+});
+</script>
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2.1 — ROSTER GRID
+══════════════════════════════════════════════ -->
+<div id="s5" class="screen">
+<style>
+/* ─── ROSTER-SPECIFIC STYLES ─── */
+.roster-grid { overflow-x: auto; }
+table.roster { width: 100%; border-collapse: collapse; min-width: 900px; }
+table.roster th.emp-col { width: 200px; background: var(--surface); position: sticky; left: 0; z-index: 5; }
+table.roster td.emp-cell { background: var(--surface); position: sticky; left: 0; z-index: 4; min-width: 200px; }
+table.roster th {
+  background: var(--surface);
+  padding: 9px 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  text-align: center;
+}
+table.roster th.today { color: var(--accent); background: rgba(56,189,248,.07); }
+table.roster td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  vertical-align: middle;
+  text-align: center;
+}
+table.roster td.emp-cell { padding: 8px 12px; text-align: left; border-right: 2px solid var(--border); }
+table.roster tr:hover td:not(.emp-cell) { background: rgba(255,255,255,.02); }
+
+/* Shift cells */
+.sc {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-width: 72px; padding: 5px 4px;
+  border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: .3px;
+  cursor: pointer; position: relative;
+  transition: opacity .1s;
+  border: 1px solid transparent;
+}
+.sc:hover { opacity: .85; }
+.sc.clickable { cursor: pointer; }
+.sc-A1  { background: rgba(14,165,233,.18); color: #38BDF8; border-color: rgba(14,165,233,.35); }
+.sc-B2  { background: rgba(129,140,248,.18); color: #A5B4FC; border-color: rgba(129,140,248,.35); }
+.sc-C3  { background: rgba(245,158,11,.18); color: #FCD34D; border-color: rgba(245,158,11,.35); }
+.sc-OFF { background: rgba(100,116,139,.12); color: var(--text-muted); border-color: rgba(100,116,139,.2); }
+.sc-SICK{ background: rgba(239,68,68,.15); color: #FCA5A5; border-color: rgba(239,68,68,.3); }
+.sc-OT  { background: rgba(34,197,94,.18); color: #86EFAC; border-color: rgba(34,197,94,.35); }
+.sc-HDAY{ background: rgba(250,204,21,.15); color: #FDE68A; border-color: rgba(250,204,21,.3); }
+.sc-SUSP{ background: repeating-linear-gradient(-45deg,rgba(239,68,68,.08) 0,rgba(239,68,68,.08) 4px,transparent 4px,transparent 8px); color: var(--danger); border-color: rgba(239,68,68,.25); font-size: 9px; }
+.sc-today { box-shadow: 0 0 0 1.5px var(--accent); }
+.conflict-dot {
+  position: absolute; top: 2px; right: 2px;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--warning);
+  border: 1px solid var(--bg);
+}
+
+/* summary row */
+table.roster tfoot td {
+  background: var(--surface);
+  padding: 8px 10px;
+  font-size: 10px; font-weight: 600;
+  border-top: 2px solid var(--border);
+  text-align: center;
+  color: var(--text-muted);
+}
+table.roster tfoot td.emp-cell { text-align: left; color: var(--text-secondary); }
+
+/* legend */
+.legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+</style>
+
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workforce</div>
+      <div class="sidebar-item" onclick="showModule('mod01',document.getElementById('modnav-01'));showScreen('s1',document.getElementById('tab-s1'))"><span class="sidebar-icon">👥</span>Employees<span class="sidebar-count">1,247</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">📅</span>Roster Grid</div>
+      <div class="sidebar-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sidebar-icon">⚙</span>Shift Types</div>
+      <div class="sidebar-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sidebar-icon">⚠️</span>Conflicts<span class="sidebar-count warn">5</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Time &amp; Attendance</div>
+      <div class="sidebar-item"><span class="sidebar-icon">👆</span>Punches</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⚠️</span>Anomalies<span class="sidebar-count warn">32</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Roster Grid</span></div>
+        <div class="page-title">Roster Grid</div>
+        <div class="page-subtitle">Fabrication · Week of 21 Jul – 27 Jul 2025 · 124 employees</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-ghost btn-sm">⬇ Export</button>
+        <button class="btn btn-ghost btn-sm">📋 Copy Week</button>
+        <button class="btn btn-secondary btn-sm">⚡ Auto-Fill</button>
+        <button class="btn btn-primary">+ Assign Shift</button>
+      </div>
+    </div>
+
+    <!-- Stat Strip -->
+    <div class="stat-strip" style="grid-template-columns:repeat(5,1fr);">
+      <div class="stat-card">
+        <div class="stat-label">Coverage Rate</div>
+        <div class="stat-value text-success">96.8%</div>
+        <div class="stat-delta">120 / 124 filled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Conflicts</div>
+        <div class="stat-value text-warning">5</div>
+        <div class="stat-delta">CBA / OT violations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Overtime Slots</div>
+        <div class="stat-value">8</div>
+        <div class="stat-delta up">▲ 3 vs last week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sick / Leave</div>
+        <div class="stat-value text-danger">4</div>
+        <div class="stat-delta">2 unsubstituted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unpublished</div>
+        <div class="stat-value">2</div>
+        <div class="stat-delta">draft shifts</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="btn btn-ghost btn-sm">‹ Prev Week</button>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--text-primary);">
+          Week 30 · Jul 21 – Jul 27, 2025
+        </div>
+        <button class="btn btn-ghost btn-sm">Next Week ›</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent);">Today</button>
+      </div>
+      <div class="toolbar-divider"></div>
+      <select class="select">
+        <option>Fabrication</option>
+        <option>Assembly</option>
+        <option>Quality Control</option>
+        <option>Maintenance</option>
+        <option>Logistics</option>
+      </select>
+      <select class="select">
+        <option>All Shifts</option>
+        <option>Shift A1</option>
+        <option>Shift B2</option>
+        <option>Shift C3</option>
+      </select>
+      <div class="input-wrap">
+        <span class="input-icon">🔍</span>
+        <input class="input" placeholder="Search employee…" style="width:200px;">
+      </div>
+      <div class="toolbar-divider"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(14,165,233,.5);"></div>A1 · 06–14</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(129,140,248,.5);"></div>B2 · 14–22</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(245,158,11,.5);"></div>C3 · 22–06</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(34,197,94,.5);"></div>OT</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,.5);"></div>SICK</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(100,116,139,.3);"></div>OFF</div>
+        <div class="legend-item"><span style="font-size:10px;color:var(--warning);">⚠ = conflict</span></div>
+      </div>
+    </div>
+
+    <!-- Roster Table -->
+    <div style="padding:0 24px 24px;">
+    <div class="panel-section">
+    <div class="roster-grid">
+    <table class="roster">
+      <thead>
+        <tr>
+          <th class="emp-col" style="text-align:left;">EMPLOYEE</th>
+          <th>MON<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 21</span></th>
+          <th>TUE<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 22</span></th>
+          <th>WED<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 23</span></th>
+          <th class="today">THU ★<br><span style="font-size:10px;font-weight:400;">Jul 24</span></th>
+          <th>FRI<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 25</span></th>
+          <th>SAT<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 26</span></th>
+          <th>SUN<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">Jul 27</span></th>
+          <th style="width:60px;">HRS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Row 1 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div>
+              <div><div style="font-size:12px;font-weight:600;">Budi Wicaksono</div><div class="mono text-muted" style="font-size:9px;">EMP-00412 · Welder</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 sc-today clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--text-secondary);">40h</td>
+        </tr>
+        <!-- Row 2 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div>
+              <div><div style="font-size:12px;font-weight:600;">Siti Rahayu</div><div class="mono text-muted" style="font-size:9px;">EMP-00587 · QC Insp.</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable" style="position:relative;">B2<div class="conflict-dot"></div></div></td>
+          <td><div class="sc sc-B2 sc-today clickable">B2</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-SICK clickable">SICK</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--warning);">32h ⚠</td>
+        </tr>
+        <!-- Row 3 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#22C55E,#16A34A);">AH</div>
+              <div><div style="font-size:12px;font-weight:600;">Ahmad Hidayat</div><div class="mono text-muted" style="font-size:9px;">EMP-00093 · Elec. Tech.</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-C3 sc-today clickable">C3</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--text-secondary);">40h</td>
+        </tr>
+        <!-- Row 4 – suspended -->
+        <tr style="opacity:.5;">
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:var(--surface-3);">DN</div>
+              <div><div style="font-size:12px;">Dewi Ningrum</div><div class="mono text-muted" style="font-size:9px;">EMP-00731 · Suspended</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td><div class="sc sc-SUSP">SUSP</div></td>
+          <td style="font-size:11px;color:var(--danger);">0h</td>
+        </tr>
+        <!-- Row 5 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div>
+              <div><div style="font-size:12px;font-weight:600;">Rizky Kurniawan</div><div class="mono text-muted" style="font-size:9px;">EMP-01102 · Forklift Op.</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 sc-today clickable">B2</div></td>
+          <td><div class="sc sc-OT clickable" style="position:relative;">OT<div class="conflict-dot"></div></div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--warning);">48h ⚠</td>
+        </tr>
+        <!-- Row 6 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#06B6D4,#0891B2);">YP</div>
+              <div><div style="font-size:12px;font-weight:600;">Yuli Pratiwi</div><div class="mono text-muted" style="font-size:9px;">EMP-00204 · HR Specialist</div></div>
+            </div>
+          </td>
+          <td><div class="sc" style="background:rgba(6,182,212,.12);color:#67E8F9;border-color:rgba(6,182,212,.3);font-size:9px;" >OFFICE</div></td>
+          <td><div class="sc" style="background:rgba(6,182,212,.12);color:#67E8F9;border-color:rgba(6,182,212,.3);font-size:9px;" >OFFICE</div></td>
+          <td><div class="sc" style="background:rgba(6,182,212,.12);color:#67E8F9;border-color:rgba(6,182,212,.3);font-size:9px;" >OFFICE</div></td>
+          <td><div class="sc sc-today" style="background:rgba(6,182,212,.12);color:#67E8F9;border-color:rgba(6,182,212,.3);font-size:9px;">OFFICE</div></td>
+          <td><div class="sc" style="background:rgba(6,182,212,.12);color:#67E8F9;border-color:rgba(6,182,212,.3);font-size:9px;" >OFFICE</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;color:var(--text-secondary);">40h</td>
+        </tr>
+        <!-- Row 7 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#EF4444,#DC2626);">BS</div>
+              <div><div style="font-size:12px;font-weight:600;">Bagas Setiawan</div><div class="mono text-muted" style="font-size:9px;">EMP-00621 · Welder II</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable" style="position:relative;">A1<div class="conflict-dot"></div></div></td>
+          <td><div class="sc sc-OT sc-today clickable">OT</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--text-secondary);">48h</td>
+        </tr>
+        <!-- Row 8 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#A855F7,#7C3AED);">FM</div>
+              <div><div style="font-size:12px;font-weight:600;">Fita Maharani</div><div class="mono text-muted" style="font-size:9px;">EMP-00834 · Welder I</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-C3 sc-today clickable">C3</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-C3 clickable">C3</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;color:var(--text-secondary);">40h</td>
+        </tr>
+        <!-- Row 9 – empty cell (unassigned) -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">HT</div>
+              <div><div style="font-size:12px;font-weight:600;">Hendra Taufiq</div><div class="mono text-muted" style="font-size:9px;">EMP-00912 · Sr. Welder</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-today clickable" style="background:rgba(239,68,68,.08);border:1.5px dashed rgba(239,68,68,.4);color:var(--danger);font-size:9px;">EMPTY</div></td>
+          <td><div class="sc sc-A1 clickable">A1</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--danger);">32h ⚠</td>
+        </tr>
+        <!-- Row 10 -->
+        <tr>
+          <td class="emp-cell">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="emp-row-avatar" style="background:linear-gradient(135deg,#0EA5E9,#0284C7);">AP</div>
+              <div><div style="font-size:12px;font-weight:600;">Andi Prasetyo</div><div class="mono text-muted" style="font-size:9px;">EMP-01045 · Welder I</div></div>
+            </div>
+          </td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 clickable">B2</div></td>
+          <td><div class="sc sc-B2 sc-today clickable">B2</div></td>
+          <td><div class="sc sc-OT clickable" style="position:relative;">OT<div class="conflict-dot"></div></div></td>
+          <td><div class="sc sc-HDAY clickable">HDAY</div></td>
+          <td><div class="sc sc-OFF clickable">OFF</div></td>
+          <td style="font-size:11px;font-weight:600;color:var(--warning);">44h ⚠</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="emp-cell" style="font-size:11px;font-weight:700;">Coverage Summary</td>
+          <td><span style="color:var(--success);font-size:10px;">10/10</span></td>
+          <td><span style="color:var(--success);font-size:10px;">10/10</span></td>
+          <td><span style="color:var(--success);font-size:10px;">10/10</span></td>
+          <td style="color:var(--warning);font-size:10px;">9/10 ⚠</td>
+          <td><span style="color:var(--success);font-size:10px;">10/10</span></td>
+          <td><span style="color:var(--text-muted);font-size:10px;">4/10</span></td>
+          <td><span style="color:var(--text-muted);font-size:10px;">2/10</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="emp-cell" style="font-size:10px;">A1 / B2 / C3 / OT</td>
+          <td style="font-size:9px;color:var(--text-muted);">4/3/2/0</td>
+          <td style="font-size:9px;color:var(--text-muted);">4/3/2/0</td>
+          <td style="font-size:9px;color:var(--text-muted);">4/3/1/0</td>
+          <td style="font-size:9px;color:var(--text-muted);">3/3/2/1</td>
+          <td style="font-size:9px;color:var(--text-muted);">4/1/2/2</td>
+          <td style="font-size:9px;color:var(--text-muted);">2/0/1/0</td>
+          <td style="font-size:9px;color:var(--text-muted);">0/0/1/0</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+    </div>
+    </div>
+  </div><!-- /content -->
+</div><!-- /shell -->
+</div><!-- /screen s5 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2.2 — SHIFT ASSIGNMENT (edit panel)
+══════════════════════════════════════════════ -->
+<div id="s6" class="screen">
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">📅</span>Roster Grid</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⚙</span>Shift Types</div>
+      <div class="sidebar-item"><span class="sidebar-icon">⚠️</span>Conflicts<span class="sidebar-count warn">5</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header" style="margin-bottom:8px;">
+      <div>
+        <div class="breadcrumb">
+          <span style="cursor:pointer;text-decoration:underline;color:var(--accent);" onclick="showScreen('s5',document.getElementById('tab-s5'))">← Roster Grid</span>
+          <span class="sep">›</span><span>Edit Shift · Rizky Kurniawan · Fri Jul 25</span>
+        </div>
+        <div class="page-title">Edit Shift Assignment</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">✕ Cancel</button>
+        <button class="btn btn-danger btn-sm">🗑 Clear Shift</button>
+        <button class="btn btn-primary">💾 Save Assignment</button>
+      </div>
+    </div>
+
+    <div style="padding:0 24px 24px;display:grid;grid-template-columns:320px 1fr;gap:20px;">
+
+      <!-- LEFT: Employee Card + Mini Calendar -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <!-- Employee -->
+        <div class="panel-section">
+          <div class="panel-header">Employee</div>
+          <div class="panel-body">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+              <div class="emp-row-avatar" style="width:44px;height:44px;font-size:15px;border-radius:10px;background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div>
+              <div>
+                <div style="font-size:14px;font-weight:700;">Rizky Kurniawan</div>
+                <div class="mono text-accent" style="font-size:11px;">EMP-01102</div>
+                <div class="text-muted" style="font-size:11px;">Forklift Operator · Logistics</div>
+              </div>
+            </div>
+            <div class="kv"><span class="kv-label">Current Shift</span><span class="kv-value">B2 (14:00–22:00)</span></div>
+            <div class="kv"><span class="kv-label">Weekly Hours (so far)</span><span class="kv-value text-warning">40h + 8h planned OT</span></div>
+            <div class="kv"><span class="kv-label">CBA OT Limit</span><span class="kv-value">40h/week · max 12h OT</span></div>
+            <div class="kv"><span class="kv-label">OT This Month</span><span class="kv-value text-warning">16h (limit 24h)</span></div>
+          </div>
+        </div>
+
+        <!-- Mini Week Calendar -->
+        <div class="panel-section">
+          <div class="panel-header">Week Jul 21–27, 2025</div>
+          <div class="panel-body" style="padding:10px;">
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;">
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">M</div>
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">T</div>
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">W</div>
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">T</div>
+              <div style="font-size:9px;color:var(--accent);font-weight:700;">F</div>
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">S</div>
+              <div style="font-size:9px;color:var(--text-muted);font-weight:700;">S</div>
+              <!-- day cells -->
+              <div style="padding:6px 2px;font-size:11px;font-weight:600;background:rgba(129,140,248,.2);border-radius:4px;color:#A5B4FC;">B2</div>
+              <div style="padding:6px 2px;font-size:11px;font-weight:600;background:rgba(129,140,248,.2);border-radius:4px;color:#A5B4FC;">B2</div>
+              <div style="padding:6px 2px;font-size:11px;font-weight:600;background:rgba(129,140,248,.2);border-radius:4px;color:#A5B4FC;">B2</div>
+              <div style="padding:6px 2px;font-size:11px;font-weight:600;background:rgba(129,140,248,.2);border-radius:4px;color:#A5B4FC;">B2</div>
+              <div style="padding:6px 2px;font-size:11px;font-weight:700;background:rgba(239,68,68,.15);border:2px solid var(--accent);border-radius:4px;color:var(--accent);">?</div>
+              <div style="padding:6px 2px;font-size:11px;color:var(--text-muted);background:var(--surface-2);border-radius:4px;">OFF</div>
+              <div style="padding:6px 2px;font-size:11px;color:var(--text-muted);background:var(--surface-2);border-radius:4px;">OFF</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conflict Warning -->
+        <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--warning);margin-bottom:6px;">⚠ OT Constraint Warning</div>
+          <div style="font-size:11px;color:var(--text-secondary);line-height:1.6;">
+            Assigning OT on Fri Jul 25 will bring weekly hours to <strong style="color:var(--warning);">48h</strong>.<br>
+            CBA Article 8.3 allows max <strong>40h regular + 8h OT per week</strong>.<br>
+            Monthly OT will reach <strong style="color:var(--warning);">24h</strong> (at limit).<br>
+            <span style="color:var(--text-muted);">Supervisor approval required to proceed.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Assignment Form -->
+      <div class="panel-section" style="align-self:start;">
+        <div class="panel-header">
+          <span>Shift Assignment · <span class="mono text-accent">Fri, Jul 25, 2025</span></span>
+        </div>
+        <div class="panel-body">
+          <div style="margin-bottom:20px;">
+            <div class="form-section-title">Shift Type</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(14,165,233,.12);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#38BDF8;">A1</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">06:00–14:00</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid var(--accent);background:rgba(129,140,248,.18);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#A5B4FC;">B2</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">14:00–22:00</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(245,158,11,.12);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#FCD34D;">C3</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">22:00–06:00</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(34,197,94,.15);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#86EFAC;">OT</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">Overtime</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:var(--surface-2);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:var(--text-muted);">OFF</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">Rest Day</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(239,68,68,.1);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#FCA5A5;">SICK</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">Medical</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(250,204,21,.12);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#FDE68A;">HDAY</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">Public Holiday</div>
+              </div>
+              <div style="padding:12px;border-radius:6px;border:2px solid transparent;background:rgba(6,182,212,.1);cursor:pointer;text-align:center;">
+                <div style="font-size:14px;font-weight:800;color:#67E8F9;">LEAVE</div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">Annual Leave</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section-title">OT Details (if applicable)</div>
+          <div class="field-row" style="margin-bottom:14px;">
+            <div class="field-group">
+              <div class="field-label">OT Start Time</div>
+              <input class="field-input" type="text" value="14:00">
+            </div>
+            <div class="field-group">
+              <div class="field-label">OT End Time</div>
+              <input class="field-input" type="text" value="22:00">
+            </div>
+          </div>
+          <div class="field-group" style="margin-bottom:14px;">
+            <div class="field-label">Reason / Task Description</div>
+            <input class="field-input" type="text" placeholder="e.g. Forklift coverage — 3rd shipment arrival">
+          </div>
+          <div class="field-group" style="margin-bottom:14px;">
+            <div class="field-label">Supervisor Override Note</div>
+            <input class="field-input" type="text" placeholder="Required for OT over 40h/week limit">
+          </div>
+
+          <div class="form-section-title">Apply To</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+              <div class="cb checked"></div> This day only (Jul 25)
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:var(--text-muted);">
+              <div class="cb"></div> This week (Jul 21–27)
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:var(--text-muted);">
+              <div class="cb"></div> Recurring (every Friday)
+            </label>
+          </div>
+        </div>
+
+        <!-- Change History within this panel -->
+        <div style="padding:14px 16px;border-top:1px solid var(--border);">
+          <div class="form-section-title" style="margin-bottom:8px;">Recent Changes to This Slot</div>
+          <div class="audit-entry" style="padding:6px 0;">
+            <div class="audit-dot info"></div>
+            <div><div class="audit-text" style="font-size:11px;">B2 assigned by Agus Riyanto</div><div class="audit-sub">2025-07-18 10:22</div></div>
+          </div>
+          <div class="audit-entry" style="padding:6px 0;">
+            <div class="audit-dot warn"></div>
+            <div><div class="audit-text" style="font-size:11px;">OT request flagged — awaiting approval</div><div class="audit-sub">2025-07-23 14:05 · System</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /screen s6 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2.3 — SHIFT TYPES CONFIGURATION
+══════════════════════════════════════════════ -->
+<div id="s7" class="screen">
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item" onclick="showScreen('s5',document.getElementById('tab-s5'))"><span class="sidebar-icon">📅</span>Roster Grid</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">⚙</span>Shift Types</div>
+      <div class="sidebar-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sidebar-icon">⚠️</span>Conflicts<span class="sidebar-count warn">5</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Shift Types</span></div>
+        <div class="page-title">Shift Types Configuration</div>
+        <div class="page-subtitle">7 shift types defined · CBA-compliant rules · pay multipliers</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">📋 CBA Reference</button>
+        <button class="btn btn-primary">+ New Shift Type</button>
+      </div>
+    </div>
+
+    <div style="padding:0 24px 24px;">
+      <div class="panel-section">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CODE</th>
+                <th>NAME</th>
+                <th>START</th>
+                <th>END</th>
+                <th>DURATION</th>
+                <th>BREAK</th>
+                <th>PAY MULTIPLIER</th>
+                <th>COLOR</th>
+                <th>CBA CONSTRAINTS</th>
+                <th>KIOSK VISIBLE</th>
+                <th style="width:80px;text-align:right;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sc sc-A1" style="width:auto;padding:4px 12px;display:inline-flex;">A1</span></td>
+                <td class="fw700">Morning Shift</td>
+                <td class="mono">06:00</td>
+                <td class="mono">14:00</td>
+                <td>8h</td>
+                <td>30 min</td>
+                <td><span class="badge-cert">1.0×</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#0EA5E9;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Max 5 consecutive days · min 11h rest between shifts</td>
+                <td><span class="badge-cert">Yes</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-B2" style="width:auto;padding:4px 12px;display:inline-flex;">B2</span></td>
+                <td class="fw700">Afternoon Shift</td>
+                <td class="mono">14:00</td>
+                <td class="mono">22:00</td>
+                <td>8h</td>
+                <td>30 min</td>
+                <td><span class="badge-cert">1.0×</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#818CF8;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Max 5 consecutive days · min 11h rest</td>
+                <td><span class="badge-cert">Yes</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-C3" style="width:auto;padding:4px 12px;display:inline-flex;">C3</span></td>
+                <td class="fw700">Night Shift</td>
+                <td class="mono">22:00</td>
+                <td class="mono">06:00+1</td>
+                <td>8h</td>
+                <td>30 min</td>
+                <td><span class="badge-cert" style="background:rgba(245,158,11,.15);color:var(--warning);">1.3×</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#F59E0B;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Max 3 consecutive nights · 13h rest · crosses midnight boundary</td>
+                <td><span class="badge-cert">Yes</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-OT" style="width:auto;padding:4px 12px;display:inline-flex;">OT</span></td>
+                <td class="fw700">Overtime</td>
+                <td class="mono">—</td>
+                <td class="mono">—</td>
+                <td>Variable</td>
+                <td>—</td>
+                <td><span class="badge-cert" style="background:rgba(34,197,94,.15);color:var(--success);">1.5× / 2.0×</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#22C55E;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Max 8h/week OT · max 24h/month · supervisor approval required</td>
+                <td><span class="badge-cert">Yes</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-OFF" style="width:auto;padding:4px 12px;display:inline-flex;">OFF</span></td>
+                <td class="fw700">Rest Day</td>
+                <td class="mono">—</td>
+                <td class="mono">—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><span class="badge-cert" style="background:var(--surface-3);color:var(--text-muted);">0×</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#64748B;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Min 2 off-days/week per CBA Art. 7.1</td>
+                <td><span class="badge-cert exp">No</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-SICK" style="width:auto;padding:4px 12px;display:inline-flex;">SICK</span></td>
+                <td class="fw700">Medical Leave</td>
+                <td class="mono">—</td>
+                <td class="mono">—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><span class="badge-cert" style="background:rgba(239,68,68,.1);color:var(--danger);">1.0× (paid)</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#EF4444;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Doctor's note required &gt;2 days · BPJS KES claim trigger</td>
+                <td><span class="badge-cert exp">No</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+              <tr>
+                <td><span class="sc sc-HDAY" style="width:auto;padding:4px 12px;display:inline-flex;">HDAY</span></td>
+                <td class="fw700">Public Holiday</td>
+                <td class="mono">—</td>
+                <td class="mono">—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><span class="badge-cert" style="background:rgba(250,204,21,.12);color:#FDE68A;">2.0× (paid)</span></td>
+                <td><div style="width:16px;height:16px;border-radius:3px;background:#EAB308;display:inline-block;"></div></td>
+                <td style="font-size:11px;color:var(--text-secondary);">Auto-populated from national holiday calendar · no manual assign</td>
+                <td><span class="badge-cert exp">No</span></td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CBA Summary Card -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+        <div class="panel-section">
+          <div class="panel-header">CBA Constraint Engine Rules (Art. 7–9)</div>
+          <div class="panel-body">
+            <div class="kv"><span class="kv-label">Max regular hours/week</span><span class="kv-value fw700">40h</span></div>
+            <div class="kv"><span class="kv-label">Max OT hours/week</span><span class="kv-value fw700">8h</span></div>
+            <div class="kv"><span class="kv-label">Max OT hours/month</span><span class="kv-value fw700">24h</span></div>
+            <div class="kv"><span class="kv-label">Min rest between shifts</span><span class="kv-value fw700">11h</span></div>
+            <div class="kv"><span class="kv-label">Min rest days/week</span><span class="kv-value fw700">2 days</span></div>
+            <div class="kv"><span class="kv-label">Max consecutive days</span><span class="kv-value fw700">5 days</span></div>
+            <div class="kv"><span class="kv-label">Max consecutive nights (C3)</span><span class="kv-value fw700">3 nights</span></div>
+            <div class="kv"><span class="kv-label">Night shift pay</span><span class="kv-value fw700">1.3× base</span></div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-header">Auto-Conflict Detection</div>
+          <div class="panel-body">
+            <div style="font-size:11px;color:var(--text-secondary);line-height:1.8;">
+              The roster engine validates every assignment against CBA rules in real-time. Violations are flagged with an amber ⚠ dot directly on the roster cell and logged to the conflict report.
+            </div>
+            <div class="divider"></div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Shift gap &lt; 11h</div>
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Weekly OT &gt; 8h</div>
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Monthly OT &gt; 24h</div>
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Consecutive nights &gt; 3</div>
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Empty shift slot (unassigned)</div>
+              <div style="display:flex;gap:8px;align-items:center;"><span class="badge-cert">ON</span> Suspended emp assigned</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /screen s7 -->
+
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2.4 — CONFLICT REPORT
+══════════════════════════════════════════════ -->
+<div id="s8" class="screen">
+<div class="shell">
+  <div class="topbar">
+    <div class="logo"><span>⚙</span> FactoryHRMS <span class="badge">ERP</span></div>
+    <div class="topbar-title">PT. Steel Indo Manufacturing · Surabaya Plant</div>
+    <div class="topbar-right">
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scheduling</div>
+      <div class="sidebar-item" onclick="showScreen('s5',document.getElementById('tab-s5'))"><span class="sidebar-icon">📅</span>Roster Grid</div>
+      <div class="sidebar-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sidebar-icon">⚙</span>Shift Types</div>
+      <div class="sidebar-item active"><span class="sidebar-icon">⚠️</span>Conflicts<span class="sidebar-count warn">5</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Conflict Report</span></div>
+        <div class="page-title" style="display:flex;align-items:center;gap:10px;">
+          Conflict Report
+          <span class="badge badge-suspended" style="font-size:11px;"><span class="badge-dot"></span>5 OPEN</span>
+        </div>
+        <div class="page-subtitle">Week of Jul 21–27, 2025 · Fabrication · auto-detected violations</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm">⬇ Export</button>
+        <button class="btn btn-ghost btn-sm">✉ Notify Supervisors</button>
+        <button class="btn btn-secondary btn-sm">✓ Resolve All</button>
+      </div>
+    </div>
+
+    <!-- Summary chips -->
+    <div class="toolbar" style="margin-bottom:20px;">
+      <div style="padding:8px 14px;border-radius:6px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);font-size:12px;font-weight:600;color:var(--danger);">🚨 CRITICAL · 1</div>
+      <div style="padding:8px 14px;border-radius:6px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);font-size:12px;font-weight:600;color:var(--warning);">⚠ WARNING · 3</div>
+      <div style="padding:8px 14px;border-radius:6px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.25);font-size:12px;font-weight:600;color:var(--info);">ℹ INFO · 1</div>
+      <div class="toolbar-divider"></div>
+      <select class="select"><option>All Departments</option></select>
+      <select class="select"><option>All Types</option><option>OT Limit</option><option>Shift Gap</option><option>Unassigned</option><option>CBA</option></select>
+    </div>
+
+    <div style="padding:0 24px 24px;">
+      <div class="panel-section">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px;"></th>
+              <th>SEVERITY</th>
+              <th>EMPLOYEE</th>
+              <th>DATE</th>
+              <th>CONFLICT TYPE</th>
+              <th>DETAIL</th>
+              <th>CBA REFERENCE</th>
+              <th>ASSIGNEE</th>
+              <th style="text-align:right;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Critical -->
+            <tr style="background:rgba(239,68,68,.04);">
+              <td><div style="width:4px;height:100%;background:var(--danger);border-radius:2px;margin:auto;"></div></td>
+              <td><span class="badge badge-suspended"><span class="badge-dot"></span>CRITICAL</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="emp-row-avatar" style="background:var(--surface-3);">DN</div>
+                  <div><div class="fw700" style="font-size:12px;">Dewi Ningrum</div><div class="mono text-accent" style="font-size:10px;">EMP-00731</div></div>
+                </div>
+              </td>
+              <td class="mono muted" style="font-size:11px;">Jul 21–27</td>
+              <td><span style="font-size:11px;font-weight:600;color:var(--danger);">Suspended Employee Assigned</span></td>
+              <td style="font-size:11px;color:var(--text-secondary);">Employee is on suspension — all shifts must be cleared and roster reassigned</td>
+              <td class="mono" style="font-size:10px;color:var(--text-muted);">PKB Art. 12.2</td>
+              <td style="font-size:11px;color:var(--text-muted);">Yuli Pratiwi</td>
+              <td style="text-align:right;display:flex;gap:6px;padding:10px 14px;">
+                <button class="btn btn-danger btn-sm">Clear Shifts</button>
+                <button class="btn btn-ghost btn-sm">View</button>
+              </td>
+            </tr>
+            <!-- Warning 1 -->
+            <tr style="background:rgba(245,158,11,.03);">
+              <td></td>
+              <td><span class="badge badge-probation"><span class="badge-dot"></span>WARNING</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="emp-row-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div>
+                  <div><div class="fw700" style="font-size:12px;">Rizky Kurniawan</div><div class="mono text-accent" style="font-size:10px;">EMP-01102</div></div>
+                </div>
+              </td>
+              <td class="mono muted" style="font-size:11px;">Jul 25 (Fri)</td>
+              <td><span style="font-size:11px;font-weight:600;color:var(--warning);">Weekly OT Limit Exceeded</span></td>
+              <td style="font-size:11px;color:var(--text-secondary);">OT on Fri pushes week to 48h — CBA max is 40h + 8h OT. Monthly OT reaches 24h cap.</td>
+              <td class="mono" style="font-size:10px;color:var(--text-muted);">PKB Art. 8.3 / 9.1</td>
+              <td style="font-size:11px;color:var(--text-muted);">Agus Riyanto</td>
+              <td style="text-align:right;display:flex;gap:6px;padding:10px 14px;">
+                <button class="btn btn-secondary btn-sm" onclick="showScreen('s6',document.getElementById('tab-s6'))">Edit Shift</button>
+                <button class="btn btn-ghost btn-sm">Approve OT</button>
+              </td>
+            </tr>
+            <!-- Warning 2 -->
+            <tr style="background:rgba(245,158,11,.03);">
+              <td></td>
+              <td><span class="badge badge-probation"><span class="badge-dot"></span>WARNING</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="emp-row-avatar" style="background:linear-gradient(135deg,#EF4444,#DC2626);">BS</div>
+                  <div><div class="fw700" style="font-size:12px;">Bagas Setiawan</div><div class="mono text-accent" style="font-size:10px;">EMP-00621</div></div>
+                </div>
+              </td>
+              <td class="mono muted" style="font-size:11px;">Jul 23 (Wed)</td>
+              <td><span style="font-size:11px;font-weight:600;color:var(--warning);">Shift Gap &lt; 11 hours</span></td>
+              <td style="font-size:11px;color:var(--text-secondary);">A1 ends 14:00 → OT starts 22:00 = 8h gap. CBA minimum rest is 11h.</td>
+              <td class="mono" style="font-size:10px;color:var(--text-muted);">PKB Art. 7.4</td>
+              <td style="font-size:11px;color:var(--text-muted);">Agus Riyanto</td>
+              <td style="text-align:right;display:flex;gap:6px;padding:10px 14px;">
+                <button class="btn btn-secondary btn-sm">Edit Shift</button>
+                <button class="btn btn-ghost btn-sm">Override</button>
+              </td>
+            </tr>
+            <!-- Warning 3 – unassigned -->
+            <tr style="background:rgba(245,158,11,.03);">
+              <td></td>
+              <td><span class="badge badge-probation"><span class="badge-dot"></span>WARNING</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="emp-row-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">HT</div>
+                  <div><div class="fw700" style="font-size:12px;">Hendra Taufiq</div><div class="mono text-accent" style="font-size:10px;">EMP-00912</div></div>
+                </div>
+              </td>
+              <td class="mono muted" style="font-size:11px;">Jul 24 (Thu)</td>
+              <td><span style="font-size:11px;font-weight:600;color:var(--warning);">Unassigned Shift Slot</span></td>
+              <td style="font-size:11px;color:var(--text-secondary);">Thursday slot is empty — no shift or leave code assigned. Production coverage gap.</td>
+              <td class="mono" style="font-size:10px;color:var(--text-muted);">Internal Policy</td>
+              <td style="font-size:11px;color:var(--text-muted);">Agus Riyanto</td>
+              <td style="text-align:right;display:flex;gap:6px;padding:10px 14px;">
+                <button class="btn btn-primary btn-sm" onclick="showScreen('s6',document.getElementById('tab-s6'))">Assign Now</button>
+              </td>
+            </tr>
+            <!-- Info -->
+            <tr>
+              <td></td>
+              <td><span class="badge badge-contract"><span class="badge-dot"></span>INFO</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="emp-row-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div>
+                  <div><div class="fw700" style="font-size:12px;">Siti Rahayu</div><div class="mono text-accent" style="font-size:10px;">EMP-00587</div></div>
+                </div>
+              </td>
+              <td class="mono muted" style="font-size:11px;">Jul 27 (Sun)</td>
+              <td><span style="font-size:11px;color:var(--info);">Sick Leave — Unsubstituted</span></td>
+              <td style="font-size:11px;color:var(--text-secondary);">SICK on Sunday with no B2 backup assigned. QC coverage may be impacted.</td>
+              <td class="mono" style="font-size:10px;color:var(--text-muted);">—</td>
+              <td style="font-size:11px;color:var(--text-muted);">Agus Riyanto</td>
+              <td style="text-align:right;display:flex;gap:6px;padding:10px 14px;">
+                <button class="btn btn-ghost btn-sm">Find Cover</button>
+                <button class="btn btn-ghost btn-sm">Dismiss</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /screen s8 -->
+
+</body>
+</html>

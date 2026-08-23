@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=1440">
+<title>FactoryHRMS — MOD-06 Labor Cost Analytics</title>
+<link rel="stylesheet" href="shared.css">
+<style>a.emp-link{color:var(--text-primary);text-decoration:none;}a.emp-link:hover{color:var(--accent);text-decoration:underline;}</style></head><body>
+<div class="mod-topbar"><div class="topbar-logo">⚙ FactoryHRMS <span class="erp-badge">ERP</span></div><a href="index.html" class="hub-link">⌂ Hub</a><div class="topbar-sep"></div><a href="mod-01-workforce.html" class="mod-link"><span>👥</span> Workforce <span class="mbadge">01</span></a><a href="mod-02-roster.html" class="mod-link"><span>📅</span> Roster <span class="mbadge">02</span></a><a href="mod-03-ta.html" class="mod-link"><span>⏱</span> T&amp;A <span class="mbadge">03</span></a><a href="mod-04-payroll.html" class="mod-link"><span>💰</span> Payroll <span class="mbadge">04</span></a><a href="mod-05-compliance.html" class="mod-link"><span>🦺</span> Compliance <span class="mbadge">05</span></a><a href="mod-06-analytics.html" class="mod-link current"><span>📈</span> Analytics <span class="mbadge">06</span></a><a href="mod-07-ess.html" class="mod-link"><span>📱</span> ESS <span class="mbadge">07</span></a><div class="topbar-user"><span class="topbar-tenant">PT. Steel Indo · Surabaya</span><div class="topbar-avatar">AR</div></div></div><div class="screen-tabbar"><div class="screen-tab active" id="atab1" onclick="showScreen('a1',this)"><span class="tnum">6.1</span> Cost Overview</div>
+  <div class="screen-tab" id="atab2" onclick="showScreen('a2',this)"><span class="tnum">6.2</span> Dept Breakdown</div>
+  <div class="screen-tab" id="atab3" onclick="showScreen('a3',this)"><span class="tnum">6.3</span> OT Cost Analysis</div>
+  <div class="screen-tab" id="atab4" onclick="showScreen('a4',this)"><span class="tnum">6.4</span> Budget vs Actual</div></div><div id="a1" class="screen active">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Analytics › Labor Cost Overview · July 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export XLSX</button><button class="btn btn-ghost btn-sm">📅 Jul 2025 ▾</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Labor Cost Analytics</div>
+<div class="sb-item active" onclick="showScreen('a1',document.getElementById('atab1'))"><span class="sb-icon">📊</span>Cost Overview</div>
+<div class="sb-item" onclick="showScreen('a2',document.getElementById('atab2'))"><span class="sb-icon">🏭</span>Dept Breakdown</div>
+<div class="sb-item" onclick="showScreen('a3',document.getElementById('atab3'))"><span class="sb-icon">⏱</span>OT Cost Analysis</div>
+<div class="sb-item" onclick="showScreen('a4',document.getElementById('atab4'))"><span class="sb-icon">📉</span>Budget vs Actual</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Analytics</span><span class="sep">›</span><span>Cost Overview</span></div>
+    <div class="page-title">Labor Cost Overview · July 2025</div><div class="page-sub">PT. Steel Indo · All departments · vs budget</div></div></div>
+    <div class="stat-strip cols-5">
+      <div class="stat-card"><div class="stat-label">Total Labor Cost</div><div class="stat-val">Rp 4.59B</div><div class="stat-delta up">▲ 2.4% vs Jun</div></div>
+      <div class="stat-card"><div class="stat-label">Budget</div><div class="stat-val">Rp 4.50B</div><div class="stat-delta" style="color:var(--warning);">+2.0% over budget</div></div>
+      <div class="stat-card"><div class="stat-label">OT Cost</div><div class="stat-val text-warning">Rp 312M</div><div class="stat-delta up">▲ 18% vs Jun</div></div>
+      <div class="stat-card"><div class="stat-label">Cost per Employee</div><div class="stat-val">Rp 9.4M</div><div class="stat-delta">avg incl. benefits</div></div>
+      <div class="stat-card"><div class="stat-label">Labor Cost Ratio</div><div class="stat-val">28.4%</div><div class="stat-delta">of revenue</div></div>
+    </div>
+    <div class="content-pad"><div class="grid-2">
+      <div class="panel"><div class="panel-head">Monthly Trend · Jan–Jul 2025 <span style="font-size:10px;color:var(--text-muted);">(Rp M)</span></div>
+      <div class="panel-body"><div style="display:flex;flex-direction:column;gap:8px;"><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Jan</span><span class="mono fw7">Rp 3,920M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:78%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Feb</span><span class="mono fw7">Rp 3,880M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:77%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Mar</span><span class="mono fw7">Rp 4,010M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:80%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Apr</span><span class="mono fw7">Rp 4,150M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:83%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">May</span><span class="mono fw7">Rp 4,108M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:82%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Jun</span><span class="mono fw7">Rp 4,193M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:83%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--text-muted);">Jul</span><span class="mono fw7">Rp 4,590M</span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:91%;height:7px;border-radius:3px;background:#F59E0B;"></div></div></div></div></div></div>
+      <div class="panel"><div class="panel-head">Cost Components · July 2025</div>
+      <div class="panel-body"><div style="display:flex;flex-direction:column;gap:10px;"><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Basic Salary</span><span class="mono" >Rp 3,201M <span style="color:var(--text-muted);">69.7%</span></span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:70%;height:7px;border-radius:3px;background:#38BDF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Allowances</span><span class="mono" >Rp 580M <span style="color:var(--text-muted);">12.6%</span></span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:13%;height:7px;border-radius:3px;background:#818CF8;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>Overtime</span><span class="mono" style="color:var(--warning)">Rp 312M <span style="color:var(--text-muted);">6.8%</span></span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:7%;height:7px;border-radius:3px;background:#F59E0B;"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>BPJS Employer</span><span class="mono" >Rp 497M <span style="color:var(--text-muted);">10.8%</span></span></div><div style="height:7px;background:var(--surface-2);border-radius:3px;"><div style="width:11%;height:7px;border-radius:3px;background:#22C55E;"></div></div></div></div></div></div>
+    </div></div>
+  </div>
+</div></div><div id="a2" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Analytics › Department Breakdown · July 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Labor Cost Analytics</div>
+<div class="sb-item active" onclick="showScreen('a1',document.getElementById('atab1'))"><span class="sb-icon">📊</span>Cost Overview</div>
+<div class="sb-item" onclick="showScreen('a2',document.getElementById('atab2'))"><span class="sb-icon">🏭</span>Dept Breakdown</div>
+<div class="sb-item" onclick="showScreen('a3',document.getElementById('atab3'))"><span class="sb-icon">⏱</span>OT Cost Analysis</div>
+<div class="sb-item" onclick="showScreen('a4',document.getElementById('atab4'))"><span class="sb-icon">📉</span>Budget vs Actual</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Analytics</span><span class="sep">›</span><span>Dept Breakdown</span></div>
+    <div class="page-title">Department Cost Breakdown · July 2025</div></div></div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>DEPARTMENT</th><th>HC</th><th>GROSS</th><th>OT COST</th><th>BPJS</th><th>TOTAL COST</th><th>BUDGET</th><th>VARIANCE</th><th>COST/HEAD</th>
+    </tr></thead><tbody><tr><td class="fw7">Fabrication</td><td>124</td><td class="mono">1,241,600,000</td><td class="mono" style="color:var(--warning);">98,400,000</td><td class="mono muted">90,437,000</td><td class="mono fw7">1,430,437,000</td><td class="mono muted">1,400,000,000</td><td><span style="color:var(--warning);font-size:11px;font-weight:600;">▲ +2.2%</span></td><td class="mono muted">11,535,000</td></tr><tr><td class="fw7">Assembly</td><td>98</td><td class="mono">882,000,000</td><td class="mono" style="color:var(--warning);">52,200,000</td><td class="mono muted">68,100,000</td><td class="mono fw7">1,002,300,000</td><td class="mono muted">1,050,000,000</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">▼ -4.5%</span></td><td class="mono muted">10,228,000</td></tr><tr><td class="fw7">QC</td><td>64</td><td class="mono">563,200,000</td><td class="mono" style="color:var(--warning);">18,600,000</td><td class="mono muted">43,500,000</td><td class="mono fw7">625,300,000</td><td class="mono muted">620,000,000</td><td><span style="color:var(--warning);font-size:11px;font-weight:600;">▲ +0.9%</span></td><td class="mono muted">9,770,000</td></tr><tr><td class="fw7">Logistics</td><td>52</td><td class="mono">436,800,000</td><td class="mono" style="color:var(--warning);">87,000,000</td><td class="mono muted">39,600,000</td><td class="mono fw7">563,400,000</td><td class="mono muted">520,000,000</td><td><span style="color:var(--danger);font-size:11px;font-weight:600;">▲ +8.3%</span></td><td class="mono muted">10,835,000</td></tr><tr><td class="fw7">Maintenance</td><td>48</td><td class="mono">470,400,000</td><td class="mono" style="color:var(--warning);">22,800,000</td><td class="mono muted">36,720,000</td><td class="mono fw7">529,920,000</td><td class="mono muted">540,000,000</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">▼ -1.9%</span></td><td class="mono muted">11,040,000</td></tr></tbody><tfoot><tr class="fw7">
+      <td>TOTAL</td><td>386</td><td class="mono">3,594,000,000</td><td class="mono text-warning">279,000,000</td><td class="mono muted">278,357,000</td>
+      <td class="mono fw7 text-accent">4,151,357,000</td><td class="mono muted">4,130,000,000</td>
+      <td><span style="color:var(--warning);">▲ +0.5%</span></td><td class="mono muted">10,754,000</td>
+    </tr></tfoot></table></div></div></div>
+  </div>
+</div></div><div id="a3" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Analytics › OT Cost Analysis · July 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export</button><button class="btn btn-ghost btn-sm" onclick="location.href='mod-02-roster.html'">→ Roster</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Labor Cost Analytics</div>
+<div class="sb-item active" onclick="showScreen('a1',document.getElementById('atab1'))"><span class="sb-icon">📊</span>Cost Overview</div>
+<div class="sb-item" onclick="showScreen('a2',document.getElementById('atab2'))"><span class="sb-icon">🏭</span>Dept Breakdown</div>
+<div class="sb-item" onclick="showScreen('a3',document.getElementById('atab3'))"><span class="sb-icon">⏱</span>OT Cost Analysis</div>
+<div class="sb-item" onclick="showScreen('a4',document.getElementById('atab4'))"><span class="sb-icon">📉</span>Budget vs Actual</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Analytics</span><span class="sep">›</span><span>OT Cost Analysis</span></div>
+    <div class="page-title">Overtime Cost Analysis · July 2025</div><div class="page-sub">Rp 312M OT spend · 18% increase vs June</div></div></div>
+    <div class="stat-strip cols-4">
+      <div class="stat-card"><div class="stat-label">Total OT Spend</div><div class="stat-val text-warning">Rp 312M</div><div class="stat-delta up">▲ 18% vs Jun</div></div>
+      <div class="stat-card"><div class="stat-label">Total OT Hours</div><div class="stat-val">2,840h</div><div class="stat-delta">487 employees</div></div>
+      <div class="stat-card"><div class="stat-label">Avg OT/Employee</div><div class="stat-val">5.8h</div><div class="stat-delta">within CBA limit</div></div>
+      <div class="stat-card"><div class="stat-label">CBA Violations</div><div class="stat-val text-danger">3</div><div class="stat-delta">exceeding 8h/week</div></div>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="panel-head">Top OT Earners · July 2025</div><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>#</th><th>EMPLOYEE</th><th>DEPT</th><th>OT HRS</th><th>RATE</th><th>OT PAY</th><th>YTD HRS</th><th>CBA STATUS</th>
+    </tr></thead><tbody>
+      <tr><td class="mono muted">1</td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Rizky Kurniawan</a><div class="emp-code">EMP-01102</div></div></div></td>
+        <td class="muted" style="font-size:11px;">Logistics</td><td class="mono fw7 text-warning">18h</td><td class="mono muted">1.5×</td>
+        <td class="mono fw7 text-warning">Rp 1,170,000</td><td class="mono muted">72h</td>
+        <td><span class="cert cert-soon">AT LIMIT</span></td></tr>
+      <tr><td class="mono muted">2</td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Budi Wicaksono</a><div class="emp-code">EMP-00412</div></div></div></td>
+        <td class="muted" style="font-size:11px;">Fabrication</td><td class="mono fw7">12h</td><td class="mono muted">1.5×</td>
+        <td class="mono fw7 text-success">Rp 780,000</td><td class="mono muted">58h</td>
+        <td><span class="cert cert-ok">OK</span></td></tr>
+      <tr style="background:rgba(239,68,68,.04);"><td class="mono muted">3</td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">HT</div><div><div class="emp-name">Hendra Taufiq</div><div class="emp-code">EMP-00912</div></div></div></td>
+        <td class="muted" style="font-size:11px;">Fabrication</td><td class="mono text-danger fw7">24h</td><td class="mono muted">1.5×</td>
+        <td class="mono fw7 text-danger">Rp 2,340,000</td><td class="mono text-danger">96h ⚠</td>
+        <td><span class="cert cert-exp">VIOLATION</span></td></tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><div id="a4" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Analytics › Budget vs Actual · 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Export</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Labor Cost Analytics</div>
+<div class="sb-item active" onclick="showScreen('a1',document.getElementById('atab1'))"><span class="sb-icon">📊</span>Cost Overview</div>
+<div class="sb-item" onclick="showScreen('a2',document.getElementById('atab2'))"><span class="sb-icon">🏭</span>Dept Breakdown</div>
+<div class="sb-item" onclick="showScreen('a3',document.getElementById('atab3'))"><span class="sb-icon">⏱</span>OT Cost Analysis</div>
+<div class="sb-item" onclick="showScreen('a4',document.getElementById('atab4'))"><span class="sb-icon">📉</span>Budget vs Actual</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Analytics</span><span class="sep">›</span><span>Budget vs Actual</span></div>
+    <div class="page-title">Budget vs Actual · FY 2025</div><div class="page-sub">YTD Jan–Jul · Rp 28.9B actual vs Rp 28.3B budget</div></div></div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>MONTH</th><th>BUDGET (Rp)</th><th>ACTUAL (Rp)</th><th>VARIANCE (Rp)</th><th>VAR %</th><th>STATUS</th>
+    </tr></thead><tbody><tr><td class="fw7">January</td><td class="mono muted">3,900,000,000</td><td class="mono fw7">3,920,000,000</td><td class="mono text-danger">+20,000,000</td><td class="text-danger fw7">+0.5%</td><td><span class="cert cert-exp">OVER</span></td></tr><tr><td class="fw7">February</td><td class="mono muted">3,900,000,000</td><td class="mono fw7">3,880,000,000</td><td class="mono text-success">−20,000,000</td><td class="text-success fw7">−0.5%</td><td><span class="cert cert-ok">UNDER</span></td></tr><tr><td class="fw7">March</td><td class="mono muted">3,950,000,000</td><td class="mono fw7">4,010,000,000</td><td class="mono text-danger">+60,000,000</td><td class="text-danger fw7">+1.5%</td><td><span class="cert cert-exp">OVER</span></td></tr><tr><td class="fw7">April</td><td class="mono muted">4,000,000,000</td><td class="mono fw7">4,150,000,000</td><td class="mono text-danger">+150,000,000</td><td class="text-danger fw7">+3.8%</td><td><span class="cert cert-exp">OVER</span></td></tr><tr><td class="fw7">May</td><td class="mono muted">4,000,000,000</td><td class="mono fw7">4,108,000,000</td><td class="mono text-danger">+108,000,000</td><td class="text-danger fw7">+2.7%</td><td><span class="cert cert-exp">OVER</span></td></tr><tr><td class="fw7">June</td><td class="mono muted">4,050,000,000</td><td class="mono fw7">4,193,000,000</td><td class="mono text-danger">+143,000,000</td><td class="text-danger fw7">+3.5%</td><td><span class="cert cert-exp">OVER</span></td></tr><tr><td class="fw7">July</td><td class="mono muted">4,500,000,000</td><td class="mono fw7">4,590,000,000</td><td class="mono text-danger">+90,000,000</td><td class="text-danger fw7">+2.0%</td><td><span class="cert cert-exp">OVER</span></td></tr></tbody><tfoot>
+    <tr class="fw7"><td>YTD TOTAL</td><td class="mono">28,300,000,000</td><td class="mono text-warning">28,851,000,000</td>
+    <td class="mono text-warning">+551,000,000</td><td class="text-warning">+1.9%</td><td><span class="cert cert-soon">OVER YTD</span></td></tr>
+    </tfoot></table></div></div></div>
+  </div>
+</div></div><script>
+function showScreen(id,el){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.screen-tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');if(el)el.classList.add('active');}
+</script></body></html>

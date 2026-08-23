@@ -72,3 +72,19 @@ func (c *OrgStructureController) AssignDepartmentSupervisor(ctx context.Context,
 func (c *OrgStructureController) AssignLineSupervisor(ctx context.Context, req *v1.ProductionLineSupervisorPatchReq) (*v1.ProductionLineSupervisorPatchRes, error) {
 	return service.OrgStructure().AssignLineSupervisor(ctx, req)
 }
+
+func (c *OrgStructureController) ShiftList(ctx context.Context, req *v1.ShiftListReq) (*v1.ShiftListRes, error) {
+	return service.OrgStructure().ShiftList(ctx, req)
+}
+
+func (c *OrgStructureController) UserList(ctx context.Context, req *v1.UserListReq) (*v1.UserListRes, error) {
+	return service.OrgStructure().UserList(ctx, req)
+}
+
+func (c *OrgStructureController) LocationList(ctx context.Context, req *v1.LocationListReq) (*v1.LocationListRes, error) {
+	return service.OrgStructure().LocationList(ctx, req)
+}
+
+func (c *OrgStructureController) DepartmentShiftList(ctx context.Context, req *v1.DepartmentShiftListReq) (*v1.DepartmentShiftListRes, error) {
+	return service.OrgStructure().DepartmentShiftList(ctx, req)
+}

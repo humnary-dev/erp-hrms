@@ -26,6 +26,7 @@ type IEmployeeRegistry interface {
 	UploadPhoto(ctx context.Context, req *v1.EmployeePhotoUploadReq) (*v1.EmployeePhotoUploadRes, error)
 	GetPhoto(ctx context.Context, req *v1.EmployeePhotoReq) (*v1.EmployeePhotoRes, error)
 	NationalityList(ctx context.Context, req *v1.NationalityListReq) (*v1.NationalityListRes, error)
+	BiometricDeviceList(ctx context.Context, req *v1.BiometricDeviceListReq) (*v1.BiometricDeviceListRes, error)
 }
 
 type IEmployeeCodeSettings interface {
@@ -52,6 +53,7 @@ type IPositionCompensation interface {
 	PositionCreate(ctx context.Context, req *v1.PositionHistoryCreateReq) (*v1.PositionHistoryCreateRes, error)
 	ContractList(ctx context.Context, req *v1.ContractHistoryListReq) (*v1.ContractHistoryListRes, error)
 	ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error)
+	ContractPrint(ctx context.Context, req *v1.ContractPrintReq) (*v1.ContractPrintRes, error)
 	EmployeePaymentSettingList(ctx context.Context, req *v1.EmployeePaymentSettingListReq) (*v1.EmployeePaymentSettingListRes, error)
 	EmployeePaymentSettingCreate(ctx context.Context, req *v1.EmployeePaymentSettingCreateReq) (*v1.EmployeePaymentSettingCreateRes, error)
 	EmployeePaymentSettingEnd(ctx context.Context, req *v1.EmployeePaymentSettingEndReq) (*v1.EmployeePaymentSettingEndRes, error)
@@ -134,6 +136,31 @@ func RegisterDocuments(i IDocuments) {
 	localDocuments = i
 }
 
+type ITemplates interface {
+	List(ctx context.Context, req *v1.TemplateListReq) (*v1.TemplateListRes, error)
+	Upload(ctx context.Context, req *v1.TemplateUploadReq) (*v1.TemplateUploadRes, error)
+	Patch(ctx context.Context, req *v1.TemplatePatchReq) (*v1.TemplatePatchRes, error)
+	ReplaceFile(ctx context.Context, req *v1.TemplateReplaceFileReq) (*v1.TemplateReplaceFileRes, error)
+	Delete(ctx context.Context, req *v1.TemplateDeleteReq) (*v1.TemplateDeleteRes, error)
+	Download(ctx context.Context, req *v1.TemplateDownloadReq) (*v1.TemplateDownloadRes, error)
+	Pdf(ctx context.Context, req *v1.TemplatePdfReq) (*v1.TemplatePdfRes, error)
+	AdminList(ctx context.Context, req *v1.AdminTemplateListReq) (*v1.AdminTemplateListRes, error)
+	AdminOverride(ctx context.Context, req *v1.AdminTemplateOverrideReq) (*v1.AdminTemplateOverrideRes, error)
+}
+
+var localTemplates ITemplates
+
+func Templates() ITemplates {
+	if localTemplates == nil {
+		panic("ITemplates implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localTemplates
+}
+
+func RegisterTemplates(i ITemplates) {
+	localTemplates = i
+}
+
 type IDisciplinary interface {
 	List(ctx context.Context, req *v1.DisciplinaryListReq) (*v1.DisciplinaryListRes, error)
 	Create(ctx context.Context, req *v1.DisciplinaryCreateReq) (*v1.DisciplinaryCreateRes, error)
@@ -172,6 +199,10 @@ type IOrgStructure interface {
 	AssignPlantSupervisor(ctx context.Context, req *v1.PlantSupervisorPatchReq) (*v1.PlantSupervisorPatchRes, error)
 	AssignDepartmentSupervisor(ctx context.Context, req *v1.DepartmentSupervisorPatchReq) (*v1.DepartmentSupervisorPatchRes, error)
 	AssignLineSupervisor(ctx context.Context, req *v1.ProductionLineSupervisorPatchReq) (*v1.ProductionLineSupervisorPatchRes, error)
+	ShiftList(ctx context.Context, req *v1.ShiftListReq) (*v1.ShiftListRes, error)
+	UserList(ctx context.Context, req *v1.UserListReq) (*v1.UserListRes, error)
+	LocationList(ctx context.Context, req *v1.LocationListReq) (*v1.LocationListRes, error)
+	DepartmentShiftList(ctx context.Context, req *v1.DepartmentShiftListReq) (*v1.DepartmentShiftListRes, error)
 }
 
 var localOrgStructure IOrgStructure
@@ -297,3 +328,23 @@ func RegisterUserTableSettings(i IUserTableSettings) {
 	localUserTableSettings = i
 }
 
+type INotifications interface {
+	NotificationList(ctx context.Context, req *v1.NotificationListReq) (*v1.NotificationListRes, error)
+	NotificationMarkRead(ctx context.Context, req *v1.NotificationMarkReadReq) (*v1.NotificationMarkReadRes, error)
+	NotificationMarkAllRead(ctx context.Context, req *v1.NotificationMarkAllReadReq) (*v1.NotificationMarkAllReadRes, error)
+	NotificationRulesGet(ctx context.Context, req *v1.NotificationRulesGetReq) (*v1.NotificationRulesGetRes, error)
+	NotificationRulesPut(ctx context.Context, req *v1.NotificationRulesPutReq) (*v1.NotificationRulesPutRes, error)
+}
+
+var localNotifications INotifications
+
+func Notifications() INotifications {
+	if localNotifications == nil {
+		panic("INotifications implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localNotifications
+}
+
+func RegisterNotifications(i INotifications) {
+	localNotifications = i
+}

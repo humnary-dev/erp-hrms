@@ -133,3 +133,10 @@ func (c *SettingsPolicyController) EmploymentContractStageSettingPut(ctx context
 	return service.SettingsPolicy().EmploymentContractStageSettingPut(ctx, req)
 }
 
+func (c *SettingsPolicyController) ProfileSettingGet(ctx context.Context, req *v1.ProfileSettingGetReq) (*v1.ProfileSettingGetRes, error) {
+	return service.SettingsPolicy().ProfileSettingGet(ctx, req)
+}
+
+func (c *SettingsPolicyController) ProfileSettingPut(ctx context.Context, req *v1.ProfileSettingPutReq) (*v1.ProfileSettingPutRes, error) {
+	return service.SettingsPolicy().ProfileSettingPut(ctx, req)
+}

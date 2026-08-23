@@ -1,0 +1,9 @@
+# OS/editor cruft
+.DS_Store
+
+# runtime output from restart.sh
+logs/
+
+# nested node_modules / build artifacts as a belt-and-suspenders on top of
+# frontend/.gitignore and backend/.gitignore, in case something runs from root
+node_modules/

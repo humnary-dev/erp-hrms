@@ -3,15 +3,18 @@
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import { FileText, Printer, CalendarClock, Loader2 } from "lucide-react";
+import { FileText, Printer, CalendarClock, Loader2, Eye } from "lucide-react";
 import { useTenantSettingsQuery } from "@/hooks/useSettings";
 import { deriveContractEndDate } from "@/lib/contractEndDate";
 import { useEmployeeContractsQuery, useContractPrintMutation } from "@/hooks/useEmployeeSubResources";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import NumericInput from "@/components/ui/NumericInput";
 import StatusToast from "@/components/ui/StatusToast";
+import PdfViewerModal from "@/components/ui/PdfViewerModal";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 
 export default function ContractHistoryTab({ employee }: { employee: Employee }) {
+  const { themeConfig } = useThemeConfig();
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
   const [extendMonths, setExtendMonths] = useState(12);
   const [appliedContractTo, setAppliedContractTo] = useState<string | null>(null);
@@ -22,27 +25,61 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
   const [printingId, setPrintingId] = useState<string | null>(null);
   const { successMsg, errorMsg, flashSuccess, flashError, clear } = useFlashStatus();
 
-  const handlePrint = async (contractId: string) => {
-    // Open the tab synchronously, in direct response to the click — the merge+PDF-conversion
-    // round trip below can take a few seconds, and window.open() called after an awaited async
-    // gap loses the browser's user-gesture token, so real browsers silently popup-block it if we
-    // waited for the URL first. Navigate this already-open tab once the URL is ready instead.
-    const printWindow = window.open("", "_blank");
+  // In-app PDF preview modal state
+  const [pdfModalState, setPdfModalState] = useState<{
+    isOpen: boolean;
+    url: string | null;
+    title: string;
+    subtitle: string;
+    filename: string;
+    isLoading: boolean;
+    isMerged?: boolean;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    url: null,
+    title: "Employment Contract",
+    subtitle: "",
+    filename: "contract.pdf",
+    isLoading: false,
+  });
+
+  const handlePrint = async (contractId: string, contractNo?: string, contractType?: string) => {
+    const docTitle = `Employment Contract - ${contractNo || "Document"}`;
+    const docSubtitle = `${employee.fullName} (${employee.empCode}) • ${contractType || "Contract"}`;
+    const filename = `Contract_${employee.empCode}_${contractNo || contractId.slice(0, 8)}.pdf`;
+
+    // Open embedded PDF modal in loading state immediately
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: docTitle,
+      subtitle: docSubtitle,
+      filename,
+      isLoading: true,
+      errorMessage: null,
+    });
     setPrintingId(contractId);
+
     try {
       const result = await printMutation.mutateAsync({ employeeId: employee.id, contractId });
-      if (printWindow) {
-        printWindow.location.href = result.url;
-      } else {
-        window.open(result.url, "_blank");
-      }
+      setPdfModalState((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+        isMerged: result.merged,
+      }));
       if (result.merged) {
-        flashSuccess("Contract document generated and opened in a new tab.");
+        flashSuccess("Contract document generated with merged employee data.");
       } else {
-        flashSuccess("Opened the boilerplate template as-is — this file format (.doc) doesn't support merging in employee data. Re-upload the template as .odt/.docx to enable it.");
+        flashSuccess("Opened boilerplate contract template (re-upload as .odt/.docx to enable automated variable merging).");
       }
     } catch (err) {
-      printWindow?.close();
+      setPdfModalState((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to generate contract PDF document.",
+      }));
       flashError(err instanceof Error ? err.message : "Failed to generate the contract document.");
     } finally {
       setPrintingId(null);
@@ -78,31 +115,35 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
 
       {/* Active Contract Card */}
       {contractsLoading ? (
-        <div className="p-4 rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">Loading contract history…</div>
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">Loading contract history…</div>
       ) : activeContract ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-blue-400" />
-              <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">{activeContract.contractNo}</span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/20 text-blue-300 border border-blue-500/30">
+              <FileText className={`w-4 h-4 ${themeConfig.textAccent}`} />
+              <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm font-mono">{activeContract.contractNo}</span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">
                 ACTIVE
               </span>
             </div>
             <button
-              onClick={() => handlePrint(activeContract.id)}
+              onClick={() => handlePrint(activeContract.id, activeContract.contractNo, activeContract.contractType)}
               disabled={printingId === activeContract.id}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold transition-colors"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${themeConfig.bgButton} disabled:opacity-50 text-white font-semibold text-xs shadow-xs transition-all`}
             >
-              {printingId === activeContract.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Printer className="w-3.5 h-3.5" />}
-              <span>Reprint Contract</span>
+              {printingId === activeContract.id ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
+              <span>Preview & Print Contract</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-white dark:bg-slate-950/60 p-3 rounded border border-slate-200 dark:border-slate-800/80">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 dark:bg-slate-950/60 p-3 rounded-lg border border-slate-200 dark:border-slate-800/80">
             <div>
-              <p className="text-[10px] text-slate-500">Contract Type</p>
-              <p className="font-medium text-slate-900 dark:text-slate-200">{activeContract.contractType}</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">Contract Type</p>
+              <p className="font-medium text-slate-900 dark:text-slate-200 mt-0.5">{activeContract.contractType}</p>
               {(activeContract as unknown as { otherName?: string }).otherName && (
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-sans">
                   {(activeContract as unknown as { otherName?: string }).otherName}
@@ -110,21 +151,21 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
               )}
             </div>
             <div>
-              <p className="text-[10px] text-slate-500">Valid From</p>
-              <p className="font-medium text-slate-900 dark:text-slate-200">{formatDate(activeContract.fromDate)}</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">Valid From</p>
+              <p className="font-medium font-mono text-slate-900 dark:text-slate-200 mt-0.5">{formatDate(activeContract.fromDate)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-slate-500">Valid To</p>
-              <p className="font-medium text-slate-900 dark:text-slate-200">{formatDate(appliedContractTo ?? activeContract.toDate)}</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">Valid To</p>
+              <p className="font-medium font-mono text-slate-900 dark:text-slate-200 mt-0.5">{formatDate(appliedContractTo ?? activeContract.toDate)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-slate-500">Base Basic Wage</p>
-              <p className="font-mono font-semibold text-blue-400">{formatCurrency(activeContract.basicSalary, employee.currency || "USD")}</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">Base Basic Wage</p>
+              <p className={`font-mono font-semibold ${themeConfig.textAccent} mt-0.5`}>{formatCurrency(activeContract.basicSalary, employee.currency || "USD")}</p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="p-4 rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">No active contract found.</div>
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">No active contract found.</div>
       )}
 
       {/* Contract History — every prior contract stage, not just the current one */}
@@ -134,25 +175,25 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
             <FileText className="w-3.5 h-3.5 text-slate-400" />
             Contract History
           </h4>
-          <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-mono font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-mono font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-3 py-2">Type</th>
-                  <th className="px-3 py-2">From</th>
-                  <th className="px-3 py-2">To</th>
-                  <th className="px-3 py-2">Basic Wage</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2 text-right">Print</th>
+                  <th className="px-3 py-2.5">Type</th>
+                  <th className="px-3 py-2.5">From</th>
+                  <th className="px-3 py-2.5">To</th>
+                  <th className="px-3 py-2.5">Basic Wage</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800/60 bg-white dark:bg-slate-950/40">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-950/40">
                 {previousContracts.map((contract) => (
-                  <tr key={contract.id}>
+                  <tr key={contract.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-200">{contract.contractType}</td>
-                    <td className="px-3 py-2">{formatDate(contract.fromDate)}</td>
-                    <td className="px-3 py-2">{contract.toDate ? formatDate(contract.toDate) : "—"}</td>
-                    <td className="px-3 py-2 font-mono">{formatCurrency(contract.basicSalary, employee.currency || "USD")}</td>
+                    <td className="px-3 py-2 font-mono">{formatDate(contract.fromDate)}</td>
+                    <td className="px-3 py-2 font-mono">{contract.toDate ? formatDate(contract.toDate) : "—"}</td>
+                    <td className="px-3 py-2 font-mono font-semibold">{formatCurrency(contract.basicSalary, employee.currency || "USD")}</td>
                     <td className="px-3 py-2">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-mono border ${statusBadgeCls(contract.status)}`}>
                         {contract.status}
@@ -160,13 +201,13 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                     </td>
                     <td className="px-3 py-2 text-right">
                       <button
-                        onClick={() => handlePrint(contract.id)}
+                        onClick={() => handlePrint(contract.id, contract.contractNo, contract.contractType)}
                         disabled={printingId === contract.id}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 disabled:opacity-50 transition-colors"
-                        title="Print Contract Document"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 disabled:opacity-50 text-xs font-semibold transition-colors"
+                        title="Preview & Print Contract Document"
                       >
-                        {printingId === contract.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Printer className="w-3 h-3" />}
-                        <span className="text-[10px] font-medium">Print</span>
+                        {printingId === contract.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eye className="w-3 h-3" />}
+                        <span>Preview</span>
                       </button>
                     </td>
                   </tr>
@@ -179,56 +220,56 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
 
       {/* Contract Action Controls */}
       <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-        <button className="px-3 py-1.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-medium">
+        <button className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs transition-colors">
           Pass Probation
         </button>
         <button
           onClick={() => setIsExtendModalOpen(true)}
           disabled={!activeContract}
-          className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold transition-colors flex items-center gap-1.5"
+          className={`px-3 py-1.5 rounded-lg ${themeConfig.bgButton} disabled:opacity-50 text-white font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-xs`}
         >
           <CalendarClock className="w-3.5 h-3.5" />
           <span>Extend Contract</span>
         </button>
-        <button className="px-3 py-1.5 rounded bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-medium">
+        <button className="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-semibold text-xs transition-colors">
           Terminate Contract
         </button>
       </div>
 
       {/* Extend Contract Modal — contract_to preview via DeriveContractEndDate */}
       {isExtendModalOpen && activeContract && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg max-w-md w-full p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Extend Employment Contract</h3>
-              <button onClick={() => setIsExtendModalOpen(false)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">✕</button>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Extend Employment Contract</h3>
+              <button onClick={() => setIsExtendModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
             </div>
             <div className="space-y-3">
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Extending <strong>{activeContract?.contractNo}</strong> ({activeContract?.contractType}).
               </p>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Extension Duration (Months)</label>
+                <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Extension Duration (Months)</label>
                 <NumericInput
                   value={extendMonths}
                   onChange={(val) => setExtendMonths(val)}
                   min={1}
                   max={60}
-                  className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded p-1.5 text-xs text-slate-900 dark:text-slate-100 font-mono"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-xs text-slate-900 dark:text-slate-100 font-mono"
                 />
               </div>
-              <div className="p-3 bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 rounded">
-                <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Policy-Derived End Date</p>
-                <p className="text-sm font-mono font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+              <div className={`p-3 rounded-lg border ${themeConfig.bgSoft} ${themeConfig.borderAccent}`}>
+                <p className={`text-[10px] font-mono font-bold uppercase tracking-wider ${themeConfig.textAccent}`}>Policy-Derived End Date</p>
+                <p className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                   {previewEndDate ? formatDate(previewEndDate.toISOString()) : "—"}
                 </p>
-                <p className="text-[10px] text-slate-500 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1 font-mono">
                   End-of-month alignment: {tenantSettings?.contract_end_pattern || "STANDARD_CALENDAR"}
                 </p>
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button onClick={() => setIsExtendModalOpen(false)} className="px-3 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <button onClick={() => setIsExtendModalOpen(false)} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">
                 Cancel
               </button>
               <button
@@ -239,7 +280,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                   }
                 }}
                 disabled={!previewEndDate}
-                className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold"
+                className={`px-4 py-1.5 rounded-lg ${themeConfig.bgButton} disabled:opacity-50 text-white font-semibold text-xs shadow-xs`}
               >
                 Confirm Extension
               </button>
@@ -247,6 +288,19 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
           </div>
         </div>
       )}
+
+      {/* Shared Embedded In-App PDF Viewer Modal */}
+      <PdfViewerModal
+        isOpen={pdfModalState.isOpen}
+        onClose={() => setPdfModalState((prev) => ({ ...prev, isOpen: false }))}
+        url={pdfModalState.url}
+        title={pdfModalState.title}
+        subtitle={pdfModalState.subtitle}
+        filename={pdfModalState.filename}
+        isLoading={pdfModalState.isLoading}
+        isMerged={pdfModalState.isMerged}
+        errorMessage={pdfModalState.errorMessage}
+      />
     </div>
   );
 }

@@ -138,7 +138,7 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 	out := []v1.EmploymentContractItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_employment_contract").
-			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "next_employment_contract_id", "is_active", "display_order").
+			Fields("id", "code", "name", "other_name", "default_duration_months", "default_basic_wage_monthly", "next_employment_contract_id", "is_active", "display_order", "template_id").
 			OrderAsc("display_order").OrderAsc("code").All()
 		if err != nil {
 			return fmt.Errorf("employment contract list: %w", err)
@@ -151,6 +151,15 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 				code: row["code"].String(),
 				name: row["name"].String(),
 			}
+		}
+
+		templateIDs := make([]string, 0, len(rows))
+		for _, row := range rows {
+			templateIDs = append(templateIDs, row["template_id"].String())
+		}
+		templateRefs, err := LookupRefs(ctx, "tbl_template", "name", "", templateIDs)
+		if err != nil {
+			return err
 		}
 
 		for _, row := range rows {
@@ -177,6 +186,11 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 				}
 			}
 
+			if templateID := row["template_id"].String(); templateID != "" {
+				item.TemplateID = templateID
+				item.Template = refOptional(templateRefs, templateID)
+			}
+
 			out = append(out, item)
 		}
 		return nil
@@ -187,9 +201,30 @@ func (s *positionCompensationService) EmploymentContractList(ctx context.Context
 	return &v1.EmploymentContractListRes{Data: out}, nil
 }
 
+// validateContractTemplateID confirms templateID (when non-empty) is an existing CONTRACT-type
+// tbl_template row visible under the caller's RLS scope (i.e. belongs to this tenant) — the same
+// check both EmploymentContractCreate and EmploymentContractPatch run before persisting a pick.
+func validateContractTemplateID(ctx context.Context, templateID string) error {
+	if templateID == "" {
+		return nil
+	}
+	row, err := dbkit.Model(ctx, "tbl_template").Where("id", templateID).Where("type", "CONTRACT").One()
+	if err != nil {
+		return fmt.Errorf("validate template: %w", err)
+	}
+	if row.IsEmpty() {
+		return apierr.Validation("template_id must reference an existing CONTRACT-type document template")
+	}
+	return nil
+}
+
 func (s *positionCompensationService) EmploymentContractCreate(ctx context.Context, req *v1.EmploymentContractCreateReq) (*v1.EmploymentContractCreateRes, error) {
 	var createdID string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if err := validateContractTemplateID(ctx, req.TemplateID); err != nil {
+			return err
+		}
+
 		tenantID := reqctx.TenantID(ctx)
 
 		data := g.Map{
@@ -206,6 +241,9 @@ func (s *positionCompensationService) EmploymentContractCreate(ctx context.Conte
 
 		if req.NextEmploymentContractID != nil && *req.NextEmploymentContractID != "" {
 			data["next_employment_contract_id"] = *req.NextEmploymentContractID
+		}
+		if req.TemplateID != "" {
+			data["template_id"] = req.TemplateID
 		}
 
 		res, err := dbkit.Model(ctx, "tbl_employment_contract").Data(data).Insert()
@@ -232,6 +270,12 @@ func (s *positionCompensationService) EmploymentContractCreate(ctx context.Conte
 
 func (s *positionCompensationService) EmploymentContractPatch(ctx context.Context, req *v1.EmploymentContractPatchReq) (*v1.EmploymentContractPatchRes, error) {
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if req.TemplateID != nil {
+			if err := validateContractTemplateID(ctx, *req.TemplateID); err != nil {
+				return err
+			}
+		}
+
 		tenantID := reqctx.TenantID(ctx)
 		patch := g.Map{
 			"updated_at": gtime.Now(),
@@ -257,6 +301,13 @@ func (s *positionCompensationService) EmploymentContractPatch(ctx context.Contex
 				patch["next_employment_contract_id"] = nil
 			} else {
 				patch["next_employment_contract_id"] = *req.NextEmploymentContractID
+			}
+		}
+		if req.TemplateID != nil {
+			if *req.TemplateID == "" {
+				patch["template_id"] = nil
+			} else {
+				patch["template_id"] = *req.TemplateID
 			}
 		}
 		if req.IsActive != nil {

@@ -19,7 +19,7 @@ func (s *positionCompensationService) ContractNextSuggestion(ctx context.Context
 func (s *positionCompensationService) ContractExpiringList(ctx context.Context, req *v1.ContractExpiringListReq) (*v1.ContractExpiringListRes, error) {
 	withinDays := req.WithinDays
 	if withinDays <= 0 {
-		withinDays = 45
+		withinDays = loadContractExpiryAlertDays(ctx)
 	}
 	targetDate := time.Now().AddDate(0, 0, withinDays).Format("2006-01-02")
 	todayStr := time.Now().Format("2006-01-02")
@@ -30,7 +30,7 @@ func (s *positionCompensationService) ContractExpiringList(ctx context.Context, 
 		LeftJoin("plants pl", "pl.id = e.plant_id").
 		LeftJoin("departments d", "d.id = e.department_id").
 		LeftJoin("production_lines l", "l.id = e.line_id").
-		LeftJoin("positions p", "p.id = e.position_id").
+		LeftJoin("tbl_position p", "p.id = e.position_id").
 		Where("c.status", "ACTIVE").
 		WhereNotNull("c.contract_to").
 		Where("c.contract_to <= ?", targetDate).
@@ -162,7 +162,7 @@ func (s *positionCompensationService) ContractEvaluationList(ctx context.Context
 		LeftJoin("plants pl", "pl.id = e.plant_id").
 		LeftJoin("departments d", "d.id = e.department_id").
 		LeftJoin("production_lines l", "l.id = e.line_id").
-		LeftJoin("positions p", "p.id = e.position_id")
+		LeftJoin("tbl_position p", "p.id = e.position_id")
 
 	if req.Status != "" {
 		m = m.Where("ev.status", req.Status)
@@ -216,30 +216,30 @@ func (s *positionCompensationService) ContractEvaluationList(ctx context.Context
 	items := make([]v1.ContractEvaluationItem, 0, len(rows))
 	for _, row := range rows {
 		item := v1.ContractEvaluationItem{
-			ID:                      row["id"].String(),
-			EmployeeID:              row["employee_id"].String(),
-			EmpCode:                 row["emp_code"].String(),
-			FullName:                row["full_name"].String(),
-			CurrentContractID:       row["current_contract_id"].String(),
-			CurrentContractFrom:     row["contract_from"].String(),
-			CurrentContractTo:       row["contract_to"].String(),
-			Status:                  row["status"].String(),
-			SuggestedDurationMonths: row["suggested_duration_months"].Int(),
-			SuggestedContractFrom:   row["suggested_contract_from"].String(),
-			SuggestedContractTo:     row["suggested_contract_to"].String(),
-			IsUdcCapReached:         row["is_udc_cap_reached"].Bool(),
-			DisciplinaryCount:       row["disciplinary_count"].Int(),
+			ID:                       row["id"].String(),
+			EmployeeID:               row["employee_id"].String(),
+			EmpCode:                  row["emp_code"].String(),
+			FullName:                 row["full_name"].String(),
+			CurrentContractID:        row["current_contract_id"].String(),
+			CurrentContractFrom:      row["contract_from"].String(),
+			CurrentContractTo:        row["contract_to"].String(),
+			Status:                   row["status"].String(),
+			SuggestedDurationMonths:  row["suggested_duration_months"].Int(),
+			SuggestedContractFrom:    row["suggested_contract_from"].String(),
+			SuggestedContractTo:      row["suggested_contract_to"].String(),
+			IsUdcCapReached:          row["is_udc_cap_reached"].Bool(),
+			DisciplinaryCount:        row["disciplinary_count"].Int(),
 			SupervisorRecommendation: row["supervisor_recommendation"].String(),
-			SupervisorNotes:         row["supervisor_notes"].String(),
-			EvaluatedBy:             row["evaluated_by"].String(),
-			EvaluatedAt:             row["evaluated_at"].String(),
-			MgmtDecision:            row["mgmt_decision"].String(),
-			ProposedStartDate:       row["proposed_start_date"].String(),
-			ProposedEndDate:         row["proposed_end_date"].String(),
-			WorkerDecision:          row["worker_decision"].String(),
-			WorkerDecisionAt:        row["worker_decision_at"].String(),
-			CreatedAt:               row["created_at"].String(),
-			UpdatedAt:               row["updated_at"].String(),
+			SupervisorNotes:          row["supervisor_notes"].String(),
+			EvaluatedBy:              row["evaluated_by"].String(),
+			EvaluatedAt:              row["evaluated_at"].String(),
+			MgmtDecision:             row["mgmt_decision"].String(),
+			ProposedStartDate:        row["proposed_start_date"].String(),
+			ProposedEndDate:          row["proposed_end_date"].String(),
+			WorkerDecision:           row["worker_decision"].String(),
+			WorkerDecisionAt:         row["worker_decision_at"].String(),
+			CreatedAt:                row["created_at"].String(),
+			UpdatedAt:                row["updated_at"].String(),
 		}
 		if !row["attendance_rate"].IsEmpty() {
 			ar := row["attendance_rate"].Float64()
@@ -296,7 +296,7 @@ func (s *positionCompensationService) ContractEvaluationList(ctx context.Context
 func (s *positionCompensationService) ContractEvaluationGenerateBatch(ctx context.Context, req *v1.ContractEvaluationGenerateBatchReq) (*v1.ContractEvaluationGenerateBatchRes, error) {
 	withinDays := req.WithinDays
 	if withinDays <= 0 {
-		withinDays = 45
+		withinDays = loadContractExpiryAlertDays(ctx)
 	}
 	targetDate := time.Now().AddDate(0, 0, withinDays).Format("2006-01-02")
 	tenantID := reqctx.TenantID(ctx)
@@ -598,7 +598,7 @@ func (s *positionCompensationService) ContractMyPendingOffer(ctx context.Context
 		LeftJoin("tbl_employment_contract tc", "tc.id = ev.target_employment_contract_id").
 		LeftJoin("plants pl", "pl.id = e.plant_id").
 		LeftJoin("departments d", "d.id = e.department_id").
-		LeftJoin("positions p", "p.id = e.position_id").
+		LeftJoin("tbl_position p", "p.id = e.position_id").
 		Where("ev.status", "PENDING_WORKER_ACCEPTANCE")
 
 	if empID != "" {

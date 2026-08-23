@@ -198,7 +198,30 @@ func decideNextContract(stage StageSetting, cumulativeMonths int, current *contr
 	}
 }
 
+// SuggestNextContract computes the live "what should this employee's next contract be" preview.
+// Called both directly (GET /employees/:id/contracts/next) and from inside an already-open
+// dbkit.Transaction (ContractEvaluationGenerateBatch, ContractBatchRenew) — wrapping its own body in
+// dbkit.Transaction here means every dbkit.Model call below actually gets the RLS tenant session var
+// set regardless of which caller reached it, rather than relying on a caller-provided transaction
+// that the standalone endpoint never had (dbkit.Transaction participates in an already-open
+// transaction on ctx rather than nesting a second one, so this is safe from both call sites).
 func SuggestNextContract(ctx context.Context, employeeID string) (*v1.ContractNextSuggestionRes, error) {
+	var res *v1.ContractNextSuggestionRes
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		r, err := suggestNextContract(ctx, employeeID)
+		if err != nil {
+			return err
+		}
+		res = r
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func suggestNextContract(ctx context.Context, employeeID string) (*v1.ContractNextSuggestionRes, error) {
 	empRow, err := dbkit.Model(ctx, "employees").Where("id", employeeID).One()
 	if err != nil {
 		return nil, fmt.Errorf("load employee: %w", err)
@@ -227,8 +250,8 @@ func SuggestNextContract(ctx context.Context, employeeID string) (*v1.ContractNe
 
 	activeContract, err := dbkit.Model(ctx, "tbl_employee_contract").
 		Where("employee_id", employeeID).
-		Where("is_active", true).
-		OrderDesc("contract_start_date").
+		Where("status", "ACTIVE").
+		OrderDesc("contract_from").
 		One()
 	if err == nil && !activeContract.IsEmpty() {
 		currentContractFromStr = activeContract["contract_from"].String()

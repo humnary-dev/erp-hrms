@@ -1,0 +1,125 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-hrms}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hrms_dev_password}
+      POSTGRES_DB: ${DB_NAME:-hrms_workforce}
+    ports:
+      - "${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - hrms_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-hrms}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # KMS (PII envelope encryption) + S3-compatible object storage (documents/scans), both emulated
+  # for local dev — see hack/kms-bootstrap for the one-time data-key generation step this unlocks,
+  # and utility/crypto/kms_provider.go's doc comment for why the app never holds a raw master key.
+  localstack:
+    image: localstack/localstack:3
+    environment:
+      SERVICES: kms,s3
+      DEFAULT_REGION: us-east-1
+    ports:
+      - "${LOCALSTACK_HOST_PORT:-4566}:4566"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js"] # JetStream enabled — the outbox relay (hack/outbox-relay) needs it
+    ports:
+      - "${NATS_HOST_PORT:-4222}:4222"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+
+  migrate:
+    build:
+      context: .
+      target: build
+    command: ["go", "run", "./hack/migrate", "up"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-hrms}
+      DB_PASSWORD: ${DB_PASSWORD:-hrms_dev_password}
+      DB_NAME: ${DB_NAME:-hrms_workforce}
+      DB_SSLMODE: disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+    ports:
+      - "${APP_PORT:-8000}:${APP_PORT:-8000}"
+    environment:
+      APP_ENV: dev
+      APP_PORT: ${APP_PORT:-8000}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-hrms}
+      DB_PASSWORD: ${DB_PASSWORD:-hrms_dev_password}
+      DB_NAME: ${DB_NAME:-hrms_workforce}
+      DB_SSLMODE: disable
+      DB_DEBUG: "true"
+      LOG_LEVEL: debug
+      JWT_SECRET: ${JWT_SECRET:-dev_insecure_secret_change_me}
+      KMS_ENDPOINT: ${KMS_ENDPOINT:-http://localstack:4566}
+      KMS_REGION: ${KMS_REGION:-us-east-1}
+      KMS_KEY_ALIAS: ${KMS_KEY_ALIAS:-alias/hrms-dev}
+      KMS_WRAPPED_DEK: ${KMS_WRAPPED_DEK:?run hack/kms-bootstrap once and set this in .env}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://localstack:4566}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-hrms-dev-documents}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dev}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dev}
+      S3_USE_SSL: ${S3_USE_SSL:-false}
+      NATS_URL: ${NATS_URL:-nats://nats:4222}
+      REDIS_ADDR: ${REDIS_ADDR:-redis:6379}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      localstack:
+        condition: service_healthy
+      nats:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  outbox-relay:
+    build:
+      context: .
+    command: ["go", "run", "./hack/outbox-relay"]
+    environment:
+      APP_ENV: dev
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-hrms}
+      DB_PASSWORD: ${DB_PASSWORD:-hrms_dev_password}
+      DB_NAME: ${DB_NAME:-hrms_workforce}
+      DB_SSLMODE: disable
+      LOG_LEVEL: debug
+      NATS_URL: ${NATS_URL:-nats://nats:4222}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_started
+
+volumes:
+  hrms_postgres_data:

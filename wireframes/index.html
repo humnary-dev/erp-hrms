@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FactoryHRMS ERP — Wireframe Hub</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+body{background:#020617;font-family:var(--font-sans);}
+.hub-header{text-align:center;padding:60px 40px 40px;border-bottom:1px solid var(--border);}
+.hub-logo{font-size:32px;font-weight:900;color:var(--accent);letter-spacing:-1px;margin-bottom:6px;}
+.hub-logo span{color:var(--text-secondary);font-weight:400;}
+.hub-sub{font-size:13px;color:var(--text-muted);margin-bottom:4px;}
+.hub-meta{display:flex;justify-content:center;gap:20px;margin-top:16px;flex-wrap:wrap;}
+.hub-chip{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);font-size:11px;color:var(--text-secondary);}
+.hub-chip strong{color:var(--text-primary);}
+
+.modules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:40px;}
+
+.mod-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:22px;
+  display:flex;flex-direction:column;gap:12px;
+  cursor:pointer;transition:all .15s;
+  text-decoration:none;color:inherit;
+  position:relative;overflow:hidden;
+}
+.mod-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);opacity:0;transition:opacity .15s;}
+.mod-card:hover{border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.03);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.mod-card:hover::before{opacity:1;}
+
+.mod-num{font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:8px;}
+.mod-num-badge{background:var(--surface-3);color:var(--text-muted);padding:2px 8px;border-radius:4px;font-size:9px;font-weight:700;}
+.mod-card:hover .mod-num-badge{background:rgba(56,189,248,.15);color:var(--accent);}
+
+.mod-icon{font-size:28px;line-height:1;}
+.mod-title{font-size:15px;font-weight:700;color:var(--text-primary);}
+.mod-desc{font-size:11px;color:var(--text-muted);line-height:1.6;}
+.mod-screens{display:flex;flex-direction:column;gap:3px;margin-top:4px;}
+.mod-screen-item{font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:5px;}
+.mod-screen-item::before{content:'›';color:var(--border);}
+.mod-footer{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;border-top:1px solid var(--border-subtle);}
+.mod-open{font-size:11px;font-weight:600;color:var(--accent);}
+.mod-status{font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.mod-status.complete{background:rgba(34,197,94,.12);color:var(--success);}
+.mod-status.review{background:rgba(56,189,248,.12);color:var(--accent);}
+
+.hub-footer{text-align:center;padding:30px 40px;border-top:1px solid var(--border);color:var(--text-muted);font-size:11px;}
+.hub-footer a{color:var(--accent);}
+
+/* highlight for screens count */
+.screens-pill{font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--surface-2);color:var(--text-secondary);}
+</style>
+</head>
+<body>
+
+<div class="hub-header">
+  <div class="hub-logo">⚙ FactoryHRMS <span>ERP</span></div>
+  <div style="font-size:13px;color:var(--accent);font-weight:600;margin-bottom:4px;">Wireframe Prototype — Design Review v1.0</div>
+  <div class="hub-sub">PT. Steel Indo Manufacturing · Surabaya Plant · 500–2,000 Employees</div>
+  <div class="hub-meta">
+    <div class="hub-chip">📦 <strong>7 Modules</strong></div>
+    <div class="hub-chip">🖥 <strong>28 Screens</strong></div>
+    <div class="hub-chip">🎨 <strong>Dark ERP Theme</strong></div>
+    <div class="hub-chip">📅 <strong>Jul 2025</strong></div>
+    <div class="hub-chip">🔧 <strong>v2.1.4</strong></div>
+  </div>
+</div>
+
+<div class="modules-grid">
+
+  <!-- MOD-01 -->
+  <a class="mod-card" href="mod-01-workforce.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-01</span></div>
+    <div class="mod-icon">👥</div>
+    <div class="mod-title">Workforce Registry</div>
+    <div class="mod-desc">Employee master data, PII management, position & compensation history, biometric enrollment, audit trail.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">6.1 All Employees Master List</div>
+      <div class="mod-screen-item">6.2 Employee Profile — PII Tab</div>
+      <div class="mod-screen-item">6.3 Position & Comp History</div>
+      <div class="mod-screen-item">6.4 Add New Employee Wizard</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-02 -->
+  <a class="mod-card" href="mod-02-roster.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-02</span></div>
+    <div class="mod-icon">📅</div>
+    <div class="mod-title">Shift & Roster</div>
+    <div class="mod-desc">Weekly roster grid, drag-and-drop shift assignment, CBA constraint engine, conflict detection & resolution.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">2.1 Roster Grid (7-day)</div>
+      <div class="mod-screen-item">2.2 Shift Assignment Panel</div>
+      <div class="mod-screen-item">2.3 Shift Types Config</div>
+      <div class="mod-screen-item">2.4 Conflict Report</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-03 -->
+  <a class="mod-card" href="mod-03-ta.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-03</span></div>
+    <div class="mod-icon">⏱</div>
+    <div class="mod-title">Time & Attendance</div>
+    <div class="mod-desc">Daily punch monitoring, anomaly workbench, leave approval queue, monthly attendance matrix with color codes.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">3.1 Daily T&A Overview</div>
+      <div class="mod-screen-item">3.2 Anomaly Workbench</div>
+      <div class="mod-screen-item">3.3 Leave Request Queue</div>
+      <div class="mod-screen-item">3.4 Monthly Attendance Matrix</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-04 -->
+  <a class="mod-card" href="mod-04-payroll.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-04</span></div>
+    <div class="mod-icon">💰</div>
+    <div class="mod-title">Payroll</div>
+    <div class="mod-desc">Pay run pipeline (DRAFT→SENT), earnings breakdown, BPJS & PPh21 deductions, payslip preview, approval workflow.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">4.1 Pay Run Dashboard</div>
+      <div class="mod-screen-item">4.2 Pay Run Detail</div>
+      <div class="mod-screen-item">4.3 Payslip Preview</div>
+      <div class="mod-screen-item">4.4 Approval Workflow</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-05 -->
+  <a class="mod-card" href="mod-05-compliance.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-05</span></div>
+    <div class="mod-icon">🦺</div>
+    <div class="mod-title">Compliance & Safety</div>
+    <div class="mod-desc">Safety score dashboard, certificate registry with expiry tracking, incident log (LTIFR), safety training schedule.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">5.1 Safety Dashboard</div>
+      <div class="mod-screen-item">5.2 Certificate Registry</div>
+      <div class="mod-screen-item">5.3 Incident Log</div>
+      <div class="mod-screen-item">5.4 Safety Training</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-06 -->
+  <a class="mod-card" href="mod-06-analytics.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-06</span></div>
+    <div class="mod-icon">📈</div>
+    <div class="mod-title">Labor Cost Analytics</div>
+    <div class="mod-desc">Total labor cost KPIs, department cost breakdown, OT cost analysis with top earners, budget vs actual variance.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">6.1 Cost Overview</div>
+      <div class="mod-screen-item">6.2 Department Breakdown</div>
+      <div class="mod-screen-item">6.3 OT Cost Analysis</div>
+      <div class="mod-screen-item">6.4 Budget vs Actual</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- MOD-07 -->
+  <a class="mod-card" href="mod-07-ess.html">
+    <div class="mod-num"><span class="mod-num-badge">MOD-07</span></div>
+    <div class="mod-icon">📱</div>
+    <div class="mod-title">Employee Self-Service</div>
+    <div class="mod-desc">Employee-facing portal: today's schedule, leave application, payslip download, profile view & document access.</div>
+    <div class="mod-screens">
+      <div class="mod-screen-item">7.1 ESS Home Dashboard</div>
+      <div class="mod-screen-item">7.2 My Payslips</div>
+      <div class="mod-screen-item">7.3 Leave Application</div>
+      <div class="mod-screen-item">7.4 My Profile</div>
+    </div>
+    <div class="mod-footer">
+      <span class="mod-open">Open Module →</span>
+      <span class="mod-status complete">✓ READY</span>
+    </div>
+  </a>
+
+  <!-- Legend Card -->
+  <div class="mod-card" style="cursor:default;background:rgba(56,189,248,.03);border-color:rgba(56,189,248,.15);">
+    <div style="font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.5px;margin-bottom:12px;">DESIGN SYSTEM</div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Background</span><span class="mono" style="color:var(--text-secondary);">#0F172A</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Surface</span><span class="mono" style="color:var(--text-secondary);">#1E293B</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Accent</span><span class="mono" style="color:var(--accent);">#38BDF8</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Success</span><span class="mono" style="color:var(--success);">#22C55E</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Warning</span><span class="mono" style="color:var(--warning);">#F59E0B</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Danger</span><span class="mono" style="color:var(--danger);">#EF4444</span></div>
+      <div class="divider"></div>
+      <div style="color:var(--text-muted);">Font: Inter / JetBrains Mono</div>
+      <div style="color:var(--text-muted);">UI Lib: Ant Design 5.x</div>
+      <div style="color:var(--text-muted);">Table: TanStack Table v8</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="hub-footer">
+  FactoryHRMS ERP Wireframe Prototype · MOD-01 through MOD-07 · 28 Screens · Jul 2025 · Dark ERP Theme
+</div>
+
+</body>
+</html>

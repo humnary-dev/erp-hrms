@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=1440">
+<title>FactoryHRMS — MOD-07 Employee Self-Service</title>
+<link rel="stylesheet" href="shared.css">
+<style>a.emp-link{color:var(--text-primary);text-decoration:none;}a.emp-link:hover{color:var(--accent);text-decoration:underline;}</style></head><body>
+<div class="mod-topbar"><div class="topbar-logo">⚙ FactoryHRMS <span class="erp-badge">ERP</span></div><a href="index.html" class="hub-link">⌂ Hub</a><div class="topbar-sep"></div><a href="mod-01-workforce.html" class="mod-link"><span>👥</span> Workforce <span class="mbadge">01</span></a><a href="mod-02-roster.html" class="mod-link"><span>📅</span> Roster <span class="mbadge">02</span></a><a href="mod-03-ta.html" class="mod-link"><span>⏱</span> T&amp;A <span class="mbadge">03</span></a><a href="mod-04-payroll.html" class="mod-link"><span>💰</span> Payroll <span class="mbadge">04</span></a><a href="mod-05-compliance.html" class="mod-link"><span>🦺</span> Compliance <span class="mbadge">05</span></a><a href="mod-06-analytics.html" class="mod-link"><span>📈</span> Analytics <span class="mbadge">06</span></a><a href="mod-07-ess.html" class="mod-link current"><span>📱</span> ESS <span class="mbadge">07</span></a><div class="topbar-user"><span class="topbar-tenant">PT. Steel Indo · Surabaya</span><div class="topbar-avatar">AR</div></div></div><div class="screen-tabbar"><div class="screen-tab active" id="etab1" onclick="showScreen('e1',this)"><span class="tnum">7.1</span> My Dashboard</div>
+  <div class="screen-tab" id="etab2" onclick="showScreen('e2',this)"><span class="tnum">7.2</span> My Payslips</div>
+  <div class="screen-tab" id="etab3" onclick="showScreen('e3',this)"><span class="tnum">7.3</span> Leave Application</div>
+  <div class="screen-tab" id="etab4" onclick="showScreen('e4',this)"><span class="tnum">7.4</span> My Profile</div></div><div id="e1" class="screen active">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Employee Self-Service · Budi Wicaksono</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">🔔 Notifications</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Employee Self-Service</div>
+<div class="sb-item active" onclick="showScreen('e1',document.getElementById('etab1'))"><span class="sb-icon">🏠</span>My Dashboard</div>
+<div class="sb-item" onclick="showScreen('e2',document.getElementById('etab2'))"><span class="sb-icon">🧾</span>My Payslips</div>
+<div class="sb-item" onclick="showScreen('e3',document.getElementById('etab3'))"><span class="sb-icon">🏖</span>Leave Application<span class="sb-count">3</span></div>
+<div class="sb-item" onclick="showScreen('e4',document.getElementById('etab4'))"><span class="sb-icon">👤</span>My Profile</div></div></div>
+  <div class="content">
+    <div style="padding:20px 22px 0;">
+      <div style="display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(14,165,233,.1));border:1px solid rgba(56,189,248,.2);border-radius:10px;padding:18px 22px;margin-bottom:18px;">
+        <div class="emp-avatar" style="width:52px;height:52px;font-size:18px;border-radius:10px;background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div>
+        <div>
+          <div style="font-size:18px;font-weight:800;">Selamat siang, Budi 👋</div>
+          <div style="font-size:12px;color:var(--text-secondary);">Welder Senior · Fabrication · Shift A1 · Thu, Jul 24, 2025</div>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+          <div style="font-size:11px;color:var(--text-muted);">Clock-In Status</div>
+          <div style="font-size:14px;font-weight:700;color:var(--success);">✓ Clocked In 05:58</div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-strip cols-4" style="padding-top:0;">
+      <div class="stat-card"><div class="stat-label">Leave Balance</div><div class="stat-val text-success">8d</div><div class="stat-delta">Annual 2025</div></div>
+      <div class="stat-card"><div class="stat-label">This Month Salary</div><div class="stat-val">Rp 7.7M</div><div class="stat-delta">July 2025 · DRAFT</div></div>
+      <div class="stat-card"><div class="stat-label">OT This Month</div><div class="stat-val text-warning">8h</div><div class="stat-delta">Rp 780,000</div></div>
+      <div class="stat-card"><div class="stat-label">Attendance Rate</div><div class="stat-val text-success">100%</div><div class="stat-delta">July (to date)</div></div>
+    </div>
+    <div class="content-pad"><div class="grid-2">
+      <div class="panel"><div class="panel-head">This Week Schedule</div><div class="panel-body">
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;"><div style="font-size:9px;color:var(--text-muted);">MON</div><div style="font-size:9px;color:var(--text-muted);">TUE</div><div style="font-size:9px;color:var(--text-muted);">WED</div><div style="font-size:9px;color:var(--accent);">THU</div><div style="font-size:9px;color:var(--text-muted);">FRI</div><div style="font-size:9px;color:var(--text-muted);">SAT</div><div style="font-size:9px;color:var(--text-muted);">SUN</div><div style="padding:8px 2px;border-radius:4px;background:rgba(14,165,233,.12);border:none;"><div style="font-size:10px;font-weight:700;color:var(--accent);">A1</div></div><div style="padding:8px 2px;border-radius:4px;background:rgba(14,165,233,.12);border:none;"><div style="font-size:10px;font-weight:700;color:var(--accent);">A1</div></div><div style="padding:8px 2px;border-radius:4px;background:rgba(14,165,233,.12);border:none;"><div style="font-size:10px;font-weight:700;color:var(--accent);">A1</div></div><div style="padding:8px 2px;border-radius:4px;background:rgba(56,189,248,.15);border:2px solid var(--accent);"><div style="font-size:10px;font-weight:700;color:var(--accent);">A1</div></div><div style="padding:8px 2px;border-radius:4px;background:rgba(14,165,233,.12);border:none;"><div style="font-size:10px;font-weight:700;color:var(--accent);">A1</div></div><div style="padding:8px 2px;border-radius:4px;background:var(--surface-2);border:none;"><div style="font-size:10px;font-weight:700;color:var(--text-muted);">OFF</div></div><div style="padding:8px 2px;border-radius:4px;background:var(--surface-2);border:none;"><div style="font-size:10px;font-weight:700;color:var(--text-muted);">OFF</div></div></div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text-muted);">Shift A1 · 06:00–14:00 · 5 days · 40h scheduled</div>
+      </div></div>
+      <div class="panel"><div class="panel-head">Recent Notifications</div><div class="panel-body">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:10px;"><span style="font-size:16px;">💰</span><div><div style="font-size:12px;font-weight:600;">July payslip ready for preview</div><div style="font-size:10px;color:var(--text-muted);">2 hours ago</div></div></div>
+          <div style="display:flex;gap:10px;"><span style="font-size:16px;">✅</span><div><div style="font-size:12px;font-weight:600;">OT approved — Aug 4 (8h)</div><div style="font-size:10px;color:var(--text-muted);">Yesterday</div></div></div>
+          <div style="display:flex;gap:10px;"><span style="font-size:16px;">📜</span><div><div style="font-size:12px;font-weight:600;color:var(--danger);">K3 Welder cert expired — renew by Aug 15</div><div style="font-size:10px;color:var(--text-muted);">3 days ago</div></div></div>
+        </div>
+      </div></div>
+    </div></div>
+  </div>
+</div></div><div id="e2" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">ESS › My Payslips · Budi Wicaksono</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">⬇ Download Selected</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Employee Self-Service</div>
+<div class="sb-item active" onclick="showScreen('e1',document.getElementById('etab1'))"><span class="sb-icon">🏠</span>My Dashboard</div>
+<div class="sb-item" onclick="showScreen('e2',document.getElementById('etab2'))"><span class="sb-icon">🧾</span>My Payslips</div>
+<div class="sb-item" onclick="showScreen('e3',document.getElementById('etab3'))"><span class="sb-icon">🏖</span>Leave Application<span class="sb-count">3</span></div>
+<div class="sb-item" onclick="showScreen('e4',document.getElementById('etab4'))"><span class="sb-icon">👤</span>My Profile</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>ESS</span><span class="sep">›</span><span>My Payslips</span></div>
+    <div class="page-title">My Payslips · 2025</div></div></div>
+    <div class="content-pad">
+    <div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr><th>PERIOD</th><th>GROSS</th><th>DEDUCTIONS</th><th>NET PAY</th><th>STATUS</th><th style="text-align:right;">ACTION</th></tr></thead>
+    <tbody>
+      <tr style="background:rgba(56,189,248,.03);"><td class="fw7">July 2025</td><td class="mono">Rp 8,130,000</td><td class="mono text-danger">Rp 422,760</td><td class="mono fw7 text-success">Rp 7,707,240</td>
+        <td><span class="badge badge-info"><span class="badge-dot"></span>DRAFT</span></td>
+        <td style="text-align:right;"><button class="btn btn-ghost btn-sm" onclick="location.href='mod-04-payroll.html'">Preview</button></td></tr>
+      <tr><td class="fw7">June 2025</td><td class="mono">Rp 7,800,000</td><td class="mono text-danger">Rp 405,600</td><td class="mono fw7 text-success">Rp 7,394,400</td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>PAID</span></td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-ghost btn-sm">View</button><button class="btn btn-ghost btn-sm">⬇ PDF</button></td></tr>
+      <tr><td class="fw7">May 2025</td><td class="mono">Rp 7,650,000</td><td class="mono text-danger">Rp 397,800</td><td class="mono fw7 text-success">Rp 7,252,200</td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>PAID</span></td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-ghost btn-sm">View</button><button class="btn btn-ghost btn-sm">⬇ PDF</button></td></tr>
+    </tbody></table></div></div>
+    <div class="panel"><div class="panel-head">YTD Summary</div><div class="panel-body" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;">
+      <div style="padding:10px 16px;border-right:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);">Gross YTD</div><div style="font-size:14px;font-weight:700;margin-top:2px;">Rp 56.9M</div></div>
+      <div style="padding:10px 16px;border-right:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);">Tax Paid YTD</div><div style="font-size:14px;font-weight:700;color:var(--danger);margin-top:2px;">Rp 2.3M</div></div>
+      <div style="padding:10px 16px;border-right:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);">BPJS YTD</div><div style="font-size:14px;font-weight:700;color:var(--danger);margin-top:2px;">Rp 683K</div></div>
+      <div style="padding:10px 16px;"><div style="font-size:10px;color:var(--text-muted);">Net YTD</div><div style="font-size:14px;font-weight:700;color:var(--success);margin-top:2px;">Rp 53.9M</div></div>
+    </div></div>
+    </div>
+  </div>
+</div></div><div id="e3" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">ESS › Leave Application · Budi Wicaksono</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-primary">+ New Leave Request</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Employee Self-Service</div>
+<div class="sb-item active" onclick="showScreen('e1',document.getElementById('etab1'))"><span class="sb-icon">🏠</span>My Dashboard</div>
+<div class="sb-item" onclick="showScreen('e2',document.getElementById('etab2'))"><span class="sb-icon">🧾</span>My Payslips</div>
+<div class="sb-item" onclick="showScreen('e3',document.getElementById('etab3'))"><span class="sb-icon">🏖</span>Leave Application<span class="sb-count">3</span></div>
+<div class="sb-item" onclick="showScreen('e4',document.getElementById('etab4'))"><span class="sb-icon">👤</span>My Profile</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>ESS</span><span class="sep">›</span><span>Leave Application</span></div>
+    <div class="page-title">My Leave</div><div class="page-sub">Annual balance: 8d remaining · 2025</div></div></div>
+    <div class="stat-strip cols-4" style="padding-top:0;">
+      <div class="stat-card"><div class="stat-label">Annual Leave</div><div class="stat-val text-success">8d</div><div class="stat-delta">of 12d entitlement</div></div>
+      <div class="stat-card"><div class="stat-label">Sick Leave</div><div class="stat-val">—</div><div class="stat-delta">No cap (with cert)</div></div>
+      <div class="stat-card"><div class="stat-label">Used YTD</div><div class="stat-val">4d</div><div class="stat-delta">Annual taken</div></div>
+      <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val text-warning">1</div><div class="stat-delta">Awaiting approval</div></div>
+    </div>
+    <div class="content-pad">
+    <div class="panel"><div class="panel-head">New Leave Request</div><div class="panel-body">
+      <div class="field-row" style="margin-bottom:12px;">
+        <div class="field-group"><div class="field-label">Leave Type *</div>
+          <select class="field-input"><option>Annual Leave</option><option>Sick Leave</option><option>Emergency</option></select></div>
+        <div class="field-group"><div class="field-label">Duration</div><div class="field-input" style="background:var(--surface-3);">5 days (auto-calculated)</div></div>
+      </div>
+      <div class="field-row" style="margin-bottom:12px;">
+        <div class="field-group"><div class="field-label">Start Date *</div><input class="field-input" value="2025-08-04"></div>
+        <div class="field-group"><div class="field-label">End Date *</div><input class="field-input" value="2025-08-08"></div>
+      </div>
+      <div class="field-group" style="margin-bottom:12px;"><div class="field-label">Reason</div><input class="field-input" value="Family vacation — Lebaran holiday"></div>
+      <div style="display:flex;gap:8px;"><button class="btn btn-primary">Submit Request</button><button class="btn btn-ghost">Cancel</button></div>
+    </div></div>
+    <div class="panel"><div class="panel-head">Leave History · 2025</div><div class="table-wrap">
+    <table class="erp"><thead><tr><th>TYPE</th><th>FROM</th><th>TO</th><th>DAYS</th><th>STATUS</th><th>APPROVER</th></tr></thead><tbody>
+      <tr><td>Annual Leave</td><td class="mono">Aug 4</td><td class="mono">Aug 8</td><td class="fw7">5d</td>
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>PENDING</span></td><td class="muted">Agus R.</td></tr>
+      <tr><td>Annual Leave</td><td class="mono">Apr 10</td><td class="mono">Apr 11</td><td class="fw7">2d</td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>APPROVED</span></td><td class="muted">Agus R.</td></tr>
+      <tr><td>Annual Leave</td><td class="mono">Feb 17</td><td class="mono">Feb 18</td><td class="fw7">2d</td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>APPROVED</span></td><td class="muted">Agus R.</td></tr>
+    </tbody></table></div></div>
+    </div>
+  </div>
+</div></div><div id="e4" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">ESS › My Profile · Budi Wicaksono</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">✎ Request Update</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Employee Self-Service</div>
+<div class="sb-item active" onclick="showScreen('e1',document.getElementById('etab1'))"><span class="sb-icon">🏠</span>My Dashboard</div>
+<div class="sb-item" onclick="showScreen('e2',document.getElementById('etab2'))"><span class="sb-icon">🧾</span>My Payslips</div>
+<div class="sb-item" onclick="showScreen('e3',document.getElementById('etab3'))"><span class="sb-icon">🏖</span>Leave Application<span class="sb-count">3</span></div>
+<div class="sb-item" onclick="showScreen('e4',document.getElementById('etab4'))"><span class="sb-icon">👤</span>My Profile</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>ESS</span><span class="sep">›</span><span>My Profile</span></div>
+    <div class="page-title">My Profile</div><div class="page-sub">Read-only · Contact HR to update data</div></div></div>
+    <div style="padding:0 22px 22px;display:grid;grid-template-columns:220px 1fr;gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="panel"><div class="panel-body" style="text-align:center;">
+          <div class="emp-avatar" style="width:72px;height:72px;font-size:24px;border-radius:12px;background:linear-gradient(135deg,#6366F1,#8B5CF6);margin:0 auto 12px;">BW</div>
+          <div style="font-size:15px;font-weight:800;">Budi Wicaksono</div>
+          <div class="mono text-accent" style="font-size:11px;margin:2px 0;">EMP-00412</div>
+          <div style="font-size:11px;color:var(--text-muted);">Welder Senior · Grade 4-B</div>
+          <div style="margin-top:8px;"><span class="badge badge-active"><span class="badge-dot"></span>ACTIVE</span></div>
+        </div></div>
+        <div class="panel"><div class="panel-head">My Documents</div><div class="panel-body" style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+          <div style="color:var(--accent);cursor:pointer;">📄 Employment Contract</div>
+          <div style="color:var(--accent);cursor:pointer;">📄 BPJS Kesehatan Card</div>
+          <div style="color:var(--accent);cursor:pointer;">📄 BPJS Ketenagakerjaan Card</div>
+          <div style="color:var(--danger);cursor:pointer;">📄 K3 Cert — EXPIRED</div>
+        </div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="panel"><div class="panel-head">Personal Information</div><div class="panel-body">
+          <div class="field-row"><div class="field-group"><div class="field-label">Full Name</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">Budi Wicaksono</div></div>
+          <div class="field-group"><div class="field-label">NIK</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">3578012208870004</div></div></div>
+          <div class="field-row"><div class="field-group"><div class="field-label">Date of Birth</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">22 Aug 1987</div></div>
+          <div class="field-group"><div class="field-label">Phone</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">+62 812-3456-7890</div></div></div>
+        </div></div>
+        <div class="panel"><div class="panel-head">Employment Details</div><div class="panel-body">
+          <div class="field-row"><div class="field-group"><div class="field-label">Department</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">Fabrication</div></div>
+          <div class="field-group"><div class="field-label">Position</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">Welder Senior (Grade 4-B)</div></div></div>
+          <div class="field-row"><div class="field-group"><div class="field-label">Join Date</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">Mar 15, 2019</div></div>
+          <div class="field-group"><div class="field-label">Contract Type</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">PKWTT (Permanent)</div></div></div>
+        </div></div>
+        <div class="panel"><div class="panel-head">Bank &amp; BPJS</div><div class="panel-body">
+          <div class="field-row"><div class="field-group"><div class="field-label">Bank Account</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">BCA · ··· 4812</div></div>
+          <div class="field-group"><div class="field-label">NPWP</div><div class="field-input" style="background:var(--surface-3);border-color:transparent;">58.412.880.1-609.000</div></div></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div></div><script>
+function showScreen(id,el){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.screen-tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');if(el)el.classList.add('active');}
+</script></body></html>

@@ -4,7 +4,7 @@
 > doc/odt to pdf conversion. Core-shared master add template list (probation contract, fdc contract, udc contract, termination letter, ... will more). tbl_template (name, preference_name, type, path, updated_at, tenant_id).
 > template file path, distinguish for tenant and admin. tenant just can view theirs. admin can view all. admin can override tenant template.
 
-**Status:** Not started. This is genuinely greenfield — investigation below found no existing template/document-generation mechanism to extend, and two design decisions with no precedent in this codebase to fall back on (see Open Design Questions). Read those before starting Backend Task 1.
+**Status (2026-08-23):** Backend shipped (Tasks 1-3). Frontend (Core-Shared "Templates" card, admin UI) and Task 4 (wiring into `ContractHistoryTab.tsx`'s print stub) remain open. Open Design Questions were resolved per this doc's own recommendations: (1) per-tenant `TransactionAsRole` loop for admin cross-tenant access, (2) headless LibreOffice shell-out for conversion.
 
 ---
 
@@ -50,24 +50,32 @@ The four example template kinds don't share one existing enum: Probation/FDC/UDC
 
 ---
 
-## Backend — Task Breakdown
+## Backend — Shipped 2026-08-23
 
-**Blocked on Open Design Questions 1 and 2 above.**
+### Task 1 — Schema — done
+- [x] Migration `000074_tbl_template`: `tbl_template(id, tenant_id, name, other_name, type CHECK(CONTRACT|TERMINATION_LETTER), employment_contract_id FK NULL, termination_type CHECK NULL, path, pdf_path, mime_type, is_current, overridden_by_admin, uploaded_by, uploaded_at, updated_at)`, RLS enabled/forced with the standard tenant-isolation policy, indexes on `(tenant_id)` and `(tenant_id, type, is_current)`.
+- [x] `path`/`pdf_path` store S3 object keys (`tenants/{tenantId}/templates/{uuid}-{filename}`), never raw paths — added `storage.Download()` to `utility/storage/s3.go` (only `Upload`/`PresignedDownloadURL` existed before; conversion needs the actual bytes, not a signed URL).
 
-### Task 1 — Schema
-- [ ] New migration: `tbl_template (id, tenant_id, name, other_name, type, employment_contract_id NULL FK, termination_type NULL, path TEXT, is_current BOOLEAN DEFAULT TRUE, uploaded_by, uploaded_at, updated_at)` — add to migration `000020`-style RLS's tenant-scoped table list (this table IS tenant-owned data, unlike `tbl_nationality`).
-- [ ] `path` stores an S3 object key (`tenants/{tenantId}/templates/{uuid}-{filename}`), never a raw filesystem path.
+### Task 2 — CRUD + tenant/admin visibility — done
+- [x] Tenant-facing `GET/POST /templates`, `PATCH /templates/:id`, `GET /templates/:id/download`, `GET /templates/:id/pdf` — `internal/logic/workforce/templates_service.go`, RLS-scoped like every other tenant table. Upload supersedes the prior current row for the same `(type, employment_contract_id, termination_type)` "slot" (`insertTemplateRow`), same pattern as `documents_service.go`'s `doc_type` renewal.
+- [x] Admin-facing `GET /admin/templates` — per-tenant `TransactionAsRole` fan-out (Open Design Question 1's recommended approach), `SYSTEM_ADMIN`-only.
+- [x] `POST /admin/templates/:id/override` — since the caller isn't scoped to any one tenant, the target row's tenant is found by scanning tenants via `TransactionAsRole` until the id matches (same cost tradeoff noted in the original doc); supersedes and inserts with `overridden_by_admin = true`.
+- [x] RBAC (`rbac.go`): tenant routes `{HRAdmin, SystemAdmin}` (matches the master-config-write convention, e.g. `POST /org/departments`); admin routes `{SystemAdmin}` only.
 
-### Task 2 — CRUD + tenant/admin visibility
-- [ ] Tenant-facing `GET/POST/PATCH /templates` — ordinary RLS-scoped, own-tenant-only, mirrors `employee_documents`' upload/supersede pattern for overwriting a template.
-- [ ] Admin-facing `GET /admin/templates` (or similar) — per Open Design Question 1's chosen approach (recommended: per-tenant `TransactionAsRole` loop), `SYSTEM_ADMIN`-only per RBAC.
-- [ ] Admin override endpoint — uploads a replacement template scoped to a specific tenant, marking that tenant's prior current row `is_current = false` (same supersede pattern as `documents_service.go`).
-
-### Task 3 — doc/odt → PDF conversion
-**Blocked on Open Design Question 2.** Once (a)/(b)/(c) is picked, implement the conversion service and a "preview as PDF" / "download PDF" flow analogous to `documents_service.go`'s presigned-download pattern.
+### Task 3 — doc/odt → PDF conversion — done
+- [x] New package `utility/pdfconvert` (Open Design Question 2, option (a)): shells out to headless LibreOffice (`soffice --headless --convert-to pdf`), 30s timeout, isolated temp dir + per-conversion `UserInstallation` profile (avoids concurrent-conversion profile-lock collisions), rejects non-`.doc/.docx/.odt` input before ever invoking the subprocess. Binary resolved via `PDFCONVERT_LIBREOFFICE_BIN` override or `soffice`/`libreoffice` on PATH.
+- [x] Conversion runs **at upload time** (both tenant upload and admin override), not lazily on read — `GET /templates/:id/pdf` only ever presigns an already-converted `pdf_path`; a conversion failure doesn't fail the upload (original file is still saved/downloadable), it just leaves `pdf_path` unset until a working file is uploaded (logged as a warning, not surfaced as an upload error).
 
 ### Task 4 — Wire into Contract History's print stub
-- [ ] Once Tasks 1-3 exist, `ContractHistoryTab.tsx`'s Reprint/Print actions (see `Contract_History_Print_Action_frontend.md`) can call a real "generate PDF from this contract's template + this employee's data" endpoint instead of rendering the hardcoded JSX preview — out of scope for that doc's own (smaller, stub-reachable-from-history-rows-only) task, tracked here as the eventual real implementation.
+Not done — this is frontend work per the original doc's own scoping, tracked separately.
+
+### Verification
+- [x] `go build`/`go vet`/`go test ./...` (sequential, `-p 1` — parallel runs hit Docker/testcontainers resource contention unrelated to this change) all clean.
+- [x] Full manual end-to-end pass against the real dev stack: uploaded a real `.odt` (generated via LibreOffice itself, converting a `.txt` fixture) through `POST /templates`, confirmed `has_pdf: true`, downloaded the converted PDF via its presigned URL and confirmed it's a genuinely valid PDF with the correct extracted text content (not just a non-empty file).
+- [x] Confirmed slot-supersede: re-uploading for the same `(type, employment_contract_id)` slot leaves only the new row as current.
+- [x] Confirmed admin cross-tenant list surfaces the row with `tenant_id`/`tenant_name`, and admin override correctly replaces the tenant's current row (`overridden_by_admin: true`, new name/file take effect immediately in the tenant's own `GET /templates`).
+- [x] Confirmed RBAC: `HR_ADMIN` gets `403` on `GET /admin/templates` (`SYSTEM_ADMIN`-only), consistent with the rest of this codebase's admin-only routes.
+- **Environment gotcha found, not a code bug:** this dev environment's localstack S3 bucket (`hrms-dev-documents`) didn't exist — there's no bucket-auto-create anywhere in this codebase (grepped clean), same root cause class as the earlier KMS-alias gap this session hit (localstack has no persistent volume in `docker-compose.yml`, so anything provisioned inside it — KMS keys, S3 buckets — vanishes on container recreation, with no bootstrap-on-restart step for either). Worked around locally with a one-off `PUT` to localstack; flagging in case a `hack/`-style bucket-bootstrap tool (mirroring `hack/kms-bootstrap`) is worth adding later, but out of scope for this task.
 
 ## Frontend — Task Breakdown
 - [x] New "Templates" card in `CORE_ENTITIES` (`core-shared/page.tsx`), `domain: "Workforce"`, teal accent color and `FileSpreadsheet` icon.

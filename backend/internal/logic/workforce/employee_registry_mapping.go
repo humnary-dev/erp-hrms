@@ -140,6 +140,7 @@ func mapEmployeeListItems(ctx context.Context, rows gdb.Result) ([]v1.EmployeeLi
 			BiometricEnrolled:        row["biometric_enrolled"].Bool(),
 			PhotoURL:                 row["photo_url"].String(),
 			MobilePrimary:            row["mobile_primary"].String(),
+			NssfNo:                   row["nssf_no"].String(),
 			CreatedBy:                row["created_by"].String(),
 			CreatedByUser:            refFor(refs, "created_by", row["created_by"].String()),
 			CreatedAt:                row["created_at"].String(),

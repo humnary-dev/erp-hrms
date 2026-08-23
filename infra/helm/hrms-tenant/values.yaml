@@ -1,0 +1,111 @@
+# hrms-tenant/values.yaml
+# Default values — overridden by values-{tier}.yaml at install time
+
+tenant:
+  slug: ""              # REQUIRED: "pt-steel"
+  id: ""                # REQUIRED: UUID from control plane registry
+  appUrl: ""            # REQUIRED: "https://pt-steel.hrms.com"
+  plan: "PROFESSIONAL"  # TRIAL | STARTER | PROFESSIONAL | ENTERPRISE
+  tier: "SILO"          # POOL | SILO
+  timezone: "Asia/Kolkata"
+  maxEmployees: 2000
+  country: "IN"
+
+image:
+  repository: ghcr.io/yourorg/hrms-api
+  tag: "2.1.4"
+  pullPolicy: IfNotPresent
+  workerRepository: ghcr.io/yourorg/hrms-worker
+
+replicaCount: 2
+
+resources:
+  api:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  worker:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 65
+  targetMemoryUtilizationPercentage: 75
+
+postgres:
+  enabled: true         # false for pool tier (uses shared DB)
+  instances: 2          # primary + replica
+  storageSize: 20Gi
+  storageClass: gp3
+  image: ghcr.io/cloudnative-pg/postgresql:16.3
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+  backup:
+    enabled: true
+    retentionDays: 30
+    s3Bucket: hrms-backups
+
+redis:
+  enabled: true
+  architecture: standalone
+  auth:
+    enabled: false      # internal cluster only, network policy restricts access
+  master:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  certIssuer: letsencrypt-prod
+  rateLimit: 100        # req/min per IP
+  proxyBodySize: 50m    # for document uploads
+  proxyReadTimeout: 120 # for long payroll runs
+
+resourceQuota:
+  enabled: true
+  cpu:
+    requests: "2"
+    limits: "4"
+  memory:
+    requests: 4Gi
+    limits: 8Gi
+  pods: "20"
+  pvcs: "5"
+
+networkPolicy:
+  enabled: true
+
+monitoring:
+  enabled: true
+  podMonitor: true
+  scrapeInterval: 30s
+
+externalSecrets:
+  enabled: true
+  refreshInterval: 1h
+  secretStoreName: aws-secretsmanager
+
+serviceAccount:
+  create: true
+  automount: false

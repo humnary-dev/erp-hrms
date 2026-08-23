@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=1440">
+<title>FactoryHRMS — MOD-03 Time & Attendance</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+a.emp-link{color:var(--text-primary);text-decoration:none;display:block;}
+a.emp-link:hover{color:var(--accent);text-decoration:underline;}
+
+.att-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:10px;}
+.att-leg-item{display:flex;align-items:center;gap:4px;}
+.att-box{width:18px;height:14px;border-radius:2px;display:inline-block;}
+.att-P{background:rgba(34,197,94,.25);color:var(--success);}
+.att-L{background:rgba(245,158,11,.25);color:var(--warning);}
+.att-A{background:rgba(239,68,68,.25);color:var(--danger);}
+.att-S{background:rgba(129,140,248,.2);color:var(--info);}
+.att-H{background:rgba(250,204,21,.15);color:#FDE68A;}
+.att-OFF{background:var(--surface-2);color:var(--text-muted);}
+table.att-matrix th{font-size:9px;font-weight:600;text-align:center;padding:4px 2px;background:var(--surface);border-bottom:1px solid var(--border);color:var(--text-muted);}
+table.att-matrix th.today-h{color:var(--accent);background:rgba(56,189,248,.07);}
+table.att-matrix td{padding:3px 2px;border-right:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);text-align:center;vertical-align:middle;}
+table.att-matrix td.ecell{text-align:left;padding:5px 10px;font-size:11px;font-weight:600;position:sticky;left:0;background:var(--surface);z-index:4;border-right:2px solid var(--border);min-width:160px;}
+.att-c{display:inline-flex;align-items:center;justify-content:center;width:22px;height:16px;border-radius:2px;font-size:8px;font-weight:700;}
+</style></head><body>
+<div class="mod-topbar">
+  <div class="topbar-logo">⚙ FactoryHRMS <span class="erp-badge">ERP</span></div>
+  <a href="index.html" class="hub-link">⌂ Hub</a><div class="topbar-sep"></div><a href="mod-01-workforce.html" class="mod-link"><span>👥</span> Workforce <span class="mbadge">01</span></a><a href="mod-02-roster.html" class="mod-link"><span>📅</span> Roster <span class="mbadge">02</span></a><a href="mod-03-ta.html" class="mod-link current"><span>⏱</span> T&amp;A <span class="mbadge">03</span></a><a href="mod-04-payroll.html" class="mod-link"><span>💰</span> Payroll <span class="mbadge">04</span></a><a href="mod-05-compliance.html" class="mod-link"><span>🦺</span> Compliance <span class="mbadge">05</span></a><a href="mod-06-analytics.html" class="mod-link"><span>📈</span> Analytics <span class="mbadge">06</span></a><a href="mod-07-ess.html" class="mod-link"><span>📱</span> ESS <span class="mbadge">07</span></a>
+  <div class="topbar-user">
+    <span class="topbar-tenant">PT. Steel Indo · Surabaya</span>
+    <div class="topbar-avatar">AR</div>
+  </div>
+</div>
+<div class="screen-tabbar">
+  <div class="screen-tab active" id="ttab1" onclick="showScreen('ta1',this)"><span class="tnum">3.1</span> Daily Overview</div>
+  <div class="screen-tab" id="ttab2" onclick="showScreen('ta2',this)"><span class="tnum">3.2</span> Anomaly Workbench</div>
+  <div class="screen-tab" id="ttab3" onclick="showScreen('ta3',this)"><span class="tnum">3.3</span> Leave Queue</div>
+  <div class="screen-tab" id="ttab4" onclick="showScreen('ta4',this)"><span class="tnum">3.4</span> Monthly Matrix</div></div>
+<div id="ta1" class="screen active">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Time &amp; Attendance › Daily Overview · Thu, Jul 24, 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm">‹ Yesterday</button>
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:5px 12px;font-size:12px;font-weight:600;">Thu, Jul 24, 2025</div>
+      <button class="btn btn-ghost btn-sm">Tomorrow ›</button>
+      <button class="btn btn-ghost btn-sm text-accent">Today</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-primary">⬇ Export CSV</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Time &amp; Attendance</div>
+<div class="sb-item active" onclick="showScreen('ta1',document.getElementById('ttab1'))"><span class="sb-icon">📋</span>Daily Overview</div>
+<div class="sb-item" onclick="showScreen('ta2',document.getElementById('ttab2'))"><span class="sb-icon">⚠️</span>Anomaly Workbench<span class="sb-count warn">12</span></div>
+<div class="sb-item" onclick="showScreen('ta3',document.getElementById('ttab3'))"><span class="sb-icon">🏖</span>Leave Queue<span class="sb-count">7</span></div>
+<div class="sb-item" onclick="showScreen('ta4',document.getElementById('ttab4'))"><span class="sb-icon">📅</span>Monthly Matrix</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>T&amp;A</span><span class="sep">›</span><span>Daily Overview</span></div>
+    <div class="page-title">Daily Attendance Overview</div>
+    <div class="page-sub">Fabrication · 124 employees · Shift A1/B2/C3 · Live as of 14:07</div></div></div>
+    <div class="stat-strip cols-6">
+      <div class="stat-card"><div class="stat-label">Present</div><div class="stat-val text-success">108</div><div class="stat-delta">87.1%</div></div>
+      <div class="stat-card"><div class="stat-label">Late</div><div class="stat-val text-warning">7</div><div class="stat-delta">Clocked in late</div></div>
+      <div class="stat-card"><div class="stat-label">Absent</div><div class="stat-val text-danger">4</div><div class="stat-delta">No punch · No leave</div></div>
+      <div class="stat-card"><div class="stat-label">On Leave</div><div class="stat-val">3</div><div class="stat-delta">Approved</div></div>
+      <div class="stat-card"><div class="stat-label">Sick</div><div class="stat-val">2</div><div class="stat-delta">Medical cert.</div></div>
+      <div class="stat-card"><div class="stat-label">Anomalies</div><div class="stat-val text-warning">12</div><div class="stat-delta">Needs review</div></div>
+    </div>
+    <div class="toolbar">
+      <select class="select"><option>All Departments</option><option selected>Fabrication</option><option>Assembly</option></select>
+      <select class="select"><option>All Shifts</option><option>A1 (06–14)</option><option>B2 (14–22)</option><option>C3 (22–06)</option></select>
+      <select class="select"><option>All Statuses</option><option>Present</option><option>Late</option><option>Absent</option></select>
+      <div class="input-wrap"><span class="input-icon">🔍</span><input class="input" style="width:180px;" placeholder="Search employee…"></div>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>EMPLOYEE</th><th>SHIFT</th><th>SCHEDULED IN</th><th>CLOCK IN</th><th>CLOCK OUT</th><th>STATUS</th><th>HOURS</th><th>ANOMALY</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Budi Wicaksono</a><div class="emp-code">EMP-00412</div></div></div></td>
+      <td><span style="font-size:11px;font-weight:700;color:#38BDF8;">A1</span></td><td class="mono muted">06:00</td><td class="mono text-success">05:58</td><td class="mono muted">14:02</td>
+      <td><span class="badge badge-active"><span class="badge-dot"></span>PRESENT</span></td><td class="mono">8.07h</td><td style="color:var(--text-muted);font-size:11px;">—</td>
+      <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Detail</button></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Siti Rahayu</a><div class="emp-code">EMP-00587</div></div></div></td>
+      <td><span style="font-size:11px;font-weight:700;color:#A5B4FC;">B2</span></td><td class="mono muted">14:00</td><td class="mono text-warning">14:23</td><td class="mono muted">—</td>
+      <td><span class="badge badge-probation"><span class="badge-dot"></span>LATE</span></td><td class="mono text-muted">in shift</td><td style="color:var(--warning);font-size:11px;">23 min late</td>
+      <td style="text-align:right;"><button class="btn btn-ghost btn-sm" onclick="showScreen('ta2',document.getElementById('ttab2'))">Review</button></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#22C55E,#16A34A);">AH</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Ahmad Hidayat</a><div class="emp-code">EMP-00093</div></div></div></td>
+      <td><span style="font-size:11px;font-weight:700;color:#FCD34D;">C3</span></td><td class="mono muted">22:00</td><td class="mono muted">—</td><td class="mono muted">—</td>
+      <td><span class="badge badge-info"><span class="badge-dot"></span>UPCOMING</span></td><td class="mono text-muted">—</td><td style="color:var(--text-muted);font-size:11px;">—</td>
+      <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Detail</button></td></tr>
+      <tr style="background:rgba(239,68,68,.03);"><td><div class="emp-cell"><div class="emp-avatar" style="background:var(--surface-3);">HT</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Hendra Taufiq</a><div class="emp-code">EMP-00912</div></div></div></td>
+      <td><span style="font-size:11px;font-weight:700;color:#38BDF8;">A1</span></td><td class="mono muted">06:00</td><td class="mono text-danger">—</td><td class="mono muted">—</td>
+      <td><span class="badge badge-suspended"><span class="badge-dot"></span>ABSENT</span></td><td class="mono text-danger">0h</td><td style="color:var(--danger);font-size:11px;">No punch · No leave code</td>
+      <td style="text-align:right;"><button class="btn btn-ghost btn-sm" onclick="showScreen('ta2',document.getElementById('ttab2'))">Review</button></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Rizky Kurniawan</a><div class="emp-code">EMP-01102</div></div></div></td>
+      <td><span style="font-size:11px;font-weight:700;color:#A5B4FC;">B2</span></td><td class="mono muted">14:00</td><td class="mono text-success">13:55</td><td class="mono muted">—</td>
+      <td><span class="badge badge-active"><span class="badge-dot"></span>PRESENT</span></td><td class="mono">in shift</td><td style="color:var(--text-muted);font-size:11px;">—</td>
+      <td style="text-align:right;"><button class="btn btn-ghost btn-sm">Detail</button></td></tr>
+    </tbody></table></div>
+    <div class="pagination"><span>Showing 5 of 124 employees</span><div style="display:flex;gap:4px;"><div class="pg-btn">‹</div><div class="pg-btn active">1</div><div class="pg-btn">2</div><div class="pg-btn">3</div><div class="pg-btn">›</div></div><span>25 per page</span></div>
+    </div></div></div>
+  </div>
+</div></div><div id="ta2" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">T&amp;A › Anomaly Workbench · 12 open anomalies</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm">✓ Bulk Approve</button>
+      <button class="btn btn-danger btn-sm">✗ Bulk Reject</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Time &amp; Attendance</div>
+<div class="sb-item active" onclick="showScreen('ta1',document.getElementById('ttab1'))"><span class="sb-icon">📋</span>Daily Overview</div>
+<div class="sb-item" onclick="showScreen('ta2',document.getElementById('ttab2'))"><span class="sb-icon">⚠️</span>Anomaly Workbench<span class="sb-count warn">12</span></div>
+<div class="sb-item" onclick="showScreen('ta3',document.getElementById('ttab3'))"><span class="sb-icon">🏖</span>Leave Queue<span class="sb-count">7</span></div>
+<div class="sb-item" onclick="showScreen('ta4',document.getElementById('ttab4'))"><span class="sb-icon">📅</span>Monthly Matrix</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>T&amp;A</span><span class="sep">›</span><span>Anomaly Workbench</span></div>
+    <div class="page-title" style="display:flex;align-items:center;gap:8px;">Anomaly Workbench <span class="badge badge-suspended"><span class="badge-dot"></span>12 OPEN</span></div>
+    <div class="page-sub">Punch irregularities, missed clocks, early exits — requires supervisor review</div></div></div>
+    <div class="toolbar">
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);font-size:11px;font-weight:600;color:var(--danger);">Missing Punch · 5</div>
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);font-size:11px;font-weight:600;color:var(--warning);">Late · 4</div>
+      <div style="padding:5px 10px;border-radius:5px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);font-size:11px;font-weight:600;color:var(--info);">Early Exit · 3</div>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th><div class="cb"></div></th><th>EMPLOYEE</th><th>DATE</th><th>SHIFT</th><th>TYPE</th><th>DETAIL</th><th>CLOCK LOG</th><th>APPROVER</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(239,68,68,.03);">
+        <td><div class="cb"></div></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:var(--surface-3);">HT</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Hendra Taufiq</a><div class="emp-code">EMP-00912</div></div></div></td>
+        <td class="mono muted">Jul 24</td><td><span style="font-size:11px;font-weight:700;color:#38BDF8;">A1</span></td>
+        <td><span class="badge badge-suspended"><span class="badge-dot"></span>ABSENT</span></td>
+        <td style="font-size:11px;color:var(--danger);">No IN or OUT punch. No leave record.</td>
+        <td class="mono muted" style="font-size:10px;">—</td><td class="muted" style="font-size:11px;">Agus R.</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓</button><button class="btn btn-danger btn-sm">✗</button><button class="btn btn-ghost btn-sm">Note</button></td>
+      </tr>
+      <tr>
+        <td><div class="cb"></div></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Siti Rahayu</a><div class="emp-code">EMP-00587</div></div></div></td>
+        <td class="mono muted">Jul 24</td><td><span style="font-size:11px;font-weight:700;color:#A5B4FC;">B2</span></td>
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>LATE IN</span></td>
+        <td style="font-size:11px;color:var(--warning);">Clocked in 23 min late (14:23 vs 14:00)</td>
+        <td class="mono" style="font-size:10px;">IN 14:23 · GPS: Plant Gate</td><td class="muted" style="font-size:11px;">Yuli P.</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓</button><button class="btn btn-danger btn-sm">✗</button><button class="btn btn-ghost btn-sm">Note</button></td>
+      </tr>
+      <tr>
+        <td><div class="cb"></div></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">PD</div><div><a href="mod-01-workforce.html" class="emp-link emp-name">Putra Dinata</a><div class="emp-code">EMP-00334</div></div></div></td>
+        <td class="mono muted">Jul 23</td><td><span style="font-size:11px;font-weight:700;color:#38BDF8;">A1</span></td>
+        <td><span class="badge badge-info"><span class="badge-dot"></span>EARLY EXIT</span></td>
+        <td style="font-size:11px;color:var(--info);">Clocked out 1h 45m early (12:15 vs 14:00)</td>
+        <td class="mono" style="font-size:10px;">IN 05:58 · OUT 12:15</td><td class="muted" style="font-size:11px;">Agus R.</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓</button><button class="btn btn-danger btn-sm">✗</button><button class="btn btn-ghost btn-sm">Note</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><div id="ta3" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">T&amp;A › Leave Request Queue · 7 pending</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-success btn-sm">✓ Approve All</button>
+      <button class="btn btn-ghost btn-sm">⬇ Export</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Time &amp; Attendance</div>
+<div class="sb-item active" onclick="showScreen('ta1',document.getElementById('ttab1'))"><span class="sb-icon">📋</span>Daily Overview</div>
+<div class="sb-item" onclick="showScreen('ta2',document.getElementById('ttab2'))"><span class="sb-icon">⚠️</span>Anomaly Workbench<span class="sb-count warn">12</span></div>
+<div class="sb-item" onclick="showScreen('ta3',document.getElementById('ttab3'))"><span class="sb-icon">🏖</span>Leave Queue<span class="sb-count">7</span></div>
+<div class="sb-item" onclick="showScreen('ta4',document.getElementById('ttab4'))"><span class="sb-icon">📅</span>Monthly Matrix</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>T&amp;A</span><span class="sep">›</span><span>Leave Queue</span></div>
+    <div class="page-title">Leave Request Queue</div><div class="page-sub">Pending supervisor approval · 7 requests</div></div></div>
+    <div class="stat-strip cols-4">
+      <div class="stat-card"><div class="stat-label">Annual Leave</div><div class="stat-val">4</div><div class="stat-delta">pending</div></div>
+      <div class="stat-card"><div class="stat-label">Sick Leave</div><div class="stat-val">2</div><div class="stat-delta">doc required</div></div>
+      <div class="stat-card"><div class="stat-label">Emergency</div><div class="stat-val text-danger">1</div><div class="stat-delta">urgent</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Days Req.</div><div class="stat-val">2.4d</div><div class="stat-delta">this batch</div></div>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>EMPLOYEE</th><th>TYPE</th><th>FROM</th><th>TO</th><th>DAYS</th><th>BALANCE</th><th>REASON</th><th>SUBMITTED</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(239,68,68,.03);">
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#EF4444,#DC2626);">WS</div><div><div class="emp-name">Wahyu Santoso</div><div class="emp-code">EMP-00221</div></div></div></td>
+        <td><span class="badge badge-suspended"><span class="badge-dot"></span>EMERGENCY</span></td>
+        <td class="mono">Jul 24</td><td class="mono">Jul 25</td><td class="fw7">2d</td>
+        <td class="mono muted">12d left</td>
+        <td style="font-size:11px;color:var(--text-secondary);">Family emergency — father hospitalized</td>
+        <td class="mono muted" style="font-size:10px;">Today 08:12</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓ Approve</button><button class="btn btn-danger btn-sm">✗</button></td>
+      </tr>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div><div><div class="emp-name">Budi Wicaksono</div><div class="emp-code">EMP-00412</div></div></div></td>
+        <td><span class="badge badge-active"><span class="badge-dot"></span>ANNUAL</span></td>
+        <td class="mono">Aug 4</td><td class="mono">Aug 8</td><td class="fw7">5d</td>
+        <td class="mono muted">8d left</td>
+        <td style="font-size:11px;color:var(--text-secondary);">Family vacation — Lebaran</td>
+        <td class="mono muted" style="font-size:10px;">Jul 22</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓ Approve</button><button class="btn btn-danger btn-sm">✗</button></td>
+      </tr>
+      <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div><div><div class="emp-name">Siti Rahayu</div><div class="emp-code">EMP-00587</div></div></div></td>
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>SICK</span></td>
+        <td class="mono">Jul 27</td><td class="mono">Jul 28</td><td class="fw7">2d</td>
+        <td class="mono muted">—</td>
+        <td style="font-size:11px;color:var(--text-secondary);">Fever — doctor note attached</td>
+        <td class="mono muted" style="font-size:10px;">Today 07:30</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-success btn-sm">✓ Approve</button><button class="btn btn-danger btn-sm">✗</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div><div id="ta4" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">T&amp;A › Monthly Attendance Matrix · July 2025</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm">‹ Jun</button>
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:5px 12px;font-size:12px;font-weight:600;">July 2025</div>
+      <button class="btn btn-ghost btn-sm">Aug ›</button>
+      <button class="btn btn-ghost btn-sm">⬇ Export</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Time &amp; Attendance</div>
+<div class="sb-item active" onclick="showScreen('ta1',document.getElementById('ttab1'))"><span class="sb-icon">📋</span>Daily Overview</div>
+<div class="sb-item" onclick="showScreen('ta2',document.getElementById('ttab2'))"><span class="sb-icon">⚠️</span>Anomaly Workbench<span class="sb-count warn">12</span></div>
+<div class="sb-item" onclick="showScreen('ta3',document.getElementById('ttab3'))"><span class="sb-icon">🏖</span>Leave Queue<span class="sb-count">7</span></div>
+<div class="sb-item" onclick="showScreen('ta4',document.getElementById('ttab4'))"><span class="sb-icon">📅</span>Monthly Matrix</div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-02-roster.html'"><span class="sb-icon">📅</span>Roster</div>
+<div class="sb-item" onclick="location.href='mod-04-payroll.html'"><span class="sb-icon">💰</span>Payroll</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>T&amp;A</span><span class="sep">›</span><span>Monthly Matrix</span></div>
+    <div class="page-title">Monthly Attendance Matrix · July 2025</div><div class="page-sub">Fabrication · Colour-coded by status</div></div></div>
+    <div class="content-pad">
+    <div style="margin-bottom:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:7px;">
+      <div class="att-legend">
+        <div class="att-leg-item"><div class="att-box att-P"></div> Present</div>
+        <div class="att-leg-item"><div class="att-box att-L"></div> Late</div>
+        <div class="att-leg-item"><div class="att-box att-A"></div> Absent</div>
+        <div class="att-leg-item"><div class="att-box att-S"></div> Sick</div>
+        <div class="att-leg-item"><div class="att-box att-H"></div> Holiday</div>
+        <div class="att-leg-item"><div class="att-box att-OFF"></div> Off / REST</div>
+        <div style="margin-left:auto;font-size:11px;color:var(--text-muted);">24 working days · 2 public holidays</div>
+      </div>
+    </div>
+    <div class="panel" style="overflow-x:auto;"><table class="att-matrix" style="width:100%;border-collapse:collapse;min-width:900px;">
+    <thead><tr>
+      <th class="ecell" style="font-size:10px;color:var(--text-muted);text-align:left;padding:6px 10px;">EMPLOYEE</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th>
+      <th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+      <th>21</th><th>22</th><th>23</th><th class="today-h">24</th><th>25</th><th>26</th><th>27</th><th>28</th><th>29</th><th>30</th><th>31</th>
+      <th style="background:var(--surface-2);color:var(--accent);">P</th>
+      <th style="background:var(--surface-2);color:var(--warning);">L</th>
+      <th style="background:var(--surface-2);color:var(--danger);">A</th>
+    </tr></thead>
+    <tbody>
+    <tr>
+      <td class="ecell"><a href="mod-01-workforce.html" class="emp-link">Budi Wicaksono</a><div style="font-size:9px;color:var(--text-muted);">EMP-00412</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-H">H</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-L">L</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td style="background:rgba(56,189,248,.07);"><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td style="font-size:10px;font-weight:700;color:var(--success);">21</td><td style="font-size:10px;color:var(--warning);">1</td><td style="font-size:10px;color:var(--danger);">0</td>
+    </tr>
+    <tr>
+      <td class="ecell"><a href="mod-01-workforce.html" class="emp-link">Siti Rahayu</a><div style="font-size:9px;color:var(--text-muted);">EMP-00587</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-A">A</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-H">H</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-S">S</div></td><td><div class="att-c att-S">S</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-L">L</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td style="background:rgba(56,189,248,.07);"><div class="att-c att-L">L</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-S">S</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td style="font-size:10px;font-weight:700;color:var(--success);">17</td><td style="font-size:10px;color:var(--warning);">2</td><td style="font-size:10px;color:var(--danger);">1</td>
+    </tr>
+    <tr>
+      <td class="ecell"><a href="mod-01-workforce.html" class="emp-link">Ahmad Hidayat</a><div style="font-size:9px;color:var(--text-muted);">EMP-00093</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-H">H</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td>
+      <td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td style="background:rgba(56,189,248,.07);"><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-OFF">—</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td><td><div class="att-c att-P">P</div></td>
+      <td style="font-size:10px;font-weight:700;color:var(--success);">22</td><td style="font-size:10px;color:var(--warning);">0</td><td style="font-size:10px;color:var(--danger);">0</td>
+    </tr>
+    </tbody>
+    </table></div>
+    </div>
+  </div>
+</div></div>
+<script>
+function showScreen(id,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.screen-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+</script>
+</body></html>

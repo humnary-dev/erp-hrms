@@ -25,6 +25,9 @@ func (c *PositionCompensationController) ContractList(ctx context.Context, req *
 func (c *PositionCompensationController) ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error) {
 	return service.PositionCompensation().ContractCreate(ctx, req)
 }
+func (c *PositionCompensationController) ContractPrint(ctx context.Context, req *v1.ContractPrintReq) (*v1.ContractPrintRes, error) {
+	return service.PositionCompensation().ContractPrint(ctx, req)
+}
 func (c *PositionCompensationController) EmployeePaymentSettingList(ctx context.Context, req *v1.EmployeePaymentSettingListReq) (*v1.EmployeePaymentSettingListRes, error) {
 	return service.PositionCompensation().EmployeePaymentSettingList(ctx, req)
 }

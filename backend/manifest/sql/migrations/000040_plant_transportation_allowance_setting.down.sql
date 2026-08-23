@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS plant_transportation_allowance_setting_tenant_isolation ON plant_transportation_allowance_setting;
+DROP TABLE IF EXISTS plant_transportation_allowance_setting;

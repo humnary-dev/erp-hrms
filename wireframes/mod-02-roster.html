@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=1440">
+<title>FactoryHRMS — MOD-02 Shift & Roster</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+a.emp-link{color:var(--text-primary);text-decoration:none;display:block;}
+a.emp-link:hover{color:var(--accent);text-decoration:underline;}
+.sc{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:68px;padding:4px 3px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;position:relative;border:1px solid transparent;}
+.sc-A1{background:rgba(14,165,233,.18);color:#38BDF8;border-color:rgba(14,165,233,.35);}
+.sc-B2{background:rgba(129,140,248,.18);color:#A5B4FC;border-color:rgba(129,140,248,.35);}
+.sc-C3{background:rgba(245,158,11,.18);color:#FCD34D;border-color:rgba(245,158,11,.35);}
+.sc-OFF{background:rgba(100,116,139,.1);color:var(--text-muted);border-color:rgba(100,116,139,.2);}
+.sc-OT{background:rgba(34,197,94,.18);color:#86EFAC;border-color:rgba(34,197,94,.35);}
+.sc-SICK{background:rgba(239,68,68,.15);color:#FCA5A5;border-color:rgba(239,68,68,.3);}
+.sc-SUSP{background:repeating-linear-gradient(-45deg,rgba(239,68,68,.06) 0,rgba(239,68,68,.06) 4px,transparent 4px,transparent 8px);color:var(--danger);border-color:rgba(239,68,68,.2);font-size:9px;}
+.sc-today{box-shadow:0 0 0 1.5px var(--accent);}
+.cdot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--warning);border:1px solid var(--bg);}
+table.roster{width:100%;border-collapse:collapse;min-width:800px;}
+table.roster th{background:var(--surface);padding:8px 10px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);text-align:center;}
+table.roster th.today-h{color:var(--accent);background:rgba(56,189,248,.07);}
+table.roster th.ecol{text-align:left;width:190px;position:sticky;left:0;z-index:5;}
+table.roster td{padding:4px 3px;border-bottom:1px solid var(--border-subtle);border-right:1px solid var(--border-subtle);vertical-align:middle;text-align:center;}
+table.roster td.ecell{padding:7px 10px;text-align:left;position:sticky;left:0;background:var(--surface);z-index:4;border-right:2px solid var(--border);min-width:190px;}
+</style></head><body>
+<div class="mod-topbar">
+  <div class="topbar-logo">⚙ FactoryHRMS <span class="erp-badge">ERP</span></div>
+    <a href="index.html" class="hub-link">⌂ Hub</a>
+  <div class="topbar-sep"></div>
+  <a href="mod-01-workforce.html" class="mod-link "><span>👥</span> Workforce <span class="mbadge">01</span></a>
+  <a href="mod-02-roster.html"    class="mod-link current"><span>📅</span> Roster <span class="mbadge">02</span></a>
+  <a href="mod-03-ta.html"        class="mod-link "><span>⏱</span> T&amp;A <span class="mbadge">03</span></a>
+  <a href="mod-04-payroll.html"   class="mod-link "><span>💰</span> Payroll <span class="mbadge">04</span></a>
+  <a href="mod-05-compliance.html" class="mod-link "><span>🦺</span> Compliance <span class="mbadge">05</span></a>
+  <a href="mod-06-analytics.html" class="mod-link "><span>📈</span> Analytics <span class="mbadge">06</span></a>
+  <a href="mod-07-ess.html"       class="mod-link "><span>📱</span> ESS <span class="mbadge">07</span></a>
+  <div class="topbar-user">
+    <span class="topbar-tenant">PT. Steel Indo · Surabaya</span>
+    <div class="topbar-avatar">AR</div>
+  </div>
+</div>
+<div class="screen-tabbar">
+  <div class="screen-tab active" id="tab-s5" onclick="showScreen('s5',this)"><span class="tnum">2.1</span> Roster Grid</div>
+  <div class="screen-tab" id="tab-s6" onclick="showScreen('s6',this)"><span class="tnum">2.2</span> Shift Assignment</div>
+  <div class="screen-tab" id="tab-s7" onclick="showScreen('s7',this)"><span class="tnum">2.3</span> Shift Types Config</div>
+  <div class="screen-tab" id="tab-s8" onclick="showScreen('s8',this)"><span class="tnum">2.4</span> Conflict Report</div></div>
+<div id="s5" class="screen active">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Scheduling › Roster Grid · Week 30 · Jul 21–27</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm">‹ Prev Week</button>
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:5px 12px;font-size:12px;font-weight:600;">Week 30 · Jul 21–27, 2025</div>
+      <button class="btn btn-ghost btn-sm">Next Week ›</button>
+      <button class="btn btn-ghost btn-sm text-accent">Today</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-secondary btn-sm">⚡ Auto-Fill</button>
+      <button class="btn btn-primary" onclick="showScreen('s6',document.getElementById('tab-s6'))">+ Assign Shift</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Scheduling</div>
+<div class="sb-item active"><span class="sb-icon">📅</span>Roster Grid</div>
+<div class="sb-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sb-icon">⚙</span>Shift Types</div>
+<div class="sb-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sb-icon">⚠️</span>Conflicts<span class="sb-count warn">5</span></div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-03-ta.html'"><span class="sb-icon">⏱</span>T&amp;A</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Roster Grid</span></div>
+    <div class="page-title">Roster Grid</div><div class="page-sub">Fabrication · 124 employees · 96.8% coverage · 5 conflicts</div></div></div>
+    <div class="stat-strip cols-5">
+      <div class="stat-card"><div class="stat-label">Coverage</div><div class="stat-val text-success">96.8%</div><div class="stat-delta">120/124 filled</div></div>
+      <div class="stat-card"><div class="stat-label">Conflicts</div><div class="stat-val text-warning">5</div><div class="stat-delta">CBA / OT issues</div></div>
+      <div class="stat-card"><div class="stat-label">Overtime</div><div class="stat-val">8</div><div class="stat-delta up">▲ 3 vs last week</div></div>
+      <div class="stat-card"><div class="stat-label">Sick / Leave</div><div class="stat-val text-danger">4</div><div class="stat-delta">2 unsubstituted</div></div>
+      <div class="stat-card"><div class="stat-label">Unpublished</div><div class="stat-val">2</div><div class="stat-delta">draft shifts</div></div>
+    </div>
+    <div class="toolbar">
+      <select class="select"><option>Fabrication</option><option>Assembly</option><option>QC</option><option>Maintenance</option></select>
+      <select class="select"><option>All Shifts</option><option>Shift A1</option><option>Shift B2</option><option>Shift C3</option></select>
+      <div class="input-wrap"><span class="input-icon">🔍</span><input class="input" style="width:180px;" placeholder="Search employee…"></div>
+      <div class="toolbar-sep"></div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(14,165,233,.4);"></div>A1 06–14</div>
+        <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(129,140,248,.4);"></div>B2 14–22</div>
+        <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(245,158,11,.4);"></div>C3 22–06</div>
+        <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(34,197,94,.4);"></div>OT</div>
+        <span style="color:var(--warning);">⚠ = conflict</span>
+      </div>
+    </div>
+    <div class="content-pad"><div class="panel"><div style="overflow-x:auto;">
+    <table class="roster">
+      <thead><tr>
+        <th class="ecol">EMPLOYEE</th>
+        <th>MON<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">21</span></th>
+        <th>TUE<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">22</span></th>
+        <th>WED<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">23</span></th>
+        <th class="today-h">THU ★<br><span style="font-size:10px;font-weight:400;">24</span></th>
+        <th>FRI<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">25</span></th>
+        <th>SAT<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">26</span></th>
+        <th>SUN<br><span style="font-size:10px;font-weight:400;color:var(--text-secondary);">27</span></th>
+        <th style="width:52px;">HRS</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#6366F1,#8B5CF6);">BW</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Budi Wicaksono</a><div class="mono text-muted" style="font-size:9px;">EMP-00412 · Welder</div></div></div></td>
+        <td><div class="sc sc-A1" onclick="showScreen('s6',document.getElementById('tab-s6'))">A1</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-A1 sc-today">A1</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-OFF">OFF</div></td><td style="font-size:11px;font-weight:600;color:var(--text-secondary);">40h</td></tr>
+        <tr><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Siti Rahayu</a><div class="mono text-muted" style="font-size:9px;">EMP-00587 · QC Insp.</div></div></div></td>
+        <td><div class="sc sc-B2">B2</div></td><td><div class="sc sc-B2">B2</div></td><td><div class="sc sc-B2" style="position:relative;">B2<div class="cdot"></div></div></td><td><div class="sc sc-B2 sc-today">B2</div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-SICK">SICK</div></td><td style="font-size:11px;color:var(--warning);">32h ⚠</td></tr>
+        <tr><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#22C55E,#16A34A);">AH</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Ahmad Hidayat</a><div class="mono text-muted" style="font-size:9px;">EMP-00093 · Elec. Tech.</div></div></div></td>
+        <td><div class="sc sc-C3">C3</div></td><td><div class="sc sc-C3">C3</div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-C3 sc-today">C3</div></td><td><div class="sc sc-C3">C3</div></td><td><div class="sc sc-C3">C3</div></td><td><div class="sc sc-OFF">OFF</div></td><td style="font-size:11px;color:var(--text-secondary);">40h</td></tr>
+        <tr style="opacity:.5;"><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:var(--surface-3);">DN</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Dewi Ningrum</a><div class="mono text-muted" style="font-size:9px;">EMP-00731 · Suspended</div></div></div></td>
+        <td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td><div class="sc sc-SUSP">SUSP</div></td><td style="font-size:11px;color:var(--danger);">0h</td></tr>
+        <tr><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Rizky Kurniawan</a><div class="mono text-muted" style="font-size:9px;">EMP-01102 · Forklift Op.</div></div></div></td>
+        <td><div class="sc sc-B2">B2</div></td><td><div class="sc sc-B2">B2</div></td><td><div class="sc sc-B2">B2</div></td><td><div class="sc sc-B2 sc-today">B2</div></td><td><div class="sc sc-OT" style="position:relative;" onclick="showScreen('s6',document.getElementById('tab-s6'))">OT<div class="cdot"></div></div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-OFF">OFF</div></td><td style="font-size:11px;color:var(--warning);">48h ⚠</td></tr>
+        <tr><td class="ecell"><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">HT</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Hendra Taufiq</a><div class="mono text-muted" style="font-size:9px;">EMP-00912 · Sr. Welder</div></div></div></td>
+        <td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-today" style="background:rgba(239,68,68,.08);border:1.5px dashed rgba(239,68,68,.4);color:var(--danger);font-size:9px;" onclick="showScreen('s6',document.getElementById('tab-s6'))">EMPTY</div></td><td><div class="sc sc-A1">A1</div></td><td><div class="sc sc-OFF">OFF</div></td><td><div class="sc sc-OFF">OFF</div></td><td style="font-size:11px;color:var(--danger);">32h ⚠</td></tr>
+      </tbody>
+      <tfoot><tr>
+        <td class="ecell" style="font-size:11px;font-weight:700;">Coverage</td>
+        <td style="font-size:10px;color:var(--success);">6/6</td><td style="font-size:10px;color:var(--success);">6/6</td><td style="font-size:10px;color:var(--success);">6/6</td>
+        <td style="font-size:10px;color:var(--warning);">5/6 ⚠</td><td style="font-size:10px;color:var(--success);">6/6</td>
+        <td style="font-size:10px;color:var(--text-muted);">2/6</td><td style="font-size:10px;color:var(--text-muted);">1/6</td><td></td>
+      </tr></tfoot>
+    </table></div></div></div>
+  </div>
+</div></div><div id="s6" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Edit Shift · Rizky Kurniawan · Fri Jul 25</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm" onclick="showScreen('s5',document.getElementById('tab-s5'))">✕ Cancel</button>
+      <button class="btn btn-danger btn-sm">🗑 Clear</button>
+      <button class="btn btn-primary">💾 Save</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Scheduling</div>
+<div class="sb-item active"><span class="sb-icon">📅</span>Roster Grid</div>
+<div class="sb-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sb-icon">⚙</span>Shift Types</div>
+<div class="sb-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sb-icon">⚠️</span>Conflicts<span class="sb-count warn">5</span></div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-03-ta.html'"><span class="sb-icon">⏱</span>T&amp;A</div></div></div>
+  <div class="content">
+    <div class="page-header" style="margin-bottom:8px;"><div>
+      <div class="breadcrumb"><span class="crumb-link" onclick="showScreen('s5',document.getElementById('tab-s5'))">← Roster Grid</span><span class="sep">›</span><span>Edit Shift · Rizky Kurniawan · Fri Jul 25</span></div>
+      <div class="page-title">Edit Shift Assignment</div>
+    </div></div>
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:16px;padding:0 22px 22px;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="panel"><div class="panel-body">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <div class="emp-avatar" style="width:44px;height:44px;font-size:15px;border-radius:8px;background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div>
+            <div><div style="font-size:14px;font-weight:700;">Rizky Kurniawan</div><div class="mono text-accent" style="font-size:11px;">EMP-01102</div><div style="font-size:11px;color:var(--text-secondary);">Forklift Operator · Logistics</div></div>
+          </div>
+          <div class="kv"><span class="kv-label">Regular Shift</span><span class="kv-value">B2 (14–22)</span></div>
+          <div class="kv"><span class="kv-label">Weekly Hours (so far)</span><span class="kv-value text-warning">40h + 8h OT planned</span></div>
+          <div class="kv"><span class="kv-label">CBA OT Limit</span><span class="kv-value">8h/week · 24h/month</span></div>
+          <div class="kv"><span class="kv-label">OT This Month</span><span class="kv-value text-warning">16h / 24h max</span></div>
+        </div></div>
+        <!-- Mini week -->
+        <div class="panel"><div class="panel-head">Week Jul 21–27</div><div class="panel-body" style="padding:10px;">
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;">
+            <div style="font-size:9px;color:var(--text-muted);">M</div><div style="font-size:9px;color:var(--text-muted);">T</div><div style="font-size:9px;color:var(--text-muted);">W</div><div style="font-size:9px;color:var(--text-muted);">T</div><div style="font-size:9px;color:var(--accent);font-weight:700;">F</div><div style="font-size:9px;color:var(--text-muted);">S</div><div style="font-size:9px;color:var(--text-muted);">S</div>
+            <div style="padding:5px 2px;font-size:10px;font-weight:700;background:rgba(129,140,248,.2);border-radius:3px;color:#A5B4FC;">B2</div>
+            <div style="padding:5px 2px;font-size:10px;font-weight:700;background:rgba(129,140,248,.2);border-radius:3px;color:#A5B4FC;">B2</div>
+            <div style="padding:5px 2px;font-size:10px;font-weight:700;background:rgba(129,140,248,.2);border-radius:3px;color:#A5B4FC;">B2</div>
+            <div style="padding:5px 2px;font-size:10px;font-weight:700;background:rgba(129,140,248,.2);border-radius:3px;color:#A5B4FC;">B2</div>
+            <div style="padding:5px 2px;font-size:10px;font-weight:700;background:rgba(239,68,68,.1);border:2px solid var(--accent);border-radius:3px;color:var(--accent);">?</div>
+            <div style="padding:5px 2px;font-size:10px;color:var(--text-muted);background:var(--surface-2);border-radius:3px;">OFF</div>
+            <div style="padding:5px 2px;font-size:10px;color:var(--text-muted);background:var(--surface-2);border-radius:3px;">OFF</div>
+          </div>
+        </div></div>
+        <div style="background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3);border-radius:7px;padding:12px;">
+          <div style="font-size:12px;font-weight:700;color:var(--warning);margin-bottom:5px;">⚠ OT Constraint Warning</div>
+          <div style="font-size:11px;color:var(--text-secondary);line-height:1.6;">OT on Fri will bring weekly hours to <strong style="color:var(--warning);">48h</strong>.<br>CBA Art. 8.3 allows max 40h+8h OT/week.<br>Monthly OT will hit 24h cap.<br><span style="color:var(--text-muted);">Supervisor override required.</span></div>
+        </div>
+      </div>
+      <div class="panel"><div class="panel-head">Shift Assignment · Fri, Jul 25, 2025</div><div class="panel-body">
+        <div class="form-section-title">Select Shift Type</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;">
+          <div style="padding:12px;border-radius:6px;background:rgba(14,165,233,.12);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#38BDF8;">A1</div><div style="font-size:9px;color:var(--text-muted);">06:00–14:00</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(129,140,248,.18);border:2px solid var(--accent);cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#A5B4FC;">B2</div><div style="font-size:9px;color:var(--text-muted);">14:00–22:00</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(245,158,11,.12);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#FCD34D;">C3</div><div style="font-size:9px;color:var(--text-muted);">22:00–06:00</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(34,197,94,.15);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#86EFAC;">OT</div><div style="font-size:9px;color:var(--text-muted);">Overtime</div></div>
+          <div style="padding:12px;border-radius:6px;background:var(--surface-2);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:var(--text-muted);">OFF</div><div style="font-size:9px;color:var(--text-muted);">Rest Day</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(239,68,68,.1);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#FCA5A5;">SICK</div><div style="font-size:9px;color:var(--text-muted);">Medical</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(250,204,21,.1);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#FDE68A;">HDAY</div><div style="font-size:9px;color:var(--text-muted);">Holiday</div></div>
+          <div style="padding:12px;border-radius:6px;background:rgba(6,182,212,.1);border:2px solid transparent;cursor:pointer;text-align:center;"><div style="font-size:14px;font-weight:800;color:#67E8F9;">LEAVE</div><div style="font-size:9px;color:var(--text-muted);">Annual Leave</div></div>
+        </div>
+        <div class="form-section-title">OT Details</div>
+        <div class="field-row" style="margin-bottom:12px;">
+          <div class="field-group"><div class="field-label">OT Start</div><input class="field-input" value="14:00"></div>
+          <div class="field-group"><div class="field-label">OT End</div><input class="field-input" value="22:00"></div>
+        </div>
+        <div class="field-group" style="margin-bottom:12px;"><div class="field-label">Reason / Task</div><input class="field-input" placeholder="e.g. Forklift coverage — 3rd shipment"></div>
+        <div class="field-group"><div class="field-label">Supervisor Override Note</div><input class="field-input" placeholder="Required for OT exceeding weekly limit"></div>
+        <div class="divider"></div>
+        <div class="form-section-title">Apply To</div>
+        <div style="display:flex;gap:16px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><div class="cb checked"></div> This day only (Jul 25)</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-muted);"><div class="cb"></div> This week</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-muted);"><div class="cb"></div> Every Friday</label>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div></div><div id="s7" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Scheduling › Shift Types Configuration</div>
+    <div style="display:flex;gap:8px;margin-left:auto;"><button class="btn btn-ghost btn-sm">📋 CBA Reference</button><button class="btn btn-primary">+ New Shift Type</button></div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Scheduling</div>
+<div class="sb-item active"><span class="sb-icon">📅</span>Roster Grid</div>
+<div class="sb-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sb-icon">⚙</span>Shift Types</div>
+<div class="sb-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sb-icon">⚠️</span>Conflicts<span class="sb-count warn">5</span></div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-03-ta.html'"><span class="sb-icon">⏱</span>T&amp;A</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Shift Types</span></div>
+    <div class="page-title">Shift Types Configuration</div><div class="page-sub">7 types · CBA-compliant · Pay multipliers defined</div></div></div>
+    <div class="content-pad">
+    <div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>CODE</th><th>NAME</th><th>START</th><th>END</th><th>DURATION</th><th>PAY MULT.</th><th>COLOR</th><th>CBA CONSTRAINTS</th><th>KIOSK</th><th style="text-align:right;">ACT</th>
+    </tr></thead><tbody>
+      <tr><td><div class="sc sc-A1" style="width:48px;display:inline-flex;">A1</div></td><td class="fw7">Morning Shift</td><td class="mono">06:00</td><td class="mono">14:00</td><td>8h</td><td><span class="cert cert-ok">1.0×</span></td><td><div style="width:14px;height:14px;background:#0EA5E9;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Max 5 consecutive · min 11h rest</td><td><span class="cert cert-ok">Yes</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc sc-B2" style="width:48px;display:inline-flex;">B2</div></td><td class="fw7">Afternoon Shift</td><td class="mono">14:00</td><td class="mono">22:00</td><td>8h</td><td><span class="cert cert-ok">1.0×</span></td><td><div style="width:14px;height:14px;background:#818CF8;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Max 5 consecutive · min 11h rest</td><td><span class="cert cert-ok">Yes</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc sc-C3" style="width:48px;display:inline-flex;">C3</div></td><td class="fw7">Night Shift</td><td class="mono">22:00</td><td class="mono">06:00+1</td><td>8h</td><td><span class="cert cert-soon">1.3×</span></td><td><div style="width:14px;height:14px;background:#F59E0B;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Max 3 consecutive nights · 13h rest · crosses midnight</td><td><span class="cert cert-ok">Yes</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc sc-OT" style="width:48px;display:inline-flex;">OT</div></td><td class="fw7">Overtime</td><td class="mono">—</td><td class="mono">—</td><td>Variable</td><td><span class="cert cert-ok" style="background:rgba(34,197,94,.12);color:var(--success);">1.5–2×</span></td><td><div style="width:14px;height:14px;background:#22C55E;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Max 8h/week · max 24h/month · supervisor approval</td><td><span class="cert cert-ok">Yes</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc sc-OFF" style="width:48px;display:inline-flex;">OFF</div></td><td class="fw7">Rest Day</td><td class="mono">—</td><td class="mono">—</td><td>—</td><td><span class="cert" style="background:var(--surface-3);color:var(--text-muted);">0×</span></td><td><div style="width:14px;height:14px;background:#64748B;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Min 2 off-days/week per CBA Art. 7.1</td><td><span class="cert cert-exp">No</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc sc-SICK" style="width:48px;display:inline-flex;">SICK</div></td><td class="fw7">Medical Leave</td><td class="mono">—</td><td class="mono">—</td><td>—</td><td><span class="cert cert-ok">1.0× paid</span></td><td><div style="width:14px;height:14px;background:#EF4444;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Doctor note required &gt;2d · BPJS KES claim trigger</td><td><span class="cert cert-exp">No</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+      <tr><td><div class="sc" style="width:48px;display:inline-flex;background:rgba(250,204,21,.12);color:#FDE68A;border-color:rgba(250,204,21,.3);">HDAY</div></td><td class="fw7">Public Holiday</td><td class="mono">—</td><td class="mono">—</td><td>—</td><td><span class="cert cert-soon">2.0× paid</span></td><td><div style="width:14px;height:14px;background:#EAB308;border-radius:2px;display:inline-block;"></div></td><td style="font-size:11px;color:var(--text-secondary);">Auto-populated from national calendar · no manual assign</td><td><span class="cert cert-exp">No</span></td><td style="text-align:right;"><button class="btn btn-ghost btn-sm">✎</button></td></tr>
+    </tbody></table></div></div>
+    <div class="grid-2" style="margin-top:14px;">
+      <div class="panel"><div class="panel-head">CBA Constraint Rules (Art. 7–9)</div><div class="panel-body">
+        <div class="kv"><span class="kv-label">Max regular hours/week</span><span class="kv-value fw7">40h</span></div>
+        <div class="kv"><span class="kv-label">Max OT hours/week</span><span class="kv-value fw7">8h</span></div>
+        <div class="kv"><span class="kv-label">Max OT hours/month</span><span class="kv-value fw7">24h</span></div>
+        <div class="kv"><span class="kv-label">Min rest between shifts</span><span class="kv-value fw7">11h</span></div>
+        <div class="kv"><span class="kv-label">Min rest days/week</span><span class="kv-value fw7">2 days</span></div>
+        <div class="kv"><span class="kv-label">Max consecutive days</span><span class="kv-value fw7">5 days</span></div>
+        <div class="kv"><span class="kv-label">Night shift pay</span><span class="kv-value fw7">1.3× base</span></div>
+      </div></div>
+      <div class="panel"><div class="panel-head">Auto-Conflict Detection Rules</div><div class="panel-body">
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Engine validates every assignment in real-time. Violations flagged with ⚠ on the roster cell.</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Shift gap &lt; 11h between consecutive shifts</div>
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Weekly OT exceeds 8h</div>
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Monthly OT exceeds 24h</div>
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Consecutive C3 (night) shifts &gt; 3</div>
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Unassigned slot (empty cell)</div>
+          <div style="display:flex;gap:8px;"><span class="cert cert-ok">ON</span> Suspended employee assigned to shift</div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+  </div>
+</div></div><div id="s8" class="screen">
+<div class="shell">
+  <div class="shell-topbar"><div class="shell-title">Scheduling › Conflict Report · Week 30</div>
+    <div style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-ghost btn-sm">⬇ Export</button>
+      <button class="btn btn-ghost btn-sm">✉ Notify Supervisors</button>
+      <button class="btn btn-secondary btn-sm">✓ Resolve All</button>
+    </div></div>
+  <div class="sidebar"><div class="sb-section"><div class="sb-label">Scheduling</div>
+<div class="sb-item active"><span class="sb-icon">📅</span>Roster Grid</div>
+<div class="sb-item" onclick="showScreen('s7',document.getElementById('tab-s7'))"><span class="sb-icon">⚙</span>Shift Types</div>
+<div class="sb-item" onclick="showScreen('s8',document.getElementById('tab-s8'))"><span class="sb-icon">⚠️</span>Conflicts<span class="sb-count warn">5</span></div></div>
+<div class="sb-section"><div class="sb-label">Quick Links</div>
+<div class="sb-item" onclick="location.href='mod-01-workforce.html'"><span class="sb-icon">👥</span>Employees</div>
+<div class="sb-item" onclick="location.href='mod-03-ta.html'"><span class="sb-icon">⏱</span>T&amp;A</div></div></div>
+  <div class="content">
+    <div class="page-header"><div><div class="breadcrumb"><span>Scheduling</span><span class="sep">›</span><span>Conflict Report</span></div>
+    <div class="page-title" style="display:flex;align-items:center;gap:8px;">Conflict Report <span class="badge badge-suspended"><span class="badge-dot"></span>5 OPEN</span></div>
+    <div class="page-sub">Week Jul 21–27, 2025 · auto-detected CBA violations</div></div></div>
+    <div class="toolbar">
+      <div style="padding:6px 12px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);font-size:11px;font-weight:600;color:var(--danger);">🚨 CRITICAL · 1</div>
+      <div style="padding:6px 12px;border-radius:5px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);font-size:11px;font-weight:600;color:var(--warning);">⚠ WARNING · 3</div>
+      <div style="padding:6px 12px;border-radius:5px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.25);font-size:11px;font-weight:600;color:var(--info);">ℹ INFO · 1</div>
+      <div class="toolbar-sep"></div>
+      <select class="select"><option>All Depts</option><option>Fabrication</option></select>
+      <select class="select"><option>All Types</option><option>OT Limit</option><option>Shift Gap</option><option>Unassigned</option></select>
+    </div>
+    <div class="content-pad"><div class="panel"><div class="table-wrap">
+    <table class="erp"><thead><tr>
+      <th>SEV.</th><th>EMPLOYEE</th><th>DATE</th><th>CONFLICT TYPE</th><th>DETAIL</th><th>CBA REF</th><th>OWNER</th><th style="text-align:right;">ACTION</th>
+    </tr></thead><tbody>
+      <tr style="background:rgba(239,68,68,.04);">
+        <td><span class="badge badge-suspended"><span class="badge-dot"></span>CRITICAL</span></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:var(--surface-3);">DN</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Dewi Ningrum</a><div class="emp-code">EMP-00731</div></div></div></td>
+        <td class="mono muted" style="font-size:11px;">Jul 21–27</td>
+        <td style="font-size:11px;font-weight:600;color:var(--danger);">Suspended Employee Assigned</td>
+        <td style="font-size:11px;color:var(--text-secondary);">All 7 shifts must be cleared and roster reassigned</td>
+        <td class="mono text-muted" style="font-size:10px;">PKB Art. 12.2</td>
+        <td class="muted" style="font-size:11px;">Yuli P.</td>
+        <td style="text-align:right;"><button class="btn btn-danger btn-sm">Clear Shifts</button></td>
+      </tr>
+      <tr style="background:rgba(245,158,11,.03);">
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>WARNING</span></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#818CF8,#6366F1);">RK</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Rizky Kurniawan</a><div class="emp-code">EMP-01102</div></div></div></td>
+        <td class="mono muted" style="font-size:11px;">Jul 25</td>
+        <td style="font-size:11px;font-weight:600;color:var(--warning);">Weekly OT Limit Exceeded</td>
+        <td style="font-size:11px;color:var(--text-secondary);">OT pushes week to 48h; CBA max 40h+8h OT. Monthly OT at 24h cap.</td>
+        <td class="mono text-muted" style="font-size:10px;">PKB Art. 8.3</td>
+        <td class="muted" style="font-size:11px;">Agus R.</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-secondary btn-sm" onclick="showScreen('s6',document.getElementById('tab-s6'))">Edit</button><button class="btn btn-ghost btn-sm">Approve OT</button></td>
+      </tr>
+      <tr style="background:rgba(245,158,11,.03);">
+        <td><span class="badge badge-probation"><span class="badge-dot"></span>WARNING</span></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C);">HT</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Hendra Taufiq</a><div class="emp-code">EMP-00912</div></div></div></td>
+        <td class="mono muted" style="font-size:11px;">Jul 24 (Thu)</td>
+        <td style="font-size:11px;font-weight:600;color:var(--warning);">Unassigned Shift Slot</td>
+        <td style="font-size:11px;color:var(--text-secondary);">Thursday slot empty — no shift or leave code. Production gap.</td>
+        <td class="mono text-muted" style="font-size:10px;">Internal</td>
+        <td class="muted" style="font-size:11px;">Agus R.</td>
+        <td style="text-align:right;"><button class="btn btn-primary btn-sm" onclick="showScreen('s6',document.getElementById('tab-s6'))">Assign Now</button></td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-info"><span class="badge-dot"></span>INFO</span></td>
+        <td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">SR</div><div><a href="mod-01-workforce.html" class="emp-name emp-link">Siti Rahayu</a><div class="emp-code">EMP-00587</div></div></div></td>
+        <td class="mono muted" style="font-size:11px;">Jul 27 (Sun)</td>
+        <td style="font-size:11px;color:var(--info);">Sick Leave — No B2 Backup</td>
+        <td style="font-size:11px;color:var(--text-secondary);">SICK on Sunday with no B2 substitute assigned. QC coverage risk.</td>
+        <td class="mono text-muted" style="font-size:10px;">—</td>
+        <td class="muted" style="font-size:11px;">Agus R.</td>
+        <td style="text-align:right;display:flex;gap:4px;"><button class="btn btn-ghost btn-sm">Find Cover</button><button class="btn btn-ghost btn-sm">Dismiss</button></td>
+      </tr>
+    </tbody></table></div></div></div>
+  </div>
+</div></div>
+<script>
+function showScreen(id,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.screen-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+</script>
+</body></html>

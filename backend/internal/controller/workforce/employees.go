@@ -67,6 +67,10 @@ func (c *EmployeeRegistryController) BiometricEnroll(ctx context.Context, req *v
 	return service.EmployeeRegistry().BiometricEnroll(ctx, req)
 }
 
+func (c *EmployeeRegistryController) BiometricDeviceList(ctx context.Context, req *v1.BiometricDeviceListReq) (*v1.BiometricDeviceListRes, error) {
+	return service.EmployeeRegistry().BiometricDeviceList(ctx, req)
+}
+
 func (c *EmployeeRegistryController) UploadPhoto(ctx context.Context, req *v1.EmployeePhotoUploadReq) (*v1.EmployeePhotoUploadRes, error) {
 	return service.EmployeeRegistry().UploadPhoto(ctx, req)
 }

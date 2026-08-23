@@ -283,6 +283,154 @@ func (s *orgStructureService) CostCenterList(ctx context.Context, req *v1.CostCe
 	return &v1.CostCenterListRes{Data: items}, nil
 }
 
+// ShiftList is the Core-Shared Master "Master Shifts" catalog (tbl_shift) — the shift schedules
+// themselves, not any one employee's or department's assignment to one (those are separate FK
+// lookups elsewhere via refs.go/DepartmentShiftList).
+func (s *orgStructureService) ShiftList(ctx context.Context, req *v1.ShiftListReq) (*v1.ShiftListRes, error) {
+	var items []v1.ShiftListItem
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		rows, err := dbkit.Model(ctx, "tbl_shift").All()
+		if err != nil {
+			return fmt.Errorf("shift list: %w", err)
+		}
+		for _, row := range rows {
+			items = append(items, v1.ShiftListItem{
+				ID:                 row["id"].String(),
+				Name:               row["name"].String(),
+				Code:               row["code"].String(),
+				WorkingDayPerMonth: row["working_day_per_month"].Int(),
+				WorkingHourPerDay:  row["working_hour_per_day"].Float64(),
+				OffDay:             row["off_day"].Int(),
+				IsActive:           row["is_active"].Bool(),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.ShiftListRes{Data: items}, nil
+}
+
+// UserList is the Core-Shared Master "Users & Accounts" directory — deliberately never selects
+// password_hash; only the columns named in UserListItem are read out of each row.
+func (s *orgStructureService) UserList(ctx context.Context, req *v1.UserListReq) (*v1.UserListRes, error) {
+	var items []v1.UserListItem
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		rows, err := dbkit.Model(ctx, "users").
+			Fields("id", "email", "full_name", "role", "is_active", "mfa_enabled", "last_login_at").
+			All()
+		if err != nil {
+			return fmt.Errorf("user list: %w", err)
+		}
+		for _, row := range rows {
+			items = append(items, v1.UserListItem{
+				ID:          row["id"].String(),
+				Email:       row["email"].String(),
+				FullName:    row["full_name"].String(),
+				Role:        row["role"].String(),
+				IsActive:    row["is_active"].Bool(),
+				MfaEnabled:  row["mfa_enabled"].Bool(),
+				LastLoginAt: row["last_login_at"].String(),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.UserListRes{Data: items}, nil
+}
+
+// LocationList is the Core-Shared Master "Locations & Facilities" catalog (tbl_location) — a
+// physical site/campus/SEZ zone, standalone from `plants` for now (see the migration's comment).
+func (s *orgStructureService) LocationList(ctx context.Context, req *v1.LocationListReq) (*v1.LocationListRes, error) {
+	var items []v1.LocationListItem
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		rows, err := dbkit.Model(ctx, "tbl_location").Where("is_active", true).All()
+		if err != nil {
+			return fmt.Errorf("location list: %w", err)
+		}
+		for _, row := range rows {
+			items = append(items, v1.LocationListItem{
+				ID:       row["id"].String(),
+				Name:     row["name"].String(),
+				City:     row["city"].String(),
+				Country:  row["country"].String(),
+				Address:  row["address"].String(),
+				IsActive: row["is_active"].Bool(),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.LocationListRes{Data: items}, nil
+}
+
+// DepartmentShiftList is the Core-Shared Master "Department Shift Mappings" catalog
+// (department_shift_assignments) — which shift group(s) each department runs, plus how many
+// currently-active employees sit in that exact department+shift combination.
+func (s *orgStructureService) DepartmentShiftList(ctx context.Context, req *v1.DepartmentShiftListReq) (*v1.DepartmentShiftListRes, error) {
+	var items []v1.DepartmentShiftListItem
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		rows, err := dbkit.Model(ctx, "department_shift_assignments").All()
+		if err != nil {
+			return fmt.Errorf("department shift list: %w", err)
+		}
+
+		deptIDs := make([]string, 0, len(rows))
+		shiftIDs := make([]string, 0, len(rows))
+		for _, row := range rows {
+			deptIDs = append(deptIDs, row["department_id"].String())
+			shiftIDs = append(shiftIDs, row["shift_id"].String())
+		}
+		depts, err := LookupRefs(ctx, "departments", "name", "code", deptIDs)
+		if err != nil {
+			return err
+		}
+		shifts, err := LookupRefs(ctx, "tbl_shift", "name", "code", shiftIDs)
+		if err != nil {
+			return err
+		}
+
+		for _, row := range rows {
+			deptID := row["department_id"].String()
+			shiftID := row["shift_id"].String()
+			activeWorkers, err := dbkit.Model(ctx, "employees").
+				Where("department_id", deptID).
+				Where("shift_id", shiftID).
+				Where("is_archived", false).
+				Count()
+			if err != nil {
+				return fmt.Errorf("department shift list: count active workers: %w", err)
+			}
+			items = append(items, v1.DepartmentShiftListItem{
+				ID:            row["id"].String(),
+				Department:    refOrZero(depts, deptID),
+				Shift:         refOrZero(shifts, shiftID),
+				ActiveWorkers: activeWorkers,
+				IsActive:      row["is_active"].Bool(),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.DepartmentShiftListRes{Data: items}, nil
+}
+
+// refOrZero is refOptional's non-pointer counterpart for response fields typed as a plain
+// v1.RefBrief (always-present FK, per the NOT NULL columns backing it) rather than *v1.RefBrief.
+func refOrZero(refs map[string]RefBrief, id string) v1.RefBrief {
+	if r := refOptional(refs, id); r != nil {
+		return *r
+	}
+	return v1.RefBrief{}
+}
+
 func (s *orgStructureService) Headcount(ctx context.Context, req *v1.HeadcountReq) (*v1.HeadcountRes, error) {
 	var rowsOut []v1.HeadcountRow
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
@@ -319,11 +467,36 @@ func (s *orgStructureService) Headcount(ctx context.Context, req *v1.HeadcountRe
 			if r, ok := plantRefs[deptPlantID]; ok {
 				plantRef = v1.RefBrief{ID: r.ID, Name: r.Name, Code: r.Code}
 			}
+
+			lines, err := dbkit.Model(ctx, "production_lines").
+				Where("department_id", d["id"].String()).
+				Where("is_active", true).
+				OrderAsc("display_order_no").
+				All()
+			if err != nil {
+				return fmt.Errorf("headcount: load lines for department %s: %w", d["id"].String(), err)
+			}
+			lineRows := make([]v1.LineHeadcountRow, 0, len(lines))
+			for _, l := range lines {
+				lineActual, err := dbkit.Model(ctx, "employees").
+					Where("line_id", l["id"].String()).
+					Where("is_archived", false).
+					Count()
+				if err != nil {
+					return err
+				}
+				lineRows = append(lineRows, v1.LineHeadcountRow{
+					Line:            v1.RefBrief{ID: l["id"].String(), Name: l["name"].String(), Code: l["code"].String()},
+					ActualHeadcount: lineActual,
+				})
+			}
+
 			rowsOut = append(rowsOut, v1.HeadcountRow{
 				Department:          v1.RefBrief{ID: d["id"].String(), Name: d["name"].String(), Code: d["code"].String()},
 				Plant:               plantRef,
 				AuthorizedHeadcount: d["authorized_headcount"].Int(),
 				ActualHeadcount:     actual,
+				Lines:               lineRows,
 			})
 		}
 		return nil

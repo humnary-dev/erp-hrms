@@ -102,15 +102,107 @@ type CostCenterListRes struct {
 	Data   []CostCenterListItem `json:"data"`
 }
 
+// --- GET /shifts — Core-Shared Master "Master Shifts" ---
+
+type ShiftListReq struct {
+	g.Meta `path:"/shifts" method:"get" tags:"Org Structure" summary:"Master shift list"`
+}
+
+type ShiftListItem struct {
+	ID                 string  `json:"id"`
+	Name               string  `json:"name"`
+	Code               string  `json:"code,omitempty"`
+	WorkingDayPerMonth int     `json:"working_day_per_month"`
+	WorkingHourPerDay  float64 `json:"working_hour_per_day"`
+	OffDay             int     `json:"off_day"`
+	IsActive           bool    `json:"is_active"`
+}
+
+type ShiftListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []ShiftListItem `json:"data"`
+}
+
+// --- GET /users — Core-Shared Master "Users & Accounts" ---
+
+type UserListReq struct {
+	g.Meta `path:"/users" method:"get" tags:"Org Structure" summary:"Tenant user account directory"`
+}
+
+type UserListItem struct {
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	FullName    string `json:"full_name"`
+	Role        string `json:"role"`
+	IsActive    bool   `json:"is_active"`
+	MfaEnabled  bool   `json:"mfa_enabled"`
+	LastLoginAt string `json:"last_login_at,omitempty"`
+}
+
+type UserListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []UserListItem `json:"data"`
+}
+
+// --- GET /org/locations — Core-Shared Master "Locations & Facilities" ---
+
+type LocationListReq struct {
+	g.Meta `path:"/org/locations" method:"get" tags:"Org Structure" summary:"Location/facility list"`
+}
+
+type LocationListItem struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	City     string `json:"city,omitempty"`
+	Country  string `json:"country,omitempty"`
+	Address  string `json:"address,omitempty"`
+	IsActive bool   `json:"is_active"`
+}
+
+type LocationListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []LocationListItem `json:"data"`
+}
+
+// --- GET /org/department-shifts — Core-Shared Master "Department Shift Mappings" ---
+
+type DepartmentShiftListReq struct {
+	g.Meta `path:"/org/department-shifts" method:"get" tags:"Org Structure" summary:"Department-to-shift assignment list"`
+}
+
+type DepartmentShiftListItem struct {
+	ID            string   `json:"id"`
+	Department    RefBrief `json:"department"`
+	Shift         RefBrief `json:"shift"`
+	ActiveWorkers int      `json:"active_workers"`
+	IsActive      bool     `json:"is_active"`
+}
+
+type DepartmentShiftListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []DepartmentShiftListItem `json:"data"`
+}
+
 type HeadcountReq struct {
 	g.Meta `path:"/org/headcount" method:"get" tags:"Org Structure" summary:"Authorized vs. actual headcount by dept/plant"`
 }
 
 type HeadcountRow struct {
-	Department          RefBrief `json:"department"`
-	Plant               RefBrief `json:"plant"`
-	AuthorizedHeadcount int      `json:"authorized_headcount"`
-	ActualHeadcount     int      `json:"actual_headcount"`
+	Department          RefBrief           `json:"department"`
+	Plant               RefBrief           `json:"plant"`
+	AuthorizedHeadcount int                `json:"authorized_headcount"`
+	ActualHeadcount     int                `json:"actual_headcount"`
+	Lines               []LineHeadcountRow `json:"lines"`
+}
+
+// LineHeadcountRow is the department/line treeview's leaf-node data (see
+// todos/MOD-01/Employee_List_Status_Filters_Department_Line_Treeview_backend_frontend.md's Macro
+// Task 4) — nested under its owning department's HeadcountRow rather than a separate top-level
+// list, since production_lines.department_id already makes every line a child of exactly one
+// department and the treeview wants a single call to build the whole nested structure from.
+type LineHeadcountRow struct {
+	Line            RefBrief `json:"line"`
+	ActualHeadcount int      `json:"actual_headcount"`
 }
 
 type HeadcountRes struct {
