@@ -2,7 +2,7 @@
 
 **Module:** MOD-02 Roster & Shift Management  
 **Source Specification:** [`modules/MOD-02_Roster_Shift.md`](file:///Users/humnary/project/erp/hrms/modules/MOD-02_Roster_Shift.md) §3.3, §3.5, §4.2  
-**Status:** Planned  
+**Status:** Complete  
 **Target Execution:** Micro-Tasks for `deep-gemma`  
 
 ---
