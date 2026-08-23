@@ -58,6 +58,8 @@ type EmployeeDetail struct {
 	Nationality                  *RefBrief              `json:"nationality,omitempty"`
 	BasicWageMonthly             float64                `json:"basic_wage_monthly"`
 	OvertimeBasicWageMonthly     float64                `json:"overtime_basic_wage_monthly"`
+	PositionBonus                float64                `json:"position_bonus,omitempty"`
+	SkillBonus                   float64                `json:"skill_bonus,omitempty"`
 	ProbationEndDate             string                 `json:"probation_end_date,omitempty"`
 	LaborBookNo                  string                 `json:"labor_book_no,omitempty"`
 	PayFrequency                 string                 `json:"pay_frequency"`

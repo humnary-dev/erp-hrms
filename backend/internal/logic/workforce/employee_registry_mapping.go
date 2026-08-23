@@ -179,6 +179,8 @@ func mapEmployeeDetail(ctx context.Context, row gdb.Record) (*v1.EmployeeDetail,
 		}
 	}
 
+	skillBonus, positionBonus, _ := loadActiveBonuses(ctx, row["id"].String())
+
 	var latestContract *v1.EmployeeContractBrief
 	contractRow, err := dbkit.Model(ctx, "tbl_employee_contract").
 		Where("employee_id", row["id"].String()).
@@ -232,6 +234,8 @@ func mapEmployeeDetail(ctx context.Context, row gdb.Record) (*v1.EmployeeDetail,
 		Nationality:                  nationality,
 		BasicWageMonthly:             row["basic_wage_monthly"].Float64(),
 		OvertimeBasicWageMonthly:     row["overtime_basic_wage_monthly"].Float64(),
+		PositionBonus:                positionBonus,
+		SkillBonus:                   skillBonus,
 		ProbationEndDate:             row["probation_end_date"].String(),
 		LaborBookNo:                  row["labor_book_no"].String(),
 		PayFrequency:                 row["pay_frequency"].String(),

@@ -71,22 +71,7 @@ func (s *positionCompensationService) PositionList(ctx context.Context, req *v1.
 			}
 		}
 
-		var activeSkillBonus, activePositionBonus float64
-		psRows, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
-			Fields("tbl_employee_payment_setting.value", "tbl_payment_setting.code").
-			LeftJoin("tbl_payment_setting", "tbl_payment_setting.id = tbl_employee_payment_setting.payment_setting_id").
-			Where("tbl_employee_payment_setting.employee_id", req.ID).
-			WhereNull("tbl_employee_payment_setting.valid_to").
-			All()
-		if err == nil {
-			for _, r := range psRows {
-				if r["code"].String() == "SKILL_BONUS" {
-					activeSkillBonus = r["value"].Float64()
-				} else if r["code"].String() == "POSITION_BONUS" {
-					activePositionBonus = r["value"].Float64()
-				}
-			}
-		}
+		activeSkillBonus, activePositionBonus, _ := loadActiveBonuses(ctx, req.ID)
 
 		for _, row := range rows {
 			pid := row["plant_id"].String()
@@ -128,6 +113,31 @@ func (s *positionCompensationService) PositionList(ctx context.Context, req *v1.
 		return nil, err
 	}
 	return &v1.PositionHistoryListRes{Data: items}, nil
+}
+
+// loadActiveBonuses returns an employee's currently-active position/skill bonus, sourced from
+// tbl_employee_payment_setting (the row with valid_to IS NULL for each SKILL_BONUS/POSITION_BONUS
+// payment setting code) — shared by PositionList and EmployeeDetail so both surface the same
+// "current" bonus value instead of drifting apart.
+func loadActiveBonuses(ctx context.Context, employeeID string) (skillBonus, positionBonus float64, err error) {
+	rows, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
+		Fields("tbl_employee_payment_setting.value", "tbl_payment_setting.code").
+		LeftJoin("tbl_payment_setting", "tbl_payment_setting.id = tbl_employee_payment_setting.payment_setting_id").
+		Where("tbl_employee_payment_setting.employee_id", employeeID).
+		WhereNull("tbl_employee_payment_setting.valid_to").
+		All()
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, r := range rows {
+		switch r["code"].String() {
+		case "SKILL_BONUS":
+			skillBonus = r["value"].Float64()
+		case "POSITION_BONUS":
+			positionBonus = r["value"].Float64()
+		}
+	}
+	return skillBonus, positionBonus, nil
 }
 
 func refOptional(refs map[string]RefBrief, id string) *v1.RefBrief {
