@@ -32,7 +32,7 @@ graph TD
 
 | File | Domain | Description | Status |
 |---|---|---|---|
-| [`01_Schema_and_Migrations_backend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/01_Schema_and_Migrations_backend.md) | Backend DB | PostgreSQL tables (`shift_types`, `roster_entries`, `shift_swap_requests`, `holiday_calendar`, `holiday_swaps`), RLS policies, and `ot_usage_summary` materialized view. | Planned |
+| [`01_Schema_and_Migrations_backend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/01_Schema_and_Migrations_backend.md) | Backend DB | PostgreSQL tables (`shift_types`, `roster_entries`, `shift_swap_requests`, `holiday_calendar`, `holiday_swaps`), RLS policies, and `ot_usage_summary` materialized view. | Complete |
 | [`02_CBA_Constraint_Engine_and_Roster_Logic_backend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/02_CBA_Constraint_Engine_and_Roster_Logic_backend.md) | Backend Logic | CBA rule engine (5 rules), Roster grid generation, auto-jump policy, publishing lifecycle, and conflict detection. | Planned |
 | [`03_OT_Authorization_and_Shift_Swap_Workflow_backend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/03_OT_Authorization_and_Shift_Swap_Workflow_backend.md) | Backend API | OT authorization queue, peer-to-peer shift swaps, holiday substitution swaps, and outbox event publishers. | Planned |
 | [`04_Roster_Grid_and_Weekly_Planner_frontend.md`](file:///Users/humnary/project/erp/hrms/todos/MOD-02/04_Roster_Grid_and_Weekly_Planner_frontend.md) | Frontend UI | **Micro-Tasks for deep-gemma**: Interactive weekly roster matrix, cell shift editor popover, department/plant filters, and export tools. | Planned |

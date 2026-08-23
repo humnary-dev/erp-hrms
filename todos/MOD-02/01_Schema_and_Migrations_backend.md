@@ -106,7 +106,7 @@ Employee-initiated shift trades.
 
 ## 3. Implementation Checklist
 
-- [ ] Write UP migration `backend/manifest/sql/migrations/000075_mod02_roster_shift_core.up.sql`.
-- [ ] Write DOWN migration `backend/manifest/sql/migrations/000075_mod02_roster_shift_core.down.sql`.
-- [ ] Add RLS policies for `shift_types`, `roster_entries`, `shift_swap_requests`, `holiday_calendar`, and `holiday_swaps`.
-- [ ] Run migration test via `go run ./hack/migrate up`.
+- [x] Write UP migration `backend/manifest/sql/migrations/000076_mod02_roster_shift_core.up.sql`.
+- [x] Write DOWN migration `backend/manifest/sql/migrations/000076_mod02_roster_shift_core.down.sql`.
+- [x] Add RLS policies for `shift_types`, `roster_entries`, `shift_swap_requests`, `holiday_calendar`, and `holiday_swaps`.
+- [x] Run migration test via `go run ./hack/migrate up` (verified at version 76).
