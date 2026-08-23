@@ -437,8 +437,11 @@ export default function CoreSharedPage() {
     if (!entityParam) return;
 
     if (entityParam === "templates") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsTemplateModalOpen(true);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsMasterDataModalOpen(false);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveModalEntity(null);
     } else if (entityParam === "positions" || entityParam === "grades" || entityParam === "skills") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
