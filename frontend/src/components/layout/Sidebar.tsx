@@ -20,13 +20,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
-import { THEME_CONFIGS } from "@/lib/theme";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
 
 const NAV_ITEMS = [
   { name: "Core-Shared Master", href: "/core-shared", icon: Boxes, badge: "12 items" },
   { name: "Workforce Master", href: "/workforce", icon: Users, badge: "2,412" },
   { name: "Contract Evaluation & Renewal", href: "/workforce/contracts", icon: FileText, badge: "Renew" },
-  { name: "Roster & Shift", href: "#", icon: CalendarDays, badge: "18" },
+  { name: "Roster & Shift", href: "/roster", icon: CalendarDays, badge: "MOD-02" },
   { name: "Time & Attendance", href: "#", icon: Clock, badge: "5 Anom" },
   { name: "Payroll Engine", href: "#", icon: CircleDollarSign },
   { name: "Compliance & Safety", href: "#", icon: ShieldCheck, badge: "2 Expiring" },
@@ -36,8 +36,8 @@ const NAV_ITEMS = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { theme, isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS.blue;
+  const { isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
+  const { themeConfig } = useThemeConfig();
 
   return (
     <aside
