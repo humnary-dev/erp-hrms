@@ -49,11 +49,13 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   // Form states
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [otherNameInput, setOtherNameInput] = useState("");
   const [pointInput, setPointInput] = useState<number>(100);
   const [defaultBasicWageInput, setDefaultBasicWageInput] = useState<number>(0);
+  const [defaultOvertimeWageInput, setDefaultOvertimeWageInput] = useState<number>(0);
   const [defaultPositionBonusInput, setDefaultPositionBonusInput] = useState<number>(0);
   const [defaultSkillBonusInput, setDefaultSkillBonusInput] = useState<number>(0);
   const [evaluationScoreInput, setEvaluationScoreInput] = useState<number>(0);
@@ -63,14 +65,14 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
     try {
       const [posData, grData, skData] = await Promise.all([
         fetchPositions().catch(() => [
-          { id: "pos-1", name: "Senior Sewing Line Technician", other_name: "អ្នកបច្ចេកទេសខ្សែសង្វាក់ដេរ", default_basic_wage_monthly: 280.0, default_position_bonus: 30.0, evaluation_score_standard: 85.0 },
-          { id: "pos-2", name: "Fabric Laser Cutting Specialist", other_name: "អ្នកជំនាញកាត់ឡាស៊ែរសំពត់", default_basic_wage_monthly: 320.0, default_position_bonus: 40.0, evaluation_score_standard: 90.0 },
-          { id: "pos-3", name: "Garment Quality Inspector", other_name: "អ្នកត្រួតពិនិត្យគុណភាពសម្លៀកបំពាក់", default_basic_wage_monthly: 250.0, default_position_bonus: 25.0, evaluation_score_standard: 80.0 },
+          { id: "pos-1", name: "Senior Sewing Line Technician", other_name: "អ្នកបច្ចេកទេសខ្សែសង្វាក់ដេរ", default_position_bonus: 30.0, evaluation_score_standard: 85.0 },
+          { id: "pos-2", name: "Fabric Laser Cutting Specialist", other_name: "អ្នកជំនាញកាត់ឡាស៊ែរសំពត់", default_position_bonus: 40.0, evaluation_score_standard: 90.0 },
+          { id: "pos-3", name: "Garment Quality Inspector", other_name: "អ្នកត្រួតពិនិត្យគុណភាពសម្លៀកបំពាក់", default_position_bonus: 25.0, evaluation_score_standard: 80.0 },
         ]),
         fetchGrades().catch(() => [
-          { id: "grade-L1", name: "L1 — Entry Apprentice", other_name: "កម្រិត L1", point: 100 },
-          { id: "grade-L2", name: "L2 — Junior Operator", other_name: "កម្រិត L2", point: 200 },
-          { id: "grade-L5", name: "L5 — Master Specialist", other_name: "កម្រិត L5", point: 500 },
+          { id: "grade-L1", name: "L1 — Entry Apprentice", other_name: "កម្រិត L1", point: 100, default_basic_wage_monthly: 200.0, default_overtime_basic_wage_monthly: 1.5 },
+          { id: "grade-L2", name: "L2 — Junior Operator", other_name: "កម្រិត L2", point: 200, default_basic_wage_monthly: 280.0, default_overtime_basic_wage_monthly: 1.8 },
+          { id: "grade-L5", name: "L5 — Master Specialist", other_name: "កម្រិត L5", point: 500, default_basic_wage_monthly: 450.0, default_overtime_basic_wage_monthly: 3.0 },
         ]),
         fetchSkills().catch(() => [
           { id: "sk-1", name: "Automated Laser Cutting", other_name: "ការកាត់ឡាស៊ែរស្វ័យប្រវត្តិ", default_skill_bonus: 25.0 },
@@ -98,9 +100,11 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
       setOtherNameInput("");
       setPointInput(100);
       setDefaultBasicWageInput(0);
+      setDefaultOvertimeWageInput(0);
       setDefaultPositionBonusInput(0);
       setDefaultSkillBonusInput(0);
       setEvaluationScoreInput(0);
+      setIsFormModalOpen(false);
       void loadMasterData();
     }
   }, [isOpen, initialCategory, loadMasterData]);
@@ -111,9 +115,11 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
     setOtherNameInput("");
     setPointInput(100);
     setDefaultBasicWageInput(0);
+    setDefaultOvertimeWageInput(0);
     setDefaultPositionBonusInput(0);
     setDefaultSkillBonusInput(0);
     setEvaluationScoreInput(0);
+    setIsFormModalOpen(false);
   };
 
   const handleStartEdit = (item: {
@@ -122,6 +128,7 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
     other_name?: string;
     point?: number;
     default_basic_wage_monthly?: number;
+    default_overtime_basic_wage_monthly?: number;
     default_position_bonus?: number;
     default_skill_bonus?: number;
     evaluation_score_standard?: number;
@@ -131,9 +138,16 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
     setOtherNameInput(item.other_name || "");
     if (item.point !== undefined) setPointInput(item.point);
     setDefaultBasicWageInput(item.default_basic_wage_monthly || 0);
+    setDefaultOvertimeWageInput(item.default_overtime_basic_wage_monthly || 0);
     setDefaultPositionBonusInput(item.default_position_bonus || 0);
     setDefaultSkillBonusInput(item.default_skill_bonus || 0);
     setEvaluationScoreInput(item.evaluation_score_standard || 0);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenAddModal = () => {
+    resetForm();
+    setIsFormModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -148,7 +162,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           await updatePosition(editingId, {
             name: nameInput,
             other_name: otherNameInput,
-            default_basic_wage_monthly: defaultBasicWageInput,
             default_position_bonus: defaultPositionBonusInput,
             evaluation_score_standard: evaluationScoreInput,
           });
@@ -159,7 +172,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                     ...p,
                     name: nameInput,
                     other_name: otherNameInput,
-                    default_basic_wage_monthly: defaultBasicWageInput,
                     default_position_bonus: defaultPositionBonusInput,
                     evaluation_score_standard: evaluationScoreInput,
                   }
@@ -174,7 +186,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
           const res = await createPosition({
             name: nameInput,
             other_name: otherNameInput,
-            default_basic_wage_monthly: defaultBasicWageInput,
             default_position_bonus: defaultPositionBonusInput,
             evaluation_score_standard: evaluationScoreInput,
             display_order_no: 0,
@@ -184,7 +195,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
               id: res.id || "pos-" + Date.now(),
               name: nameInput,
               other_name: otherNameInput,
-              default_basic_wage_monthly: defaultBasicWageInput,
               default_position_bonus: defaultPositionBonusInput,
               evaluation_score_standard: evaluationScoreInput,
               display_order_no: 0,
@@ -229,15 +239,47 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
         }
       } else if (activeTab === "grades") {
         if (editingId) {
-          await updateGrade(editingId, { name: nameInput, other_name: otherNameInput, point: pointInput });
+          await updateGrade(editingId, {
+            name: nameInput,
+            other_name: otherNameInput,
+            point: pointInput,
+            default_basic_wage_monthly: defaultBasicWageInput,
+            default_overtime_basic_wage_monthly: defaultOvertimeWageInput,
+          });
           setGrades((prev) =>
-            prev.map((g) => (g.id === editingId ? { ...g, name: nameInput, other_name: otherNameInput, point: pointInput } : g))
+            prev.map((g) =>
+              g.id === editingId
+                ? {
+                    ...g,
+                    name: nameInput,
+                    other_name: otherNameInput,
+                    point: pointInput,
+                    default_basic_wage_monthly: defaultBasicWageInput,
+                    default_overtime_basic_wage_monthly: defaultOvertimeWageInput,
+                  }
+                : g
+            )
           );
           flashSuccess("Grade updated successfully");
         } else {
-          const res = await createGrade({ name: nameInput, other_name: otherNameInput, point: pointInput, display_order_no: 0 });
+          const res = await createGrade({
+            name: nameInput,
+            other_name: otherNameInput,
+            point: pointInput,
+            default_basic_wage_monthly: defaultBasicWageInput,
+            default_overtime_basic_wage_monthly: defaultOvertimeWageInput,
+            display_order_no: 0,
+          });
           setGrades((prev) => [
-            { id: res.id || "grade-" + Date.now(), name: nameInput, other_name: otherNameInput, point: pointInput, display_order_no: 0 },
+            {
+              id: res.id || "grade-" + Date.now(),
+              name: nameInput,
+              other_name: otherNameInput,
+              point: pointInput,
+              default_basic_wage_monthly: defaultBasicWageInput,
+              default_overtime_basic_wage_monthly: defaultOvertimeWageInput,
+              display_order_no: 0,
+            },
             ...prev,
           ]);
           flashSuccess("New Grade added successfully");
@@ -327,8 +369,9 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
   if (!isOpen) return null;
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[65vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="relative flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
           <div className="flex items-center gap-2">
@@ -395,112 +438,22 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
 
         {/* Modal Body */}
         <div className="p-4 overflow-y-auto space-y-4 flex-1">
-          {/* Add / Edit Form */}
-          <form onSubmit={handleSave} className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-              <span>{editingId ? `Edit ${activeTab.slice(0, -1)}` : `Add New ${activeTab.slice(0, -1)}`}</span>
-              {editingId && (
-                <button type="button" onClick={resetForm} className="text-[11px] font-mono text-slate-400 hover:underline">
-                  Cancel Edit
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-              <div className="md:col-span-1">
-                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Title / Name *</label>
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder={`e.g. Senior ${activeTab.slice(0, -1)}`}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Local Name (Khmer/Chinese)</label>
-                <input
-                  type="text"
-                  value={otherNameInput}
-                  onChange={(e) => setOtherNameInput(e.target.value)}
-                  placeholder="e.g. អ្នកបច្ចេកទេស"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {activeTab === "skills" && (
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Skill Bonus ($)</label>
-                  <NumericInput
-                    step="0.01"
-                    value={defaultSkillBonusInput}
-                    onChange={(val) => setDefaultSkillBonusInput(val)}
-                    placeholder="e.g. 25.00"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              )}
-
-              {activeTab === "positions" && (
-                <>
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Monthly Wage ($)</label>
-                    <NumericInput
-                      step="0.01"
-                      value={defaultBasicWageInput}
-                      onChange={(val) => setDefaultBasicWageInput(val)}
-                      placeholder="e.g. 280.00"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Position Bonus ($)</label>
-                    <NumericInput
-                      step="0.01"
-                      value={defaultPositionBonusInput}
-                      onChange={(val) => setDefaultPositionBonusInput(val)}
-                      placeholder="e.g. 30.00"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Eval Score Standard</label>
-                    <NumericInput
-                      step="0.1"
-                      value={evaluationScoreInput}
-                      onChange={(val) => setEvaluationScoreInput(val)}
-                      placeholder="e.g. 85.0"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {activeTab === "grades" && (
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Ranking Point (Weight)</label>
-                  <NumericInput
-                    value={pointInput}
-                    onChange={(val) => setPointInput(val)}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="submit"
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} hover:opacity-90 flex items-center gap-1.5 transition-all`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{editingId ? "Update Item" : "Save Entry"}</span>
-              </button>
-            </div>
-          </form>
+          {/* List Header + Add New trigger */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              Showing {activeTab === "positions" ? positions.length : activeTab === "grades" ? grades.length : skills.length} {activeTab}
+            </span>
+            <button
+              onClick={() => {
+                resetForm();
+                setIsFormModalOpen(true);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-colors ${themeConfig.bgButton} ${themeConfig.bgButtonHover}`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add New {activeTab === "positions" ? "Position" : activeTab === "grades" ? "Grade" : "Skill"}</span>
+            </button>
+          </div>
 
           {/* Master Item List */}
           <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
@@ -512,7 +465,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                   {activeTab === "positions" && (
                     <>
                       <th className="p-2.5">Other Name (Khmer/Chinese)</th>
-                      <th className="p-2.5">Default Basic Wage</th>
                       <th className="p-2.5">Default Bonus</th>
                       <th className="p-2.5">Eval Score Standard</th>
                     </>
@@ -526,6 +478,8 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                   {activeTab === "grades" && (
                     <>
                       <th className="p-2.5">Other Name</th>
+                      <th className="p-2.5">Default Basic Wage</th>
+                      <th className="p-2.5">Default Overtime Wage</th>
                       <th className="p-2.5">Rank Point</th>
                     </>
                   )}
@@ -554,7 +508,6 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                       </td>
                       <td className="p-2.5 font-semibold">{item.name}</td>
                       <td className="p-2.5 text-slate-600 dark:text-slate-300">{item.other_name || "—"}</td>
-                      <td className="p-2.5 font-mono text-emerald-600 font-bold">${(item.default_basic_wage_monthly || 0).toFixed(2)}</td>
                       <td className="p-2.5 font-mono text-amber-600 font-bold">${(item.default_position_bonus || 0).toFixed(2)}</td>
                       <td className="p-2.5 font-mono text-blue-600 font-bold">{item.evaluation_score_standard || 0} pts</td>
                       <td className="p-2.5 text-right flex items-center justify-end gap-1">
@@ -620,6 +573,8 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
                       </td>
                       <td className="p-2.5 font-semibold">{item.name}</td>
                       <td className="p-2.5">{item.other_name || "—"}</td>
+                      <td className="p-2.5 font-mono text-emerald-600 font-bold">${(item.default_basic_wage_monthly || 0).toFixed(2)}</td>
+                      <td className="p-2.5 font-mono text-emerald-600 font-bold">${(item.default_overtime_basic_wage_monthly || 0).toFixed(2)}</td>
                       <td className="p-2.5 font-mono text-blue-600 font-bold">{item.point ?? 0}</td>
                       <td className="p-2.5 text-right flex items-center justify-end gap-1">
                         <button
@@ -654,5 +609,142 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
         </div>
       </div>
     </div>
+
+    {/* Add / Edit Form Modal — separate overlay, stacked above the list modal (z-[60] > z-50) */}
+    {isFormModalOpen && (
+      <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+          <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              {editingId ? `Edit ${activeTab.slice(0, -1)}` : `Add New ${activeTab.slice(0, -1)}`}
+            </h3>
+            <button
+              onClick={resetForm}
+              className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSave} className="p-4 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+              <div className="md:col-span-1">
+                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Title / Name *</label>
+                <input
+                  type="text"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder={`e.g. Senior ${activeTab.slice(0, -1)}`}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Local Name (Khmer/Chinese)</label>
+                <input
+                  type="text"
+                  value={otherNameInput}
+                  onChange={(e) => setOtherNameInput(e.target.value)}
+                  placeholder="e.g. អ្នកបច្ចេកទេស"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              {activeTab === "skills" && (
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Skill Bonus ($)</label>
+                  <NumericInput
+                    step="0.01"
+                    value={defaultSkillBonusInput}
+                    onChange={(val) => setDefaultSkillBonusInput(val)}
+                    placeholder="e.g. 25.00"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              )}
+
+              {activeTab === "positions" && (
+                <>
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Position Bonus ($)</label>
+                    <NumericInput
+                      step="0.01"
+                      value={defaultPositionBonusInput}
+                      onChange={(val) => setDefaultPositionBonusInput(val)}
+                      placeholder="e.g. 30.00"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Eval Score Standard</label>
+                    <NumericInput
+                      step="0.1"
+                      value={evaluationScoreInput}
+                      onChange={(val) => setEvaluationScoreInput(val)}
+                      placeholder="e.g. 85.0"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeTab === "grades" && (
+                <>
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Basic Wage ($)</label>
+                    <NumericInput
+                      step="0.01"
+                      value={defaultBasicWageInput}
+                      onChange={(val) => setDefaultBasicWageInput(val)}
+                      placeholder="e.g. 280.00"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Default Overtime Wage ($)</label>
+                    <NumericInput
+                      step="0.01"
+                      value={defaultOvertimeWageInput}
+                      onChange={(val) => setDefaultOvertimeWageInput(val)}
+                      placeholder="e.g. 120.00"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Ranking Point (Weight)</label>
+                    <NumericInput
+                      value={pointInput}
+                      onChange={(val) => setPointInput(val)}
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} hover:opacity-90 flex items-center gap-1.5 transition-all`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{editingId ? "Update Item" : "Save Entry"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

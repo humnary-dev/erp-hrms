@@ -464,7 +464,6 @@ type PositionItem struct {
 	ID                      string  `json:"id"`
 	Name                    string  `json:"name"`
 	OtherName               string  `json:"other_name,omitempty"`
-	DefaultBasicWageMonthly float64 `json:"default_basic_wage_monthly,omitempty"`
 	DefaultPositionBonus    float64 `json:"default_position_bonus,omitempty"`
 	EvaluationScoreStandard float64 `json:"evaluation_score_standard,omitempty"`
 	DisplayOrderNo          int     `json:"display_order_no"`
@@ -482,7 +481,6 @@ type PositionMasterCreateReq struct {
 	g.Meta                  `path:"/positions" method:"post" tags:"Position & Compensation" summary:"Create new job position"`
 	Name                    string  `json:"name" v:"required"`
 	OtherName               string  `json:"other_name"`
-	DefaultBasicWageMonthly float64 `json:"default_basic_wage_monthly"`
 	DefaultPositionBonus    float64 `json:"default_position_bonus"`
 	EvaluationScoreStandard float64 `json:"evaluation_score_standard"`
 	DisplayOrderNo          int     `json:"display_order_no"`
@@ -496,7 +494,6 @@ type PositionMasterPatchReq struct {
 	ID                      string   `json:"id" v:"required"`
 	Name                    *string  `json:"name"`
 	OtherName               *string  `json:"other_name"`
-	DefaultBasicWageMonthly *float64 `json:"default_basic_wage_monthly"`
 	DefaultPositionBonus    *float64 `json:"default_position_bonus"`
 	EvaluationScoreStandard *float64 `json:"evaluation_score_standard"`
 	DisplayOrderNo          *int     `json:"display_order_no"`
@@ -561,11 +558,13 @@ type SkillDeleteRes struct {
 }
 
 type GradeItem struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	OtherName      string `json:"other_name,omitempty"`
-	Point          int    `json:"point,omitempty"`
-	DisplayOrderNo int    `json:"display_order_no"`
+	ID                         string  `json:"id"`
+	Name                       string  `json:"name"`
+	OtherName                  string  `json:"other_name,omitempty"`
+	Point                      int     `json:"point,omitempty"`
+	DefaultBasicWageMonthly    float64 `json:"default_basic_wage_monthly,omitempty"`
+	DefaultOvertimeWagePerHour float64 `json:"default_overtime_wage_per_hour,omitempty"`
+	DisplayOrderNo             int     `json:"display_order_no"`
 }
 
 type GradeListReq struct {
@@ -576,24 +575,33 @@ type GradeListRes struct {
 	Data   []GradeItem `json:"data"`
 }
 
+// GradeCreateReq/GradePatchReq's DefaultBasicWageMonthly/DefaultOvertimeWagePerHour: moved here
+// from tbl_position (todos/MOD-01/Move_Wage_Defaults_Position_To_Grade_backend_frontend.md) — an
+// employee's wage defaults now come from their assigned pay grade, not their position. Not to be
+// confused with tbl_employment_contract's own unrelated default_basic_wage_monthly (a contract
+// type's wage floor for auto-promotion, see profilevalidation.go's MaybeAutoPromoteWage).
 type GradeCreateReq struct {
-	g.Meta         `path:"/grades" method:"post" tags:"Position & Compensation" summary:"Create new pay grade"`
-	Name           string `json:"name" v:"required"`
-	OtherName      string `json:"other_name"`
-	Point          int    `json:"point"`
-	DisplayOrderNo int    `json:"display_order_no"`
+	g.Meta                     `path:"/grades" method:"post" tags:"Position & Compensation" summary:"Create new pay grade"`
+	Name                       string  `json:"name" v:"required"`
+	OtherName                  string  `json:"other_name"`
+	Point                      int     `json:"point"`
+	DefaultBasicWageMonthly    float64 `json:"default_basic_wage_monthly"`
+	DefaultOvertimeWagePerHour float64 `json:"default_overtime_wage_per_hour"`
+	DisplayOrderNo             int     `json:"display_order_no"`
 }
 type GradeCreateRes struct {
 	ID string `json:"id"`
 }
 
 type GradePatchReq struct {
-	g.Meta         `path:"/grades/:id" method:"patch" tags:"Position & Compensation" summary:"Update pay grade"`
-	ID             string  `json:"id" v:"required"`
-	Name           *string `json:"name"`
-	OtherName      *string `json:"other_name"`
-	Point          *int    `json:"point"`
-	DisplayOrderNo *int    `json:"display_order_no"`
+	g.Meta                     `path:"/grades/:id" method:"patch" tags:"Position & Compensation" summary:"Update pay grade"`
+	ID                         string   `json:"id" v:"required"`
+	Name                       *string  `json:"name"`
+	OtherName                  *string  `json:"other_name"`
+	Point                      *int     `json:"point"`
+	DefaultBasicWageMonthly    *float64 `json:"default_basic_wage_monthly"`
+	DefaultOvertimeWagePerHour *float64 `json:"default_overtime_wage_per_hour"`
+	DisplayOrderNo             *int     `json:"display_order_no"`
 }
 type GradePatchRes struct {
 	ID string `json:"id"`
@@ -637,15 +645,15 @@ type EmploymentContractListRes struct {
 
 type EmploymentContractCreateReq struct {
 	g.Meta                   `path:"/employment-contracts" method:"post" tags:"Position & Compensation" summary:"Create new employment contract type"`
-	Code                     string   `json:"code" v:"required|length:1,30"`
-	Name                     string   `json:"name" v:"required|length:1,80"`
-	OtherName                string   `json:"other_name"`
-	DefaultDurationMonths    int      `json:"default_duration_months"`
-	DefaultBasicWageMonthly  float64  `json:"default_basic_wage_monthly"`
-	NextEmploymentContractID *string  `json:"next_employment_contract_id"`
-	IsActive                 bool     `json:"is_active"`
-	DisplayOrder             int      `json:"display_order"`
-	TemplateID               string   `json:"template_id"` // must be an existing CONTRACT-type tbl_template row
+	Code                     string  `json:"code" v:"required|length:1,30"`
+	Name                     string  `json:"name" v:"required|length:1,80"`
+	OtherName                string  `json:"other_name"`
+	DefaultDurationMonths    int     `json:"default_duration_months"`
+	DefaultBasicWageMonthly  float64 `json:"default_basic_wage_monthly"`
+	NextEmploymentContractID *string `json:"next_employment_contract_id"`
+	IsActive                 bool    `json:"is_active"`
+	DisplayOrder             int     `json:"display_order"`
+	TemplateID               string  `json:"template_id"` // must be an existing CONTRACT-type tbl_template row
 }
 
 type EmploymentContractCreateRes struct {
@@ -680,5 +688,3 @@ type EmploymentContractDeleteReq struct {
 type EmploymentContractDeleteRes struct {
 	ID string `json:"id"`
 }
-
-

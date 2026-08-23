@@ -12,7 +12,6 @@ export interface PositionDTO {
   id: string;
   name: string;
   other_name?: string;
-  default_basic_wage_monthly?: number;
   default_position_bonus?: number;
   evaluation_score_standard?: number;
   display_order_no?: number;
@@ -24,6 +23,8 @@ export interface GradeDTO {
   other_name?: string;
   point?: number;
   display_order_no?: number;
+  default_basic_wage_monthly?: number;
+  default_overtime_basic_wage_monthly?: number;
 }
 
 export interface SkillDTO {
@@ -44,7 +45,6 @@ export async function fetchPositions(): Promise<PositionDTO[]> {
 export async function createPosition(data: {
   name: string;
   other_name?: string;
-  default_basic_wage_monthly?: number;
   default_position_bonus?: number;
   evaluation_score_standard?: number;
   display_order_no?: number;
@@ -60,7 +60,6 @@ export async function updatePosition(
   data: {
     name?: string;
     other_name?: string;
-    default_basic_wage_monthly?: number;
     default_position_bonus?: number;
     evaluation_score_standard?: number;
     display_order_no?: number;
@@ -130,6 +129,8 @@ export async function createGrade(data: {
   other_name?: string;
   point?: number;
   display_order_no?: number;
+  default_basic_wage_monthly?: number;
+  default_overtime_basic_wage_monthly?: number;
 }): Promise<{ id: string }> {
   return apiFetch<{ id: string }>("/grades", {
     method: "POST",
@@ -139,7 +140,14 @@ export async function createGrade(data: {
 
 export async function updateGrade(
   id: string,
-  data: { name?: string; other_name?: string; point?: number; display_order_no?: number }
+  data: {
+    name?: string;
+    other_name?: string;
+    point?: number;
+    display_order_no?: number;
+    default_basic_wage_monthly?: number;
+    default_overtime_basic_wage_monthly?: number;
+  }
 ): Promise<{ id: string }> {
   return apiFetch<{ id: string }>(`/grades/${id}`, {
     method: "PATCH",

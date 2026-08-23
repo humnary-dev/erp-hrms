@@ -96,7 +96,7 @@ export default function PdfViewerModal({
         className={`bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 overflow-hidden flex flex-col transition-all duration-200 ${
           isMaximized
             ? "w-full h-full max-w-none max-h-none rounded-none sm:rounded-none"
-            : "w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]"
+            : "w-[95vw] sm:w-[85vw] lg:w-[65vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]"
         }`}
       >
         {/* Banded Header */}

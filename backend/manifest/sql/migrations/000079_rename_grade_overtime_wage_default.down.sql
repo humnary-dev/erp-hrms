@@ -1,0 +1,2 @@
+ALTER TABLE tbl_grade
+  RENAME COLUMN default_overtime_wage_per_hour TO default_overtime_basic_wage_monthly;

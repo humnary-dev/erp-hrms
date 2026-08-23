@@ -295,7 +295,7 @@ export default function GlobalSearch() {
             id: `pos-${pos.id}`,
             category: "Master Data",
             title: pos.name,
-            subtitle: `Job Position${pos.default_basic_wage_monthly ? ` • Base: $${pos.default_basic_wage_monthly}` : ""}`,
+            subtitle: "Job Position",
             icon: Briefcase,
             action: () => {
               router.push(`/core-shared?entity=positions&recordId=${pos.id}`);
@@ -313,7 +313,7 @@ export default function GlobalSearch() {
             id: `grade-${gr.id}`,
             category: "Master Data",
             title: gr.name,
-            subtitle: `Pay Grade${gr.point ? ` • ${gr.point} pts` : ""}`,
+            subtitle: `Pay Grade${gr.point ? ` • ${gr.point} pts` : ""}${gr.default_basic_wage_monthly ? ` • Base: $${gr.default_basic_wage_monthly}` : ""}`,
             icon: Award,
             action: () => {
               router.push(`/core-shared?entity=grades&recordId=${gr.id}`);

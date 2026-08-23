@@ -115,7 +115,7 @@ func (s *positionCompensationService) PositionDropdownList(ctx context.Context, 
 	out := []v1.PositionItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_position").
-			Fields("id", "name", "other_name", "default_basic_wage_monthly", "default_position_bonus", "evaluation_score_standard", "display_order_no").
+			Fields("id", "name", "other_name", "default_position_bonus", "evaluation_score_standard", "display_order_no").
 			OrderAsc("display_order_no").OrderAsc("name").All()
 		if err != nil {
 			return fmt.Errorf("tbl_position list: %w", err)
@@ -125,7 +125,6 @@ func (s *positionCompensationService) PositionDropdownList(ctx context.Context, 
 				ID:                      row["id"].String(),
 				Name:                    row["name"].String(),
 				OtherName:               row["other_name"].String(),
-				DefaultBasicWageMonthly: row["default_basic_wage_monthly"].Float64(),
 				DefaultPositionBonus:    row["default_position_bonus"].Float64(),
 				EvaluationScoreStandard: row["evaluation_score_standard"].Float64(),
 				DisplayOrderNo:          row["display_order_no"].Int(),
@@ -173,18 +172,20 @@ func (s *positionCompensationService) GradeList(ctx context.Context, req *v1.Gra
 	out := []v1.GradeItem{}
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		rows, err := dbkit.Model(ctx, "tbl_grade").
-			Fields("id", "name", "other_name", "point", "display_order_no").
+			Fields("id", "name", "other_name", "point", "default_basic_wage_monthly", "default_overtime_wage_per_hour", "display_order_no").
 			OrderAsc("display_order_no").OrderAsc("name").All()
 		if err != nil {
 			return fmt.Errorf("tbl_grade list: %w", err)
 		}
 		for _, row := range rows {
 			out = append(out, v1.GradeItem{
-				ID:             row["id"].String(),
-				Name:           row["name"].String(),
-				OtherName:      row["other_name"].String(),
-				Point:          row["point"].Int(),
-				DisplayOrderNo: row["display_order_no"].Int(),
+				ID:                         row["id"].String(),
+				Name:                       row["name"].String(),
+				OtherName:                  row["other_name"].String(),
+				Point:                      row["point"].Int(),
+				DefaultBasicWageMonthly:    row["default_basic_wage_monthly"].Float64(),
+				DefaultOvertimeWagePerHour: row["default_overtime_wage_per_hour"].Float64(),
+				DisplayOrderNo:             row["display_order_no"].Int(),
 			})
 		}
 		return nil
@@ -199,14 +200,13 @@ func (s *positionCompensationService) PositionMasterCreate(ctx context.Context, 
 	tenantID := reqctx.TenantID(ctx)
 	posID := uuid.NewString()
 	_, err := dbkit.Model(ctx, "tbl_position").Data(g.Map{
-		"id":                         posID,
-		"tenant_id":                  tenantID,
-		"name":                       req.Name,
-		"other_name":                 nullableString(req.OtherName),
-		"default_basic_wage_monthly": req.DefaultBasicWageMonthly,
-		"default_position_bonus":     req.DefaultPositionBonus,
-		"evaluation_score_standard":  req.EvaluationScoreStandard,
-		"display_order_no":           req.DisplayOrderNo,
+		"id":                        posID,
+		"tenant_id":                 tenantID,
+		"name":                      req.Name,
+		"other_name":                nullableString(req.OtherName),
+		"default_position_bonus":    req.DefaultPositionBonus,
+		"evaluation_score_standard": req.EvaluationScoreStandard,
+		"display_order_no":          req.DisplayOrderNo,
 	}).Insert()
 	if err != nil {
 		return nil, fmt.Errorf("create position: %w", err)
@@ -222,9 +222,6 @@ func (s *positionCompensationService) PositionMasterPatch(ctx context.Context, r
 	}
 	if req.OtherName != nil {
 		data["other_name"] = nullableString(*req.OtherName)
-	}
-	if req.DefaultBasicWageMonthly != nil {
-		data["default_basic_wage_monthly"] = *req.DefaultBasicWageMonthly
 	}
 	if req.DefaultPositionBonus != nil {
 		data["default_position_bonus"] = *req.DefaultPositionBonus
@@ -317,12 +314,14 @@ func (s *positionCompensationService) GradeCreate(ctx context.Context, req *v1.G
 	tenantID := reqctx.TenantID(ctx)
 	gradeID := uuid.NewString()
 	_, err := dbkit.Model(ctx, "tbl_grade").Data(g.Map{
-		"id":               gradeID,
-		"tenant_id":        tenantID,
-		"name":             req.Name,
-		"other_name":       nullableString(req.OtherName),
-		"point":            req.Point,
-		"display_order_no": req.DisplayOrderNo,
+		"id":                             gradeID,
+		"tenant_id":                      tenantID,
+		"name":                           req.Name,
+		"other_name":                     nullableString(req.OtherName),
+		"point":                          req.Point,
+		"default_basic_wage_monthly":     req.DefaultBasicWageMonthly,
+		"default_overtime_wage_per_hour": req.DefaultOvertimeWagePerHour,
+		"display_order_no":               req.DisplayOrderNo,
 	}).Insert()
 	if err != nil {
 		return nil, fmt.Errorf("create grade: %w", err)
@@ -341,6 +340,12 @@ func (s *positionCompensationService) GradePatch(ctx context.Context, req *v1.Gr
 	}
 	if req.Point != nil {
 		data["point"] = *req.Point
+	}
+	if req.DefaultBasicWageMonthly != nil {
+		data["default_basic_wage_monthly"] = *req.DefaultBasicWageMonthly
+	}
+	if req.DefaultOvertimeWagePerHour != nil {
+		data["default_overtime_wage_per_hour"] = *req.DefaultOvertimeWagePerHour
 	}
 	if req.DisplayOrderNo != nil {
 		data["display_order_no"] = *req.DisplayOrderNo

@@ -67,7 +67,7 @@ export default function Modal({
       case "standard":
       default:
         // Fixed standard 70% width × 80% height of viewport
-        return "w-[95vw] sm:w-[85vw] lg:w-[70vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]";
+        return "w-[95vw] sm:w-[85vw] lg:w-[65vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]";
     }
   };
 

@@ -109,12 +109,17 @@ export default function CompensationHistoryTab({ employee }: { employee: Employe
     setSelectedPositionId(posId);
     const pos = positionsList.find((p) => p.id === posId);
     if (pos) {
-      if (pos.default_basic_wage_monthly && pos.default_basic_wage_monthly > 0) {
-        setNewWage(pos.default_basic_wage_monthly);
-      }
       if (pos.default_position_bonus !== undefined) {
         setPositionBonus(pos.default_position_bonus);
       }
+    }
+  };
+
+  const handleGradeSelect = (gradeId: string) => {
+    setSelectedGradeId(gradeId);
+    const grade = gradesList.find((g) => g.id === gradeId);
+    if (grade && grade.default_basic_wage_monthly && grade.default_basic_wage_monthly > 0) {
+      setNewWage(grade.default_basic_wage_monthly);
     }
   };
 
@@ -584,7 +589,7 @@ export default function CompensationHistoryTab({ employee }: { employee: Employe
                 <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Pay Grade Level</label>
                 <select
                   value={selectedGradeId}
-                  onChange={(e) => setSelectedGradeId(e.target.value)}
+                  onChange={(e) => handleGradeSelect(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2 text-slate-900 dark:text-slate-200"
                 >
                   <option value="">-- Keep Current Grade --</option>
