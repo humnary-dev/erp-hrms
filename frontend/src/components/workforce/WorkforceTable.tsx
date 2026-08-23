@@ -31,6 +31,23 @@ import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import { formatCurrency } from "@/lib/utils";
 
+/** Converts the Age Range select's bucket into the age_min/age_max pair EmployeeListReq expects
+ * (api/v1/workforce/employees.go) — "51+" leaves age_max undefined for an open-ended upper bound. */
+function ageBucketToRange(bucket: "ALL" | "20-30" | "31-40" | "41-50" | "51+"): { age_min?: number; age_max?: number } {
+  switch (bucket) {
+    case "20-30":
+      return { age_min: 20, age_max: 30 };
+    case "31-40":
+      return { age_min: 31, age_max: 40 };
+    case "41-50":
+      return { age_min: 41, age_max: 50 };
+    case "51+":
+      return { age_min: 51 };
+    default:
+      return {};
+  }
+}
+
 /** Only these map onto a sort field the mocked/backend list endpoint understands (see src/mocks/handlers.ts). */
 const SORTABLE_COLUMNS: Record<string, string> = {
   empCode: "emp_code",
@@ -134,10 +151,10 @@ export default function WorkforceTable() {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, statusFilter, selectedDeptIds, selectedLineIds, sexFilter, ageBucketFilter, nationalityFilter, bankStatusFilter, nssfStatusFilter, pageSize]);
+  }, [searchQuery, statusFilter, selectedDeptIds, selectedLineIds, sexFilter, ageBucketFilter, nationalityFilter, bankStatusFilter, nssfStatusFilter, pageSize, sorting]);
 
   const sortParam = sorting.length > 0 && SORTABLE_COLUMNS[sorting[0].id]
-    ? `${SORTABLE_COLUMNS[sorting[0].id]}:${sorting[0].desc ? "desc" : "asc"}`
+    ? `${sorting[0].desc ? "-" : ""}${SORTABLE_COLUMNS[sorting[0].id]}`
     : undefined;
 
   // Build projected fields parameter string for backend Lister projection.
@@ -173,9 +190,9 @@ export default function WorkforceTable() {
     line_ids: selectedLineIds.size > 0 ? [...selectedLineIds].join(",") : undefined,
     sort: sortParam,
     fields: visibleFieldsParam,
-    // Advanced demographic filters — passed now, backend ignores until prerequisites land
+    // Advanced demographic filters
     sex: sexFilter !== "ALL" ? sexFilter : undefined,
-    age_bucket: ageBucketFilter !== "ALL" ? ageBucketFilter : undefined,
+    ...ageBucketToRange(ageBucketFilter),
     nationality_id: nationalityFilter !== "ALL" ? nationalityFilter : undefined,
     bank_status: bankStatusFilter !== "ALL" ? bankStatusFilter : undefined,
     nssf_status: nssfStatusFilter !== "ALL" ? nssfStatusFilter : undefined,

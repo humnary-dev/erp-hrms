@@ -51,7 +51,7 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 	opts := dbkit.ListOptions{
 		SearchColumns:     []string{"full_name", "emp_code", "badge_no", "nssf_no", "preferred_name"},
 		ExactMatchColumns: []string{"national_id_hash", "mobile_primary_hash", "mobile_secondary_hash"},
-		SortWhitelist:     []string{"full_name", "join_date", "created_at", "emp_code"},
+		SortWhitelist:     []string{"full_name", "join_date", "created_at", "emp_code", "badge_no"},
 		DefaultSort:       "created_at desc",
 		AllowedFields:     employeeListFields,
 		MaxPageSize:       200,
