@@ -150,7 +150,7 @@ export default function ContractFormModal({
       title={isEdit ? "Edit Employment Contract Type" : "Add New Employment Contract Type"}
       subtitle="Configure contract duration, baseline wages, and next contract progression rules."
       icon={isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-      size="standard"
+      size="fit"
       footer={
         <>
           <button

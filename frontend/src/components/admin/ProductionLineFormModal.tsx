@@ -132,7 +132,7 @@ export default function ProductionLineFormModal({
       }
       subtitle={isEdit ? "Update existing production line master record." : "Create a new production line under an existing plant and department."}
       icon={isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-      size="standard"
+      size="fit"
       footer={
         <>
           <button

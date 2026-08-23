@@ -11,7 +11,7 @@ export interface ModalProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
-  size?: "standard" | "compact" | "large" | "fullscreen";
+  size?: "standard" | "fit" | "compact" | "large" | "fullscreen";
   headerRight?: React.ReactNode;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -64,9 +64,15 @@ export default function Modal({
         return "w-[96vw] lg:w-[85vw] h-[92vh] lg:h-[88vh]";
       case "fullscreen":
         return "w-full h-full max-w-none max-h-none rounded-none";
+      case "fit":
+        // Add/edit forms: width and height fit the content, growing up to a cap — never a fixed
+        // box like "standard". The height cap plus the body's own flex-1 overflow-y-auto (below)
+        // is what keeps a long form scrolling internally instead of overflowing the viewport.
+        return "w-[92vw] sm:w-auto sm:max-w-2xl max-h-[90vh]";
       case "standard":
       default:
-        // Fixed standard 70% width × 80% height of viewport
+        // Fixed 65% width × 80% height of viewport — for modals whose content is a table/list,
+        // where a stable box size (not one that jumps around with row count) is the point.
         return "w-[95vw] sm:w-[85vw] lg:w-[65vw] h-[92vh] sm:h-[85vh] lg:h-[80vh]";
     }
   };

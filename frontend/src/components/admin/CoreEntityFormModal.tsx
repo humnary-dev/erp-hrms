@@ -112,7 +112,7 @@ export default function CoreEntityFormModal({
       }
       subtitle={isEdit ? `Update existing master record details.` : `Create a new core-shared master catalog entry.`}
       icon={isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-      size="standard"
+      size="fit"
       footer={
         <>
           <button

@@ -116,7 +116,7 @@ export default function DepartmentFormModal({
       }
       subtitle={isEdit ? "Update existing department master record." : "Create a new department under an existing plant."}
       icon={isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-      size="standard"
+      size="fit"
       footer={
         <>
           <button
