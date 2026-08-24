@@ -10,6 +10,7 @@ Antigravity operates in **Full Autonomous Execution Mode** for all tasks in this
 4. **Mandatory Code Review & Fix**: Antigravity reviews every `deep-gemma` output line-by-line, fixing imports, typos, variable scopes, and struct field names before placing code into the repository.
 5. **Empirical Verification**: Antigravity runs test and lint commands (`go test -v ./...`, `npx tsc --noEmit`, `npm run lint`) to ensure 100% build and lint pass before marking task items `[x] DONE` in `todos/`.
 6. **Automatic Git Commit & Service Refresh**: Once review and empirical tests pass with 0 errors, Antigravity automatically stages changes, creates a clear conventional commit message (`git commit -m "..."`), and runs `bash restart.sh` to keep running services fresh.
+7. **Exception for Task Creation Requests**: If the user's prompt is explicitly to "create task" and store it in a folder (such as the `todos/` folder), the agent must ONLY create and write the task's markdown specification file to the target folder. The agent MUST NOT proceed to execute or implement the task until a subsequent prompt explicitly instructs the agent to do so.
 
 ---
 
