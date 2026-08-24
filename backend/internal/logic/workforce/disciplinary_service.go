@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"io"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -17,6 +18,7 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 	"github.com/factoryhrms/hrms-backend/internal/service"
+	"github.com/factoryhrms/hrms-backend/utility/mailmerge"
 	"github.com/factoryhrms/hrms-backend/utility/pdfconvert"
 	"github.com/factoryhrms/hrms-backend/utility/storage"
 )
@@ -275,8 +277,12 @@ func (s *disciplinaryService) ScanDownload(ctx context.Context, req *v1.Discipli
 }
 
 func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.DisciplinaryPrintPdfReq) (*v1.DisciplinaryPrintPdfRes, error) {
-	var htmlContent string
-	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+	var (
+		pdfBytes []byte
+		err      error
+	)
+
+	err = dbkit.Transaction(ctx, func(ctx context.Context) error {
 		if err := EnsureEmployeeVisible(ctx, req.ID); err != nil {
 			return err
 		}
@@ -345,9 +351,67 @@ func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.Disciplinary
 			resolvedAt = resolvedAt[:10]
 		}
 
-		// Generate HTML
-		var doc bytes.Buffer
-		doc.WriteString(`<!DOCTYPE html>
+		// Check for user-uploaded template of type DISCIPLINARY
+		templateRow, err := dbkit.Model(ctx, "tbl_template").
+			Where("type", "DISCIPLINARY").
+			Where("is_current", true).
+			One()
+		if err != nil {
+			return fmt.Errorf("load template: %w", err)
+		}
+
+		if !templateRow.IsEmpty() {
+			// Download template from S3 and mailmerge fields
+			templatePath := templateRow["path"].String()
+			fileName := templateRow["name"].String()
+
+			reader, err := storage.Download(ctx, templatePath)
+			if err != nil {
+				return fmt.Errorf("download template: %w", err)
+			}
+			defer reader.Close()
+			originalBytes, err := io.ReadAll(reader)
+			if err != nil {
+				return fmt.Errorf("read template bytes: %w", err)
+			}
+
+			fields := map[string]string{
+				"company_name":      companyName,
+				"employee_code":     employeeRow["emp_code"].String(),
+				"employee_name":     employeeRow["full_name"].String(),
+				"department_line":   deptLine,
+				"position":          positionName,
+				"reference_no":      refNo,
+				"record_type":       recordType,
+				"severity":          severity,
+				"incident_date":     incidentDate,
+				"status":            status,
+				"issued_date":       issuedAt,
+				"violation_summary": violationSummary,
+				"description":       description,
+				"resolution_notes":  resolutionNotes,
+				"resolved_by":       resolvedByName,
+				"resolved_date":     resolvedAt,
+				"issued_by":         issuedByName,
+				"approved_by":       approvedByName,
+			}
+
+			mergedBytes, ok, err := mailmerge.Merge(fileName, originalBytes, fields)
+			if err != nil {
+				return fmt.Errorf("template mailmerge failed: %w", err)
+			}
+			if !ok {
+				mergedBytes = originalBytes
+			}
+
+			pdfBytes, err = pdfconvert.ToPDF(ctx, fileName, mergedBytes)
+			if err != nil {
+				return fmt.Errorf("template pdf conversion failed: %w", err)
+			}
+		} else {
+			// Fall back to built-in HTML template
+			var doc bytes.Buffer
+			doc.WriteString(`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -438,122 +502,96 @@ func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.Disciplinary
   }
 </style>
 </head>
-<body>`)
-
-		doc.WriteString(fmt.Sprintf(`
+<body>
   <div class="container">
     <div class="header">
-      <h3>%s</h3>
+      <h3>` + html.EscapeString(companyName) + `</h3>
       <h4>DISCIPLINARY RECORD NOTICE (លិខិតព្រមាន ឬសេចក្តីសម្រេចពិន័យវិន័យ)</h4>
     </div>
 
     <table class="info-table">
       <tr>
-        <td style="width: 50%%;"><strong>Employee Code / អត្តលេខ:</strong> %s</td>
-        <td style="width: 50%%;"><strong>Reference No / លេខយោង:</strong> %s</td>
+        <td style="width: 50%;"><strong>Employee Code / អត្តលេខ:</strong> ` + html.EscapeString(employeeRow["emp_code"].String()) + `</td>
+        <td style="width: 50%;"><strong>Reference No / លេខយោង:</strong> ` + html.EscapeString(refNo) + `</td>
       </tr>
       <tr>
-        <td><strong>Employee Name / ឈ្មោះបុគ្គលិក:</strong> %s</td>
-        <td><strong>Record Type / ប្រភេទលិខិត:</strong> %s</td>
+        <td><strong>Employee Name / ឈ្មោះបុគ្គលិក:</strong> ` + html.EscapeString(employeeRow["full_name"].String()) + `</td>
+        <td><strong>Record Type / ប្រភេទលិខិត:</strong> ` + html.EscapeString(recordType) + `</td>
       </tr>
       <tr>
-        <td><strong>Department / ផ្នែក:</strong> %s</td>
-        <td><strong>Severity / កម្រិតទម្ងន់ទោស:</strong> %s</td>
+        <td><strong>Department / ផ្នែក:</strong> ` + html.EscapeString(deptLine) + `</td>
+        <td><strong>Severity / កម្រិតទម្ងន់ទោស:</strong> ` + html.EscapeString(severity) + `</td>
       </tr>
       <tr>
-        <td><strong>Position / តួនាទី:</strong> %s</td>
-        <td><strong>Incident Date / ថ្ងៃកើតហេតុ:</strong> %s</td>
+        <td><strong>Position / តួនាទី:</strong> ` + html.EscapeString(positionName) + `</td>
+        <td><strong>Incident Date / ថ្ងៃកើតហេតុ:</strong> ` + html.EscapeString(incidentDate) + `</td>
       </tr>
       <tr>
-        <td><strong>Status / ស្ថានភាព:</strong> %s</td>
-        <td><strong>Issued Date / ថ្ងៃចេញលិខិត:</strong> %s</td>
+        <td><strong>Status / ស្ថានភាព:</strong> ` + html.EscapeString(status) + `</td>
+        <td><strong>Issued Date / ថ្ងៃចេញលិខិត:</strong> ` + html.EscapeString(issuedAt) + `</td>
       </tr>
     </table>
 
     <div class="section-title">Violation Summary / សេចក្តីសង្ខេបអំពីកំហុសឆ្គង:</div>
-    <div class="content-box">%s</div>
+    <div class="content-box">` + html.EscapeString(violationSummary) + `</div>
 
     <div class="section-title">Detailed Description / ការរៀបរាប់លម្អិត:</div>
-    <div class="content-box">%s</div>`,
-			html.EscapeString(companyName),
-			html.EscapeString(employeeRow["emp_code"].String()),
-			html.EscapeString(refNo),
-			html.EscapeString(employeeRow["full_name"].String()),
-			html.EscapeString(recordType),
-			html.EscapeString(deptLine),
-			html.EscapeString(severity),
-			html.EscapeString(positionName),
-			html.EscapeString(incidentDate),
-			html.EscapeString(status),
-			html.EscapeString(issuedAt),
-			html.EscapeString(violationSummary),
-			html.EscapeString(description),
-		))
+    <div class="content-box">` + html.EscapeString(description) + `</div>`)
 
-		if status == "CLOSED" && resolutionNotes != "" {
-			doc.WriteString(fmt.Sprintf(`
+			if status == "CLOSED" && resolutionNotes != "" {
+				doc.WriteString(`
     <div class="section-title">Resolution Notes & Solution / ដំណោះស្រាយ និងការសម្រេច:</div>
     <table class="info-table" style="margin-bottom: 10px;">
       <tr>
-        <td style="width: 50%%;"><strong>Resolved By / ដោះស្រាយដោយ:</strong> %s</td>
-        <td style="width: 50%%;"><strong>Resolved Date / ថ្ងៃដោះស្រាយ:</strong> %s</td>
+        <td style="width: 50%;"><strong>Resolved By / ដោះស្រាយដោយ:</strong> ` + html.EscapeString(resolvedByName) + `</td>
+        <td style="width: 50%;"><strong>Resolved Date / ថ្ងៃដោះស្រាយ:</strong> ` + html.EscapeString(resolvedAt) + `</td>
       </tr>
     </table>
-    <div class="content-box">%s</div>`,
-				html.EscapeString(resolvedByName),
-				html.EscapeString(resolvedAt),
-				html.EscapeString(resolutionNotes),
-			))
-		}
+    <div class="content-box">` + html.EscapeString(resolutionNotes) + `</div>`)
+			}
 
-		doc.WriteString(fmt.Sprintf(`
+			doc.WriteString(`
     <table class="signatures-table">
       <tr>
         <td>
           <p style="font-weight: bold; margin: 0 0 5px 0;">Issued By</p>
           <p style="margin: 0; font-size: 9px; color: #64748b;">(អ្នកចេញលិខិត)</p>
           <div class="signature-space"></div>
-          <p style="margin: 0; font-weight: bold;">%s</p>
+          <p style="margin: 0; font-weight: bold;">` + html.EscapeString(issuedByName) + `</p>
         </td>
         <td>
           <p style="font-weight: bold; margin: 0 0 5px 0;">Approved By</p>
           <p style="margin: 0; font-size: 9px; color: #64748b;">(អ្នកអនុម័ត)</p>
           <div class="signature-space"></div>
-          <p style="margin: 0; font-weight: bold;">%s</p>
-          %s
+          <p style="margin: 0; font-weight: bold;">` + html.EscapeString(approvedByName) + `</p>`)
+			if approvedAt != "" {
+				doc.WriteString(`<p style="margin: 2px 0 0 0; font-size: 9px; color: #64748b;">Date: ` + html.EscapeString(approvedAt) + `</p>`)
+			}
+			doc.WriteString(`
         </td>
         <td>
           <p style="font-weight: bold; margin: 0 0 5px 0;">Acknowledged By Employee</p>
           <p style="margin: 0; font-size: 9px; color: #64748b;">(សាមីខ្លួនទទួលដឹងឮ)</p>
           <div class="signature-space"></div>
-          <div style="border-top: 1px dotted #cbd5e1; width: 80%%; margin: 0 auto; height: 12px;"></div>
+          <div style="border-top: 1px dotted #cbd5e1; width: 80%; margin: 0 auto; height: 12px;"></div>
         </td>
       </tr>
     </table>
   </div>
 </body>
-</html>`,
-			html.EscapeString(issuedByName),
-			html.EscapeString(approvedByName),
-			func() string {
-				if approvedAt != "" {
-					return fmt.Sprintf(`<p style="margin: 2px 0 0 0; font-size: 9px; color: #64748b;">Date: %s</p>`, html.EscapeString(approvedAt))
-				}
-				return ""
-			}(),
-		))
+</html>`)
 
-		htmlContent = doc.String()
+			htmlContent := doc.String()
+			pdfBytes, err = pdfconvert.ToPDF(ctx, "disciplinary-report.html", []byte(htmlContent))
+			if err != nil {
+				return apierr.Internal("disciplinary report pdf conversion failed: " + err.Error())
+			}
+		}
+
 		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionDisciplinaryAccess, "disciplinary record print report PDF generated: "+req.RecordID)
 	})
 	if err != nil {
 		return nil, err
-	}
-
-	// Convert HTML to PDF bytes via LibreOffice
-	pdfBytes, err := pdfconvert.ToPDF(ctx, "disciplinary-report.html", []byte(htmlContent))
-	if err != nil {
-		return nil, apierr.Internal("disciplinary report pdf conversion failed: " + err.Error())
 	}
 
 	// Upload to storage

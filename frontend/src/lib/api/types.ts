@@ -281,12 +281,24 @@ export interface DisciplinaryDetailDTO extends DisciplinaryListItemDTO {
   description?: string;
   issued_by?: string;
   issued_at: string;
+  approved_by?: string;
+  approved_at?: string;
   acknowledged_by_employee: boolean;
   acknowledged_at?: string;
   resolution_notes?: string;
   resolved_by?: string;
   resolved_at?: string;
   scans: DisciplinaryScanItemDTO[];
+}
+
+// PATCH /employees/:id/disciplinary-records/:recordId — status/acknowledgement/resolution update.
+// resolved_by is deliberately not a client-supplied field: the backend always derives it from the
+// acting user (disciplinary.go's UpdateDisciplinaryStatus), so there's nothing for the client to
+// send there.
+export interface DisciplinaryPatchReq {
+  status?: string;
+  acknowledged_by_employee?: boolean;
+  resolution_notes?: string;
 }
 
 // --- Code history (GET /employees/:id/code-history) ---
@@ -675,6 +687,7 @@ export interface LoginResponseUser {
   role: string;
   tenant_id: string;
   employee_id?: string;
+  preferred_language?: string;
 }
 
 export interface LoginResponse {
@@ -1062,7 +1075,7 @@ export interface SaveNotificationRulesRequest {
 // Shape mirrors backend/api/v1/workforce/templates.go's TemplateListItem /
 // AdminTemplateListItem exactly — the list endpoint has no `path`/`is_current`/`tenant_id`
 // fields, only `has_pdf`/`overridden_by_admin` and (admin list only) `tenant_id`/`tenant_name`.
-export type TemplateType = "CONTRACT" | "TERMINATION_LETTER";
+export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "DISCIPLINARY";
 
 // A CONTRACT-type template is a standalone document, not tied to any employment contract type at
 // upload time — which template a contract type's Print action uses is configured the other way

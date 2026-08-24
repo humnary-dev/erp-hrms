@@ -71,9 +71,9 @@ func mapTemplateListItems(ctx context.Context, rows gdb.Result) ([]v1.TemplateLi
 // via tbl_employment_contract.template_id.
 func validateSlotFields(templateType, terminationType string) error {
 	switch templateType {
-	case "CONTRACT":
+	case "CONTRACT", "DISCIPLINARY":
 		if terminationType != "" {
-			return apierr.Validation("termination_type must be empty when type=CONTRACT")
+			return apierr.Validation("termination_type must be empty when type=" + templateType)
 		}
 	case "TERMINATION_LETTER":
 		if terminationType == "" {
@@ -147,13 +147,14 @@ func convertAndStorePdf(ctx context.Context, tenantID, filename string, content 
 func insertTemplateRow(ctx context.Context, tenantID, name, otherName, templateType, terminationType, path, pdfPath, mimeType, uploadedBy string, overriddenByAdmin bool) (string, error) {
 	var id string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		if templateType == "TERMINATION_LETTER" {
-			if _, err := dbkit.Model(ctx, "tbl_template").
+		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" {
+			q := dbkit.Model(ctx, "tbl_template").
 				Where("type", templateType).
-				Where("is_current", true).
-				Where("termination_type", terminationType).
-				Data(g.Map{"is_current": false}).
-				Update(); err != nil {
+				Where("is_current", true)
+			if templateType == "TERMINATION_LETTER" {
+				q = q.Where("termination_type", terminationType)
+			}
+			if _, err := q.Data(g.Map{"is_current": false}).Update(); err != nil {
 				return fmt.Errorf("supersede previous template: %w", err)
 			}
 		}

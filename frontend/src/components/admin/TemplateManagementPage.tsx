@@ -40,6 +40,7 @@ import { formatDate } from "@/lib/utils";
 const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "CONTRACT", label: "Employment Contract (កិច្ចសន្យាការងារ / 劳动合同)" },
   { value: "TERMINATION_LETTER", label: "Termination Letter (លិខិតបញ្ចប់ការងារ / 解雇/离职证明)" },
+  { value: "DISCIPLINARY", label: "Disciplinary Record (លិខិតព្រមាន / 纪律处分)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four
@@ -360,6 +361,7 @@ export default function TemplateManagementPage() {
           <option value="ALL">All Template Types</option>
           <option value="CONTRACT">Employment Contracts</option>
           <option value="TERMINATION_LETTER">Termination Letters</option>
+          <option value="DISCIPLINARY">Disciplinary Records</option>
         </select>
 
         {isSystemAdmin && (
