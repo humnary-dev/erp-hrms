@@ -52,7 +52,6 @@ export default function ContractEvaluationBoard() {
     within_days: 60,
     plant_id: plantFilter || undefined,
     department_id: deptFilter || undefined,
-    urgency_tier: urgencyFilter || undefined,
   });
 
   const evaluationsQuery = useContractEvaluationsQuery({
@@ -104,6 +103,13 @@ export default function ContractEvaluationBoard() {
   // Filtered List
   const filteredList = useMemo(() => {
     let list = expiringQuery.data?.data || [];
+    if (urgencyFilter) {
+      if (urgencyFilter === "UDC_CAP") {
+        list = list.filter((item) => item.is_udc_cap_reached);
+      } else {
+        list = list.filter((item) => item.urgency_tier === urgencyFilter);
+      }
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(
@@ -114,7 +120,7 @@ export default function ContractEvaluationBoard() {
       );
     }
     return list;
-  }, [expiringQuery.data, search]);
+  }, [expiringQuery.data, urgencyFilter, search]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -303,7 +309,14 @@ export default function ContractEvaluationBoard() {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div
+          onClick={() => setUrgencyFilter("")}
+          className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer hover:scale-[1.02] hover:shadow-md ${
+            urgencyFilter === ""
+              ? "border-blue-500 dark:border-blue-600 ring-1 ring-blue-500 dark:ring-blue-600 bg-blue-50/20 dark:bg-blue-950/10"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs"
+          }`}
+        >
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-medium">Expiring in ≤ 60 Days</span>
             <Clock className="w-4 h-4 text-slate-400" />
@@ -312,7 +325,14 @@ export default function ContractEvaluationBoard() {
           <div className="text-[10px] text-slate-400 mt-0.5">Active contracts</div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 shadow-xs">
+        <div
+          onClick={() => setUrgencyFilter("URGENT_15")}
+          className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer hover:scale-[1.02] hover:shadow-md ${
+            urgencyFilter === "URGENT_15"
+              ? "border-rose-500 dark:border-rose-400 ring-1 ring-rose-500 dark:ring-rose-400 bg-rose-100/40 dark:bg-rose-950/40"
+              : "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 shadow-xs"
+          }`}
+        >
           <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1">
             <span className="text-[11px] font-semibold">Urgent (≤ 15 Days)</span>
             <ShieldAlert className="w-4 h-4" />
@@ -321,7 +341,14 @@ export default function ContractEvaluationBoard() {
           <div className="text-[10px] text-rose-500/80 mt-0.5">Requires immediate notice</div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 shadow-xs">
+        <div
+          onClick={() => setUrgencyFilter("SOON_30")}
+          className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer hover:scale-[1.02] hover:shadow-md ${
+            urgencyFilter === "SOON_30"
+              ? "border-amber-500 dark:border-amber-400 ring-1 ring-amber-500 dark:ring-amber-400 bg-amber-100/40 dark:bg-amber-950/40"
+              : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60 shadow-xs"
+          }`}
+        >
           <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1">
             <span className="text-[11px] font-semibold">Expiring in 16–30 Days</span>
             <AlertCircle className="w-4 h-4" />
@@ -330,7 +357,14 @@ export default function ContractEvaluationBoard() {
           <div className="text-[10px] text-amber-500/80 mt-0.5">Ready for supervisor review</div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/60 shadow-xs">
+        <div
+          onClick={() => setUrgencyFilter("UDC_CAP")}
+          className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer hover:scale-[1.02] hover:shadow-md ${
+            urgencyFilter === "UDC_CAP"
+              ? "border-purple-500 dark:border-purple-400 ring-1 ring-purple-500 dark:ring-purple-400 bg-purple-100/40 dark:bg-purple-950/40"
+              : "bg-purple-50/70 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900/60 shadow-xs"
+          }`}
+        >
           <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-1">
             <span className="text-[11px] font-semibold">24-Month Cap (Auto-UDC)</span>
             <Users className="w-4 h-4" />
@@ -364,6 +398,7 @@ export default function ContractEvaluationBoard() {
             <option value="SOON_30">Soon (16–30 Days)</option>
             <option value="NORMAL_45">Normal (31–45 Days)</option>
             <option value="UPCOMING_60">Upcoming (46–60 Days)</option>
+            <option value="UDC_CAP">24-Month Cap (Auto-UDC)</option>
           </select>
 
           <select
