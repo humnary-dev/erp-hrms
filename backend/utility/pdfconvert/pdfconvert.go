@@ -75,7 +75,7 @@ func ToPDF(ctx context.Context, filename string, content []byte) ([]byte, error)
 	// profile directory — without it, concurrent conversions on the same host can collide over the
 	// single shared default profile lock.
 	cmd := exec.CommandContext(ctx, bin,
-		"--headless", "--norestore", "--nolockcheck", "--nodefault",
+		"--headless", "--writer", "--norestore", "--nolockcheck", "--nodefault",
 		"-env:UserInstallation=file://"+filepath.Join(workDir, "profile"),
 		"--convert-to", "pdf", "--outdir", workDir, srcPath,
 	)

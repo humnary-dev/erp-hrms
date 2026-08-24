@@ -971,7 +971,7 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 			}
 
 			if i > 0 {
-				cardsHTML.WriteString(`<div style="page-break-before: always; clear: both; height: 1px; overflow: hidden;"></div>`)
+				cardsHTML.WriteString(`<p style="page-break-before: always; clear: both;"></p>`)
 			}
 
 			cardsHTML.WriteString(fmt.Sprintf(`
