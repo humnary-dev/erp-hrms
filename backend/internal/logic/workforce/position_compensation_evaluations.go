@@ -344,7 +344,7 @@ func (s *positionCompensationService) ContractEvaluationGenerateBatch(ctx contex
 			}
 
 			// Count disciplinary records
-			discCount, _ := dbkit.Model(ctx, "tbl_employee_disciplinary").
+			discCount, _ := dbkit.Model(ctx, "employee_disciplinary_records").
 				Where("employee_id", empID).
 				Count()
 
@@ -923,7 +923,7 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 			if !evalRow.IsEmpty() {
 				disciplinaryCount = evalRow["disciplinary_count"].Int()
 			} else {
-				disciplinaryCount, _ = dbkit.Model(ctx, "tbl_employee_disciplinary").
+				disciplinaryCount, _ = dbkit.Model(ctx, "employee_disciplinary_records").
 					Where("employee_id", empID).
 					Count()
 			}
