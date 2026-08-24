@@ -216,8 +216,8 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
       {/* ========================================================================= */}
       {/* 1. EMPLOYEE INFORMATION SECTION (IDENTITY HEADER)                         */}
       {/* ========================================================================= */}
-      <section aria-label="Employee Information" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-blue-50/70 via-slate-50/40 to-indigo-50/50 dark:from-slate-900 dark:via-slate-900/95 dark:to-slate-850 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <section aria-label="Employee Information" className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5 sm:p-6 bg-gradient-to-r from-blue-50/90 via-indigo-50/40 to-slate-50 dark:from-slate-900 dark:via-slate-850 dark:to-indigo-950/40 border-b border-slate-200/90 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start sm:items-center gap-5">
             {/* Photo Avatar with edit trigger */}
             <div className="shrink-0">
@@ -234,7 +234,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
                 </div>
 
                 {employee.badgeNo && (
-                  <div className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                  <div className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
                     Badge: {employee.badgeNo}
                   </div>
                 )}
@@ -252,7 +252,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
                 </span>
 
                 {employee.employeeType && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-md font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  <span className="text-[10px] px-2 py-0.5 rounded-md font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
                     {employee.employeeType}
                   </span>
                 )}
@@ -266,14 +266,14 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
 
                 {/* Native Khmer / Chinese / Local Name */}
                 {hasDistinctNativeName && (
-                  <div className="px-2.5 py-0.5 rounded-lg bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-2xs">
-                    <span className="text-[10px] text-blue-500 uppercase tracking-wider font-mono">Native:</span>
+                  <div className="px-2.5 py-0.5 rounded-lg bg-blue-100/80 dark:bg-blue-950/70 border border-blue-300 dark:border-blue-800/80 text-blue-900 dark:text-blue-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-2xs">
+                    <span className="text-[10px] text-blue-600 dark:text-blue-400 uppercase tracking-wider font-mono font-bold">Native:</span>
                     <span>{nativeName}</span>
                   </div>
                 )}
 
                 {preferredOrOtherName && preferredOrOtherName !== nativeName && (
-                  <span className="text-xs text-slate-500 dark:text-slate-400 italic">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 italic font-medium">
                     ({preferredOrOtherName})
                   </span>
                 )}
@@ -286,7 +286,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
                   {employee.position?.name || "General Staff"}
                 </span>
                 <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span>{employee.deptName}</span>
+                <span className="font-medium text-slate-700 dark:text-slate-200">{employee.deptName}</span>
                 <span className="text-slate-300 dark:text-slate-700">•</span>
                 <span className="text-slate-500 dark:text-slate-400">{employee.plantName}</span>
               </div>
@@ -298,11 +298,11 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
       {/* ========================================================================= */}
       {/* 2. CARD SECTION (STRUCTURED KEY ATTRIBUTES & COMPENSATION)                */}
       {/* ========================================================================= */}
-      <section aria-label="Key Employment Attributes" className="bg-slate-100/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+      <section aria-label="Key Employment Attributes" className="bg-slate-200/70 dark:bg-slate-950/80 border-2 border-slate-300/80 dark:border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-3.5 rounded-full bg-blue-500" />
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
               Employment Overview & Metrics
             </h2>
           </div>
@@ -310,107 +310,107 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 text-xs">
           {/* Card 1: Position & Grade (Blue accent) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-blue-200/70 dark:border-blue-900/50 space-y-1 shadow-2xs hover:border-blue-400/60 transition-colors">
-            <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium text-[11px] uppercase tracking-wider">
-              <Award className="w-3.5 h-3.5 text-blue-500" />
+          <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/70 space-y-1 shadow-2xs hover:border-blue-400 dark:hover:border-blue-700 transition-colors">
+            <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 font-bold text-[11px] uppercase tracking-wider">
+              <Award className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Position & Grade</span>
             </div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
               {employee.position?.name || "General Worker"}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
               <span>Grade:</span>
-              <span className="font-mono font-semibold px-1.5 py-0.2 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
+              <span className="font-mono font-bold px-1.5 py-0.2 rounded bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                 {employee.grade || "Standard"}
               </span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>Basic: <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(employee.basicWageMonthly, employee.currency || "USD")}</strong></span>
-              <span>OT: <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(employee.overtimeBasicWageMonthly, employee.currency || "USD")}</strong></span>
-              <span>PB: <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(employee.positionBonus || 0, employee.currency || "USD")}</strong></span>
-              <span>SB: <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(employee.skillBonus || 0, employee.currency || "USD")}</strong></span>
+            <div className="text-[10px] text-slate-600 dark:text-slate-400 font-mono pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>Basic: <strong className="text-slate-900 dark:text-slate-200">{formatCurrency(employee.basicWageMonthly, employee.currency || "USD")}</strong></span>
+              <span>OT: <strong className="text-slate-900 dark:text-slate-200">{formatCurrency(employee.overtimeBasicWageMonthly, employee.currency || "USD")}</strong></span>
+              <span>PB: <strong className="text-slate-900 dark:text-slate-200">{formatCurrency(employee.positionBonus || 0, employee.currency || "USD")}</strong></span>
+              <span>SB: <strong className="text-slate-900 dark:text-slate-200">{formatCurrency(employee.skillBonus || 0, employee.currency || "USD")}</strong></span>
             </div>
           </div>
 
           {/* Card 2: Department & Production Line (Emerald accent) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-1 shadow-2xs hover:border-emerald-400/60 transition-colors">
-            <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium text-[11px] uppercase tracking-wider">
-              <Building2 className="w-3.5 h-3.5 text-emerald-500" />
+          <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-1 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-700 transition-colors">
+            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold text-[11px] uppercase tracking-wider">
+              <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Department & Line</span>
             </div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
               {employee.deptName || "—"}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-              <Layers className="w-3 h-3 text-emerald-500 shrink-0" />
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1 truncate">
+              <Layers className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="truncate">{employee.lineName || "Main Line"}</span>
             </div>
           </div>
 
           {/* Card 3: Active / Last Contract (Amber accent) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-900/50 space-y-1 shadow-2xs hover:border-amber-400/60 transition-colors">
-            <div className="flex items-center justify-between gap-1 text-slate-500 dark:text-slate-400 font-medium text-[11px] uppercase tracking-wider">
+          <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-1 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-colors">
+            <div className="flex items-center justify-between gap-1 text-amber-700 dark:text-amber-400 font-bold text-[11px] uppercase tracking-wider">
               <div className="flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-amber-500" />
+                <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Contract Detail</span>
               </div>
               {contractStatus && (
                 <span
                   className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-bold uppercase tracking-wider ${
                     contractStatus === "ACTIVE"
-                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                      ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"
+                      : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                   }`}
                 >
                   {contractStatus}
                 </span>
               )}
             </div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={contractTitle}>
+            <div className="font-bold text-slate-900 dark:text-slate-100 truncate" title={contractTitle}>
               {contractTitle}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
               <span className="font-mono">{contractPeriodText}</span>
               {contractDurationText && (
                 <>
-                  <span className="text-slate-300 dark:text-slate-700">•</span>
-                  <span className="font-medium text-amber-600 dark:text-amber-400">{contractDurationText}</span>
+                  <span className="text-slate-400 dark:text-slate-600">•</span>
+                  <span className="font-bold text-amber-700 dark:text-amber-300">{contractDurationText}</span>
                 </>
               )}
             </div>
           </div>
 
           {/* Card 4: Sex & Age (Purple accent) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-200/70 dark:border-purple-900/50 space-y-1 shadow-2xs hover:border-purple-400/60 transition-colors">
-            <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium text-[11px] uppercase tracking-wider">
-              <User className="w-3.5 h-3.5 text-purple-500" />
+          <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/70 space-y-1 shadow-2xs hover:border-purple-400 dark:hover:border-purple-700 transition-colors">
+            <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-400 font-bold text-[11px] uppercase tracking-wider">
+              <User className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>Sex & Age</span>
             </div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <span>{genderLabel}</span>
-              <span className="text-slate-300 dark:text-slate-700">•</span>
-              <span className="font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1.5 py-0.2 rounded border border-purple-200/60 dark:border-purple-800/60">
+              <span className="text-slate-400 dark:text-slate-600">•</span>
+              <span className="font-mono font-bold text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-900 px-1.5 py-0.2 rounded border border-purple-200 dark:border-purple-800">
                 {ageText}
               </span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1">
               <span>DOB:</span>
-              <span className="font-mono">{dobText}</span>
+              <span className="font-mono font-medium">{dobText}</span>
             </div>
           </div>
 
           {/* Card 5: Date Joined & Tenure (Cyan accent) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200/70 dark:border-cyan-900/50 space-y-1 shadow-2xs hover:border-cyan-400/60 transition-colors">
-            <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium text-[11px] uppercase tracking-wider">
-              <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+          <div className="p-3.5 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/70 space-y-1 shadow-2xs hover:border-cyan-400 dark:hover:border-cyan-700 transition-colors">
+            <div className="flex items-center gap-1.5 text-cyan-700 dark:text-cyan-400 font-bold text-[11px] uppercase tracking-wider">
+              <Calendar className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               <span>Date Joined & Tenure</span>
             </div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 font-mono">
+            <div className="font-bold text-slate-900 dark:text-slate-100 font-mono">
               {joinDateText}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-cyan-500 shrink-0" />
-              <span className="font-medium text-cyan-700 dark:text-cyan-400">{tenureText} tenure</span>
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1">
+              <Clock className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <span className="font-bold text-cyan-800 dark:text-cyan-300">{tenureText} tenure</span>
             </div>
           </div>
         </div>
@@ -419,19 +419,19 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
       {/* ========================================================================= */}
       {/* 3. TAB SECTION (TAB NAVIGATION & TAB CONTENT)                             */}
       {/* ========================================================================= */}
-      <section aria-label="Employee Detailed Modules" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+      <section aria-label="Employee Detailed Modules" className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
         {/* Tab Navigation Bar */}
-        <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 px-2 sm:px-3 pt-1.5 gap-1 overflow-x-auto">
+        <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-950/90 px-2 sm:px-3 pt-2 gap-1 overflow-x-auto">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap rounded-t-xl transition-all border-b-2 flex items-center gap-1.5 ${
+                className={`px-4 py-2.5 text-xs font-semibold whitespace-nowrap rounded-t-xl transition-all border-b-2 flex items-center gap-1.5 ${
                   isActive
-                    ? `${themeConfig.textAccent} bg-white dark:bg-slate-900 border-current shadow-2xs font-bold`
-                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/40"
+                    ? `${themeConfig.textAccent} bg-white dark:bg-slate-900 border-current shadow-2xs font-bold border-t-2 border-t-blue-600 dark:border-t-blue-500`
+                    : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
                 }`}
               >
                 {tab.label}
