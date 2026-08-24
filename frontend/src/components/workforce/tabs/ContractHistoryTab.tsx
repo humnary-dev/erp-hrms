@@ -192,6 +192,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
               <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-mono font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-3 py-2.5">Type</th>
+                  <th className="px-3 py-2.5">Contract No</th>
                   <th className="px-3 py-2.5">From</th>
                   <th className="px-3 py-2.5">To</th>
                   <th className="px-3 py-2.5">Basic Wage</th>
@@ -203,6 +204,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                 {previousContracts.map((contract) => (
                   <tr key={contract.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-200">{contract.contractType}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-slate-800 dark:text-slate-200">{contract.contractNo}</td>
                     <td className="px-3 py-2 font-mono">{formatDate(contract.fromDate)}</td>
                     <td className="px-3 py-2 font-mono">{contract.toDate ? formatDate(contract.toDate) : "—"}</td>
                     <td className="px-3 py-2 font-mono font-semibold">{formatCurrency(contract.basicSalary, employee.currency || "USD")}</td>

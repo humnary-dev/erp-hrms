@@ -2,7 +2,7 @@
 
 **Source:** User request, 2026-08-24. User asked to: "create task add emp code to contract list, this task store in todos folder."
 
-**Status:** Open — not started. Task/spec only; no implementation yet. (Under AGENTS.md Rule 7, this task is created for user review first before execution.)
+**Status:** Shipped (Implemented and verified).
 
 ---
 
@@ -40,6 +40,6 @@ Improve the readability and alignment of contract lists by displaying the unique
 
 ## Verification
 
-- [ ] Contract Evaluation Board displays a dedicated "Employee ID" column with the worker's `emp_code`.
-- [ ] Contract History Tab displays a dedicated "Contract No" column with the contract's `contractNo`.
-- [ ] TypeScript compilation (`npx tsc --noEmit`) and ESLint pass with 0 errors.
+- [x] Contract Evaluation Board displays a dedicated "Employee ID" column with the worker's `emp_code`.
+- [x] Contract History Tab displays a dedicated "Contract No" column with the contract's `contractNo`.
+- [x] TypeScript compilation (`npx tsc --noEmit`) and ESLint pass with 0 errors.
