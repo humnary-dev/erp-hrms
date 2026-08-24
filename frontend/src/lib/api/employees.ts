@@ -29,6 +29,7 @@ import {
   DepartmentUpdateRequest,
   DisciplinaryDetailDTO,
   DisciplinaryListItemDTO,
+  DisciplinaryPatchReq,
   DocumentItemDTO,
   DuplicateListItemDTO,
   EmployeeCodeConfigDTO,
@@ -124,6 +125,42 @@ export async function reinstateEmployee(employeeId: string, payload: ReinstateEm
 
 export async function patchEmployee(employeeId: string, payload: EmployeePatchRequest): Promise<{ id: string }> {
   return await apiFetch<{ id: string }>(`/employees/${employeeId}`, { method: "PATCH", body: payload });
+}
+
+export async function patchDisciplinaryRecord(employeeId: string, recordId: string, payload: DisciplinaryPatchReq): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/disciplinary-records/${recordId}`, { method: "PATCH", body: payload });
+}
+
+export async function approveDisciplinaryRecord(employeeId: string, recordId: string): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/disciplinary-records/${recordId}/approve`, { method: "PATCH" });
+}
+
+export async function uploadDisciplinaryScan(
+  employeeId: string,
+  recordId: string,
+  file: File,
+  docCategory?: "DAMAGE_PHOTO" | "SIGNED_ACKNOWLEDGEMENT" | "OTHER"
+): Promise<{ docId: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  if (docCategory) form.append("doc_category", docCategory);
+  const res = await apiFetch<{ doc_id: string }>(`/employees/${employeeId}/disciplinary-records/${recordId}/scan`, {
+    method: "POST",
+    body: form,
+    rawBody: true,
+  });
+  return { docId: res.doc_id };
+}
+
+export async function fetchDisciplinaryScanDownloadUrl(
+  employeeId: string,
+  recordId: string,
+  docId: string
+): Promise<string> {
+  const res = await apiFetch<{ url: string; expires_in_seconds: number }>(
+    `/employees/${employeeId}/disciplinary-records/${recordId}/scan/${docId}/download`
+  );
+  return res.url;
 }
 
 export async function uploadEmployeePhoto(employeeId: string, file: File): Promise<EmployeePhotoUploadResponse> {
@@ -240,12 +277,22 @@ export async function fetchContractHistory(employeeId: string) {
   return (res.data ?? []).map(mapContractHistory);
 }
 
-// Generates a fresh print-ready PDF for one contract history record — the employee's real
-// contract data merged into their employment contract type's document template. Nothing is
-// persisted server-side, so this must be called again (not cached) for a re-print.
 export async function printContract(employeeId: string, contractId: string): Promise<ContractPrintDTO> {
   return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print`);
 }
+
+export async function printDisciplinaryRecord(
+  employeeId: string,
+  recordId: string
+): Promise<{ url: string; expires_in_seconds: number }> {
+  return apiFetch<{ url: string; expires_in_seconds: number }>(
+    `/employees/${employeeId}/disciplinary-records/${recordId}/print`,
+    {
+      method: "POST",
+    }
+  );
+}
+
 
 export async function fetchBankAccounts(employeeId: string, unmask = false) {
   const res = await apiFetch<{ data: BankAccountItemDTO[] }>(`/employees/${employeeId}/bank-accounts`, {

@@ -29,6 +29,10 @@ func (c *DisciplinaryController) Patch(ctx context.Context, req *v1.Disciplinary
 	return service.Disciplinary().Patch(ctx, req)
 }
 
+func (c *DisciplinaryController) Approve(ctx context.Context, req *v1.DisciplinaryApproveReq) (*v1.DisciplinaryApproveRes, error) {
+	return service.Disciplinary().Approve(ctx, req)
+}
+
 func (c *DisciplinaryController) ScanUpload(ctx context.Context, req *v1.DisciplinaryScanUploadReq) (*v1.DisciplinaryScanUploadRes, error) {
 	return service.Disciplinary().ScanUpload(ctx, req)
 }
@@ -36,3 +40,8 @@ func (c *DisciplinaryController) ScanUpload(ctx context.Context, req *v1.Discipl
 func (c *DisciplinaryController) ScanDownload(ctx context.Context, req *v1.DisciplinaryScanDownloadReq) (*v1.DisciplinaryScanDownloadRes, error) {
 	return service.Disciplinary().ScanDownload(ctx, req)
 }
+
+func (c *DisciplinaryController) PrintPdf(ctx context.Context, req *v1.DisciplinaryPrintPdfReq) (*v1.DisciplinaryPrintPdfRes, error) {
+	return service.Disciplinary().PrintPdf(ctx, req)
+}
+

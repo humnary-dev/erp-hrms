@@ -63,6 +63,8 @@ type DisciplinaryDetail struct {
 	Description            string                 `json:"description,omitempty"`
 	IssuedBy               string                 `json:"issued_by,omitempty"`
 	IssuedAt               string                 `json:"issued_at"`
+	ApprovedBy             string                 `json:"approved_by,omitempty"`
+	ApprovedAt             string                 `json:"approved_at,omitempty"`
 	AcknowledgedByEmployee bool                   `json:"acknowledged_by_employee"`
 	AcknowledgedAt         string                 `json:"acknowledged_at,omitempty"`
 	ResolutionNotes        string                 `json:"resolution_notes,omitempty"`
@@ -90,10 +92,21 @@ type DisciplinaryPatchRes struct {
 	ID string `json:"id"`
 }
 
+type DisciplinaryApproveReq struct {
+	g.Meta   `path:"/employees/:id/disciplinary-records/:recordId/approve" method:"patch" tags:"Disciplinary Records" summary:"Approve disciplinary record"`
+	ID       string `json:"id" v:"required"`
+	RecordID string `json:"recordId" v:"required"`
+}
+
+type DisciplinaryApproveRes struct {
+	ID string `json:"id"`
+}
+
 type DisciplinaryScanUploadReq struct {
 	g.Meta   `path:"/employees/:id/disciplinary-records/:recordId/scan" method:"post" mime:"multipart/form-data" tags:"Disciplinary Records" summary:"Upload scanned hard copy (multipart; stored in Document Vault)"`
 	ID       string            `json:"id" v:"required"`
 	RecordID string            `json:"recordId" v:"required"`
+	DocCategory string         `json:"doc_category" v:"in:DAMAGE_PHOTO,SIGNED_ACKNOWLEDGEMENT,OTHER"`
 	File     *ghttp.UploadFile `json:"file" v:"required"`
 }
 
@@ -112,3 +125,15 @@ type DisciplinaryScanDownloadRes struct {
 	URL       string `json:"url"`
 	ExpiresIn int    `json:"expires_in_seconds"`
 }
+
+type DisciplinaryPrintPdfReq struct {
+	g.Meta   `path:"/employees/:id/disciplinary-records/:recordId/print" method:"post" tags:"Disciplinary Records" summary:"Generate a PDF report of a disciplinary record"`
+	ID       string `json:"id" v:"required"`
+	RecordID string `json:"recordId" v:"required"`
+}
+
+type DisciplinaryPrintPdfRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
+

@@ -84,6 +84,7 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/employees/:id/disciplinary-records":                               {RoleHRAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employees/:id/disciplinary-records/:recordId":                      {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/disciplinary-records/:recordId":                    {RoleHRAdmin},
+	"POST:/api/v1/workforce/employees/:id/disciplinary-records/:recordId/print":               {RoleHRAdmin, RoleHROfficer},
 	"POST:/api/v1/workforce/employees/:id/disciplinary-records/:recordId/scan":                {RoleHRAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employees/:id/disciplinary-records/:recordId/scan/:docId/download": {RoleHRAdmin},
 
@@ -207,6 +208,10 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/user-settings/table-columns":    AllRoles,
 	"PUT:/api/v1/workforce/user-settings/table-columns":    AllRoles,
 	"DELETE:/api/v1/workforce/user-settings/table-columns": AllRoles,
+
+	// User Preferences — language preference (every authenticated user can read/write their own)
+	"GET:/api/v1/workforce/user-preferences/language": AllRoles,
+	"PUT:/api/v1/workforce/user-preferences/language": AllRoles,
 
 	// In-App Notifications & Role Routing Rules
 	"GET:/api/v1/workforce/notifications":                AllRoles,

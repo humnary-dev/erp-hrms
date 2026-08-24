@@ -1,8 +1,10 @@
 package workforce
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -15,6 +17,7 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 	"github.com/factoryhrms/hrms-backend/internal/service"
+	"github.com/factoryhrms/hrms-backend/utility/pdfconvert"
 	"github.com/factoryhrms/hrms-backend/utility/storage"
 )
 
@@ -132,12 +135,14 @@ func (s *disciplinaryService) Get(ctx context.Context, req *v1.DisciplinaryGetRe
 				Status:           row["status"].String(),
 			},
 			Description:            row["description"].String(),
-			IssuedBy:               row["issued_by"].String(),
+			IssuedBy:               resolveUserName(ctx, row["issued_by"].String()),
 			IssuedAt:               row["issued_at"].String(),
+			ApprovedBy:             resolveUserName(ctx, row["approved_by"].String()),
+			ApprovedAt:             row["approved_at"].String(),
 			AcknowledgedByEmployee: row["acknowledged_by_employee"].Bool(),
 			AcknowledgedAt:         row["acknowledged_at"].String(),
 			ResolutionNotes:        row["resolution_notes"].String(),
-			ResolvedBy:             row["resolved_by"].String(),
+			ResolvedBy:             resolveUserName(ctx, row["resolved_by"].String()),
 			ResolvedAt:             row["resolved_at"].String(),
 			Scans:                  scans,
 		}
@@ -147,6 +152,17 @@ func (s *disciplinaryService) Get(ctx context.Context, req *v1.DisciplinaryGetRe
 		return nil, err
 	}
 	return &v1.DisciplinaryGetRes{DisciplinaryDetail: &detail}, nil
+}
+
+func resolveUserName(ctx context.Context, userID string) string {
+	if userID == "" {
+		return ""
+	}
+	name, err := dbkit.Model(ctx, "users").Where("id", userID).Value("full_name")
+	if err != nil || name.IsEmpty() {
+		return userID
+	}
+	return name.String()
 }
 
 func (s *disciplinaryService) Patch(ctx context.Context, req *v1.DisciplinaryPatchReq) (*v1.DisciplinaryPatchRes, error) {
@@ -176,6 +192,16 @@ func (s *disciplinaryService) Patch(ctx context.Context, req *v1.DisciplinaryPat
 	return &v1.DisciplinaryPatchRes{ID: req.RecordID}, nil
 }
 
+func (s *disciplinaryService) Approve(ctx context.Context, req *v1.DisciplinaryApproveReq) (*v1.DisciplinaryApproveRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		return ApproveDisciplinaryRecord(ctx, req.RecordID)
+	})
+	if err != nil {
+		return nil, apierr.Validation(err.Error())
+	}
+	return &v1.DisciplinaryApproveRes{ID: req.RecordID}, nil
+}
+
 func (s *disciplinaryService) ScanUpload(ctx context.Context, req *v1.DisciplinaryScanUploadReq) (*v1.DisciplinaryScanUploadRes, error) {
 	file, err := req.File.Open()
 	if err != nil {
@@ -193,11 +219,15 @@ func (s *disciplinaryService) ScanUpload(ctx context.Context, req *v1.Disciplina
 	var docID string
 	err = dbkit.Transaction(ctx, func(ctx context.Context) error {
 		id := uuid.NewString()
+		label := "Disciplinary scan " + time.Now().Format("2006-01-02")
+		if req.DocCategory != "" {
+			label = req.DocCategory + " " + time.Now().Format("2006-01-02")
+		}
 		if _, err := dbkit.Model(ctx, "employee_documents").Data(g.Map{
 			"id":                     id,
 			"employee_id":            req.ID,
 			"doc_type":               "DISCIPLINARY_SCAN",
-			"doc_label":              "Disciplinary scan " + time.Now().Format("2006-01-02"),
+			"doc_label":              label,
 			"file_url":               uploadResult.Key,
 			"file_hash":              uploadResult.FileHash,
 			"mime_type":              req.File.Header.Get("Content-Type"),
@@ -210,6 +240,7 @@ func (s *disciplinaryService) ScanUpload(ctx context.Context, req *v1.Disciplina
 		docID = id
 		return LogDisciplinaryScanUpload(ctx, req.ID, req.RecordID)
 	})
+
 	if err != nil {
 		return nil, err
 	}
@@ -241,4 +272,303 @@ func (s *disciplinaryService) ScanDownload(ctx context.Context, req *v1.Discipli
 		return nil, apierr.Internal("presign failed: " + err.Error())
 	}
 	return &v1.DisciplinaryScanDownloadRes{URL: url, ExpiresIn: 30}, nil
+}
+
+func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.DisciplinaryPrintPdfReq) (*v1.DisciplinaryPrintPdfRes, error) {
+	var htmlContent string
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if err := EnsureEmployeeVisible(ctx, req.ID); err != nil {
+			return err
+		}
+
+		companyNameVal, err := dbkit.Model(ctx, "tenants").Where("id", reqctx.TenantID(ctx)).Value("company_name")
+		if err != nil {
+			return fmt.Errorf("load company name: %w", err)
+		}
+		companyName := companyNameVal.String()
+		if companyName == "" {
+			companyName = "Garment Manufacturing Co., Ltd."
+		}
+
+		employeeRow, err := dbkit.Model(ctx, "employees").Where("id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("load employee %s: %w", req.ID, err)
+		}
+		if employeeRow.IsEmpty() {
+			return apierr.NotFound(fmt.Sprintf("employee %s not found", req.ID))
+		}
+
+		row, err := dbkit.Model(ctx, "employee_disciplinary_records").Where("id", req.RecordID).Where("employee_id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("disciplinary detail: %w", err)
+		}
+		if row.IsEmpty() {
+			return apierr.NotFound("disciplinary record not found")
+		}
+
+		// Lookups
+		deptName, _ := lookupOneRefName(ctx, "departments", "name", "code", employeeRow["department_id"].String())
+		lineName, _ := lookupOneRefName(ctx, "production_lines", "name", "code", employeeRow["line_id"].String())
+		deptLine := deptName
+		if lineName != "" {
+			if deptLine != "" {
+				deptLine += " • " + lineName
+			} else {
+				deptLine = lineName
+			}
+		}
+		positionName, _ := lookupOneRefName(ctx, "tbl_position", "name", "", employeeRow["position_id"].String())
+
+		issuedByName := resolveUserName(ctx, row["issued_by"].String())
+		approvedByName := resolveUserName(ctx, row["approved_by"].String())
+		resolvedByName := resolveUserName(ctx, row["resolved_by"].String())
+
+		// Map fields for safety
+		refNo := row["reference_no"].String()
+		recordType := row["record_type"].String()
+		severity := row["severity"].String()
+		incidentDate := row["incident_date"].String()
+		violationSummary := row["violation_summary"].String()
+		description := row["description"].String()
+		status := row["status"].String()
+		issuedAt := row["issued_at"].String()
+		if len(issuedAt) > 10 {
+			issuedAt = issuedAt[:10]
+		}
+		approvedAt := row["approved_at"].String()
+		if len(approvedAt) > 10 {
+			approvedAt = approvedAt[:10]
+		}
+		resolutionNotes := row["resolution_notes"].String()
+		resolvedAt := row["resolved_at"].String()
+		if len(resolvedAt) > 10 {
+			resolvedAt = resolvedAt[:10]
+		}
+
+		// Generate HTML
+		var doc bytes.Buffer
+		doc.WriteString(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body {
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+  }
+  .container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background-color: #ffffff;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 25px;
+    border-bottom: 2px solid #1e293b;
+    padding-bottom: 10px;
+  }
+  .header h3 {
+    margin: 0 0 6px 0;
+    font-size: 16px;
+    text-transform: uppercase;
+    font-weight: bold;
+    color: #1e293b;
+  }
+  .header h4 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .info-table {
+    width: 100%;
+    margin-bottom: 20px;
+    border-collapse: collapse;
+  }
+  .info-table td {
+    padding: 6px 4px;
+    font-size: 11px;
+    color: #334155;
+    vertical-align: top;
+  }
+  .section-title {
+    font-weight: bold;
+    font-size: 12px;
+    color: #1e293b;
+    background-color: #f1f5f9;
+    padding: 6px 8px;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    border-left: 4px solid #1e293b;
+  }
+  .content-box {
+    padding: 8px;
+    font-size: 11px;
+    color: #334155;
+    line-height: 1.5;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    min-height: 50px;
+    white-space: pre-wrap;
+  }
+  .signatures-table {
+    width: 100%;
+    margin-top: 40px;
+    border-collapse: collapse;
+  }
+  .signatures-table td {
+    width: 33.33%;
+    text-align: center;
+    font-size: 10px;
+    color: #475569;
+    vertical-align: top;
+    padding: 10px;
+  }
+  .signature-space {
+    height: 60px;
+  }
+</style>
+</head>
+<body>`)
+
+		doc.WriteString(fmt.Sprintf(`
+  <div class="container">
+    <div class="header">
+      <h3>%s</h3>
+      <h4>DISCIPLINARY RECORD NOTICE (លិខិតព្រមាន ឬសេចក្តីសម្រេចពិន័យវិន័យ)</h4>
+    </div>
+
+    <table class="info-table">
+      <tr>
+        <td style="width: 50%%;"><strong>Employee Code / អត្តលេខ:</strong> %s</td>
+        <td style="width: 50%%;"><strong>Reference No / លេខយោង:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Employee Name / ឈ្មោះបុគ្គលិក:</strong> %s</td>
+        <td><strong>Record Type / ប្រភេទលិខិត:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Department / ផ្នែក:</strong> %s</td>
+        <td><strong>Severity / កម្រិតទម្ងន់ទោស:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Position / តួនាទី:</strong> %s</td>
+        <td><strong>Incident Date / ថ្ងៃកើតហេតុ:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Status / ស្ថានភាព:</strong> %s</td>
+        <td><strong>Issued Date / ថ្ងៃចេញលិខិត:</strong> %s</td>
+      </tr>
+    </table>
+
+    <div class="section-title">Violation Summary / សេចក្តីសង្ខេបអំពីកំហុសឆ្គង:</div>
+    <div class="content-box">%s</div>
+
+    <div class="section-title">Detailed Description / ការរៀបរាប់លម្អិត:</div>
+    <div class="content-box">%s</div>`,
+			html.EscapeString(companyName),
+			html.EscapeString(employeeRow["emp_code"].String()),
+			html.EscapeString(refNo),
+			html.EscapeString(employeeRow["full_name"].String()),
+			html.EscapeString(recordType),
+			html.EscapeString(deptLine),
+			html.EscapeString(severity),
+			html.EscapeString(positionName),
+			html.EscapeString(incidentDate),
+			html.EscapeString(status),
+			html.EscapeString(issuedAt),
+			html.EscapeString(violationSummary),
+			html.EscapeString(description),
+		))
+
+		if status == "CLOSED" && resolutionNotes != "" {
+			doc.WriteString(fmt.Sprintf(`
+    <div class="section-title">Resolution Notes & Solution / ដំណោះស្រាយ និងការសម្រេច:</div>
+    <table class="info-table" style="margin-bottom: 10px;">
+      <tr>
+        <td style="width: 50%%;"><strong>Resolved By / ដោះស្រាយដោយ:</strong> %s</td>
+        <td style="width: 50%%;"><strong>Resolved Date / ថ្ងៃដោះស្រាយ:</strong> %s</td>
+      </tr>
+    </table>
+    <div class="content-box">%s</div>`,
+				html.EscapeString(resolvedByName),
+				html.EscapeString(resolvedAt),
+				html.EscapeString(resolutionNotes),
+			))
+		}
+
+		doc.WriteString(fmt.Sprintf(`
+    <table class="signatures-table">
+      <tr>
+        <td>
+          <p style="font-weight: bold; margin: 0 0 5px 0;">Issued By</p>
+          <p style="margin: 0; font-size: 9px; color: #64748b;">(អ្នកចេញលិខិត)</p>
+          <div class="signature-space"></div>
+          <p style="margin: 0; font-weight: bold;">%s</p>
+        </td>
+        <td>
+          <p style="font-weight: bold; margin: 0 0 5px 0;">Approved By</p>
+          <p style="margin: 0; font-size: 9px; color: #64748b;">(អ្នកអនុម័ត)</p>
+          <div class="signature-space"></div>
+          <p style="margin: 0; font-weight: bold;">%s</p>
+          %s
+        </td>
+        <td>
+          <p style="font-weight: bold; margin: 0 0 5px 0;">Acknowledged By Employee</p>
+          <p style="margin: 0; font-size: 9px; color: #64748b;">(សាមីខ្លួនទទួលដឹងឮ)</p>
+          <div class="signature-space"></div>
+          <div style="border-top: 1px dotted #cbd5e1; width: 80%%; margin: 0 auto; height: 12px;"></div>
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>`,
+			html.EscapeString(issuedByName),
+			html.EscapeString(approvedByName),
+			func() string {
+				if approvedAt != "" {
+					return fmt.Sprintf(`<p style="margin: 2px 0 0 0; font-size: 9px; color: #64748b;">Date: %s</p>`, html.EscapeString(approvedAt))
+				}
+				return ""
+			}(),
+		))
+
+		htmlContent = doc.String()
+		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionDisciplinaryAccess, "disciplinary record print report PDF generated: "+req.RecordID)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert HTML to PDF bytes via LibreOffice
+	pdfBytes, err := pdfconvert.ToPDF(ctx, "disciplinary-report.html", []byte(htmlContent))
+	if err != nil {
+		return nil, apierr.Internal("disciplinary report pdf conversion failed: " + err.Error())
+	}
+
+	// Upload to storage
+	key := fmt.Sprintf("tenants/%s/disciplinary/%s/print-%s.pdf", reqctx.TenantID(ctx), req.ID, uuid.NewString())
+	if _, err := storage.Upload(ctx, key, bytes.NewReader(pdfBytes), int64(len(pdfBytes)), "application/pdf"); err != nil {
+		return nil, fmt.Errorf("upload disciplinary pdf: %w", err)
+	}
+
+	url, err := storage.PresignedDownloadURL(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("presign disciplinary pdf: %w", err)
+	}
+
+	return &v1.DisciplinaryPrintPdfRes{
+		URL:              url,
+		ExpiresInSeconds: 30,
+	}, nil
 }

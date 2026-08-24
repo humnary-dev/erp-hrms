@@ -790,10 +790,6 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
     border: 1px solid #cbd5e1;
     border-radius: 12px;
     background-color: #ffffff;
-    page-break-after: always;
-  }
-  .card:last-child {
-    page-break-after: avoid;
   }
   .header {
     text-align: center;
@@ -883,7 +879,7 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 			companyName = "Garment Manufacturing Co., Ltd."
 		}
 
-		for _, empID := range req.EmployeeIDs {
+		for i, empID := range req.EmployeeIDs {
 			if err := EnsureEmployeeVisible(ctx, empID); err != nil {
 				return err
 			}
@@ -972,6 +968,10 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 			scoreStr := "Pending Review"
 			if !evalRow.IsEmpty() && evalRow["supervisor_score"].Float64() > 0 {
 				scoreStr = fmt.Sprintf("%.1f / 100", evalRow["supervisor_score"].Float64())
+			}
+
+			if i > 0 {
+				cardsHTML.WriteString(`<div style="page-break-before: always; clear: both; height: 1px; overflow: hidden;"></div>`)
 			}
 
 			cardsHTML.WriteString(fmt.Sprintf(`

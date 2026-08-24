@@ -170,6 +170,7 @@ type IDisciplinary interface {
 	Approve(ctx context.Context, req *v1.DisciplinaryApproveReq) (*v1.DisciplinaryApproveRes, error)
 	ScanUpload(ctx context.Context, req *v1.DisciplinaryScanUploadReq) (*v1.DisciplinaryScanUploadRes, error)
 	ScanDownload(ctx context.Context, req *v1.DisciplinaryScanDownloadReq) (*v1.DisciplinaryScanDownloadRes, error)
+	PrintPdf(ctx context.Context, req *v1.DisciplinaryPrintPdfReq) (*v1.DisciplinaryPrintPdfRes, error)
 }
 
 var localDisciplinary IDisciplinary
@@ -349,4 +350,22 @@ func Notifications() INotifications {
 
 func RegisterNotifications(i INotifications) {
 	localNotifications = i
+}
+
+type IUserPreferences interface {
+	LanguagePrefGet(ctx context.Context, req *v1.UserLanguagePrefGetReq) (*v1.UserLanguagePrefGetRes, error)
+	LanguagePrefPut(ctx context.Context, req *v1.UserLanguagePrefPutReq) (*v1.UserLanguagePrefPutRes, error)
+}
+
+var localUserPreferences IUserPreferences
+
+func UserPreferences() IUserPreferences {
+	if localUserPreferences == nil {
+		panic("IUserPreferences implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localUserPreferences
+}
+
+func RegisterUserPreferences(i IUserPreferences) {
+	localUserPreferences = i
 }

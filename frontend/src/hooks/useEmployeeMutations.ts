@@ -12,6 +12,10 @@ import {
   patchEmployeeFamilyMember,
   reinstateEmployee,
   terminateEmployee,
+  patchDisciplinaryRecord,
+  approveDisciplinaryRecord,
+  uploadDisciplinaryScan,
+  printDisciplinaryRecord,
 } from "@/lib/api/employees";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import {
@@ -25,6 +29,7 @@ import {
   PatchFamilyMemberRequest,
   ReinstateEmployeeRequest,
   TerminateEmployeeRequest,
+  DisciplinaryPatchReq,
 } from "@/lib/api/types";
 
 export function useCreateEmployeeMutation() {
@@ -50,13 +55,54 @@ export function useIssueDisciplinaryRecordMutation() {
   return useMutation({
     mutationFn: ({ employeeId, payload }: IssueDisciplinaryRecordArgs) => createDisciplinaryRecord(employeeId, payload),
     onSettled: (_data, _err, { employeeId }) => {
-      // A SUSPENSION-type record auto-suspends the employee server-side (disciplinary.go), so the
-      // detail/list queries need a real refetch, not just the disciplinary-records list — no
-      // client-side optimistic guess at status here since the auto-suspension rule lives entirely
-      // server-side now.
       queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinary(employeeId) });
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeDetail(employeeId) });
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeLists() });
+    },
+  });
+}
+
+export function usePatchDisciplinaryRecordMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ employeeId, recordId, payload }: { employeeId: string; recordId: string; payload: DisciplinaryPatchReq }) =>
+      patchDisciplinaryRecord(employeeId, recordId, payload),
+    onSuccess: (_, { employeeId, recordId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinary(employeeId) });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinaryDetail(employeeId, recordId) });
+    },
+  });
+}
+
+export function useApproveDisciplinaryRecordMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ employeeId, recordId }: { employeeId: string; recordId: string }) =>
+      approveDisciplinaryRecord(employeeId, recordId),
+    onSuccess: (_, { employeeId, recordId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinary(employeeId) });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinaryDetail(employeeId, recordId) });
+    },
+  });
+}
+
+export function useUploadDisciplinaryScanMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      employeeId,
+      recordId,
+      file,
+      docCategory,
+    }: {
+      employeeId: string;
+      recordId: string;
+      file: File;
+      docCategory?: "DAMAGE_PHOTO" | "SIGNED_ACKNOWLEDGEMENT" | "OTHER";
+    }) => uploadDisciplinaryScan(employeeId, recordId, file, docCategory),
+    onSuccess: (_, { employeeId, recordId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinary(employeeId) });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.disciplinaryDetail(employeeId, recordId) });
     },
   });
 }
@@ -193,4 +239,12 @@ export function useDeleteFamilyMemberMutation() {
     },
   });
 }
+
+export function usePrintDisciplinaryRecordMutation() {
+  return useMutation({
+    mutationFn: ({ employeeId, recordId }: { employeeId: string; recordId: string }) =>
+      printDisciplinaryRecord(employeeId, recordId),
+  });
+}
+
 
