@@ -134,3 +134,15 @@ export async function submitWorkerDecision(
     }
   );
 }
+
+export async function printEvaluationCardsPdf(
+  employeeIds: string[]
+): Promise<{ url: string; expires_in_seconds: number }> {
+  return apiFetch<{ url: string; expires_in_seconds: number }>(
+    "/contracts/evaluations/print-pdf",
+    {
+      method: "POST",
+      body: { employee_ids: employeeIds },
+    }
+  );
+}

@@ -181,3 +181,7 @@ func (c *PositionCompensationController) ContractWorkerDecision(ctx context.Cont
 	return service.PositionCompensation().ContractWorkerDecision(ctx, req)
 }
 
+func (c *PositionCompensationController) ContractEvaluationPrintPdf(ctx context.Context, req *v1.ContractEvaluationPrintPdfReq) (*v1.ContractEvaluationPrintPdfRes, error) {
+	return service.PositionCompensation().ContractEvaluationPrintPdf(ctx, req)
+}
+

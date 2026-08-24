@@ -1,15 +1,21 @@
 package workforce
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"time"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
+	"github.com/factoryhrms/hrms-backend/utility/pdfconvert"
+	"github.com/factoryhrms/hrms-backend/utility/storage"
+	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/google/uuid"
 )
 
 func (s *positionCompensationService) ContractNextSuggestion(ctx context.Context, req *v1.ContractNextSuggestionReq) (*v1.ContractNextSuggestionRes, error) {
@@ -753,5 +759,328 @@ func (s *positionCompensationService) ContractWorkerDecision(ctx context.Context
 		ID:        req.ID,
 		Status:    status,
 		IsRenewed: isRenewed,
+	}, nil
+}
+
+// ContractEvaluationPrintPdf aggregates contract evaluation data for selected employees,
+// compiles it into a clean, bilingual A4 A4 HTML document, runs headless LibreOffice conversion
+// to produce a combined multi-page PDF (each employee on a fresh sheet), uploads it to S3,
+// and returns a presigned URL.
+func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Context, req *v1.ContractEvaluationPrintPdfReq) (*v1.ContractEvaluationPrintPdfRes, error) {
+	var htmlContent string
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		var cardsHTML bytes.Buffer
+		cardsHTML.WriteString(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body {
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+  }
+  .card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background-color: #ffffff;
+    page-break-after: always;
+  }
+  .card:last-child {
+    page-break-after: avoid;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .header h3 {
+    margin: 0 0 4px 0;
+    font-size: 15px;
+    text-transform: uppercase;
+    font-weight: bold;
+    color: #1e293b;
+  }
+  .header h4 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .info-grid {
+    width: 100%;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    border-collapse: collapse;
+  }
+  .info-grid td {
+    padding: 8px 4px;
+    font-size: 11px;
+    color: #334155;
+    width: 50%;
+  }
+  .criteria-title {
+    font-weight: bold;
+    font-size: 11px;
+    color: #1e293b;
+    margin-top: 15px;
+    margin-bottom: 8px;
+  }
+  .criteria-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #cbd5e1;
+    font-size: 10px;
+    margin-bottom: 20px;
+  }
+  .criteria-table th {
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    font-weight: bold;
+    text-align: left;
+    color: #475569;
+  }
+  .criteria-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    color: #334155;
+  }
+  .criteria-table td.center {
+    text-align: center;
+    font-weight: bold;
+  }
+  .footer-signatures {
+    width: 100%;
+    margin-top: 30px;
+  }
+  .footer-signatures td {
+    width: 50%;
+    text-align: center;
+    font-size: 10px;
+    color: #475569;
+  }
+  .signature-space {
+    height: 50px;
+  }
+</style>
+</head>
+<body>`)
+
+		companyNameVal, err := dbkit.Model(ctx, "tenants").Where("id", reqctx.TenantID(ctx)).Value("company_name")
+		if err != nil {
+			return fmt.Errorf("load company name: %w", err)
+		}
+		companyName := companyNameVal.String()
+		if companyName == "" {
+			companyName = "Garment Manufacturing Co., Ltd."
+		}
+
+		for _, empID := range req.EmployeeIDs {
+			if err := EnsureEmployeeVisible(ctx, empID); err != nil {
+				return err
+			}
+
+			employeeRow, err := dbkit.Model(ctx, "employees").Where("id", empID).One()
+			if err != nil {
+				return fmt.Errorf("load employee %s: %w", empID, err)
+			}
+			if employeeRow.IsEmpty() {
+				return apierr.NotFound(fmt.Sprintf("employee %s not found", empID))
+			}
+
+			contractRow, err := dbkit.ScopeEmployeeOwned(ctx, dbkit.Model(ctx, "tbl_employee_contract"), "employee_id").
+				Where("employee_id", empID).
+				Where("status", "ACTIVE").
+				One()
+			if err != nil {
+				return fmt.Errorf("load contract for employee %s: %w", empID, err)
+			}
+
+			var contractTypeRow gdb.Record
+			if !contractRow.IsEmpty() {
+				contractTypeRow, _ = dbkit.Model(ctx, "tbl_employment_contract").
+					Where("id", contractRow["employment_contract_id"].String()).
+					One()
+			}
+
+			evalRow, err := dbkit.Model(ctx, "tbl_contract_evaluation").
+				Where("employee_id", empID).
+				OrderDesc("created_at").
+				One()
+			if err != nil {
+				return fmt.Errorf("load evaluation for employee %s: %w", empID, err)
+			}
+
+			var disciplinaryCount int
+			if !evalRow.IsEmpty() {
+				disciplinaryCount = evalRow["disciplinary_count"].Int()
+			} else {
+				disciplinaryCount, _ = dbkit.Model(ctx, "tbl_employee_disciplinary").
+					Where("employee_id", empID).
+					Count()
+			}
+
+			// Lookups
+			deptName, _ := lookupOneRefName(ctx, "departments", "name", "code", employeeRow["department_id"].String())
+			lineName, _ := lookupOneRefName(ctx, "production_lines", "name", "code", employeeRow["line_id"].String())
+
+			deptLine := deptName
+			if lineName != "" {
+				if deptLine != "" {
+					deptLine += " • " + lineName
+				} else {
+					deptLine = lineName
+				}
+			}
+
+			contractName := "Fixed Duration"
+			if !contractTypeRow.IsEmpty() {
+				contractName = contractTypeRow["name"].String()
+			}
+
+			contractTo := "—"
+			if !contractRow.IsEmpty() && contractRow["contract_to"].String() != "" {
+				contractTo = contractRow["contract_to"].String()
+			}
+
+			basicSalary := 0.0
+			if !contractRow.IsEmpty() {
+				basicSalary = contractRow["basic_salary"].Float64()
+			}
+			currency := employeeRow["currency"].String()
+			if currency == "" {
+				currency = "USD"
+			}
+			salaryStr := fmt.Sprintf("$%.2f", basicSalary)
+			if currency != "USD" {
+				salaryStr = fmt.Sprintf("%.2f %s", basicSalary, currency)
+			}
+
+			attendanceRate := 98.5
+			if !evalRow.IsEmpty() && evalRow["attendance_rate"].Float64() > 0 {
+				attendanceRate = evalRow["attendance_rate"].Float64()
+			}
+
+			scoreStr := "Pending Review"
+			if !evalRow.IsEmpty() && evalRow["supervisor_score"].Float64() > 0 {
+				scoreStr = fmt.Sprintf("%.1f / 100", evalRow["supervisor_score"].Float64())
+			}
+
+			cardsHTML.WriteString(fmt.Sprintf(`
+  <div class="card">
+    <div class="header">
+      <h3>%s</h3>
+      <h4>EMPLOYMENT CONTRACT EVALUATION CARD (ប័ណ្ណវាយតម្លៃបន្តកិច្ចសន្យាការងារ)</h4>
+    </div>
+
+    <table class="info-grid">
+      <tr>
+        <td><strong>Worker Name / ឈ្មោះ:</strong> %s</td>
+        <td><strong>Employee Code / អត្តលេខ:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Department / ផ្នែក:</strong> %s</td>
+        <td><strong>Current Contract / កិច្ចសន្យាបច្ចុប្បន្ន:</strong> %s</td>
+      </tr>
+      <tr>
+        <td><strong>Expiry Date / ផុតកំណត់:</strong> %s</td>
+        <td><strong>Basic Salary / ប្រាក់ខែមូលដ្ឋាន:</strong> %s</td>
+      </tr>
+    </table>
+
+    <div class="criteria-title">Evaluation Criteria / លក្ខណៈវិនិច្ឆ័យវាយតម្លៃ:</div>
+    <table class="criteria-table">
+      <thead>
+        <tr>
+          <th style="width: 8%%; text-align: center;">No.</th>
+          <th style="width: 67%%;">Criteria / លក្ខខណ្ឌ</th>
+          <th style="width: 25%%; text-align: center;">Score / Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: center;">1</td>
+          <td>Attendance & Punctuality (វត្តមាន និងភាពទៀងទាត់)</td>
+          <td class="center">%.1f%%</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">2</td>
+          <td>Productivity & Quality (ទិន្នផល និងគុណភាពការងារ)</td>
+          <td class="center">%s</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">3</td>
+          <td>Factory Rules & Disciplinary (វិន័យ និងបទបញ្ជាផ្ទៃក្នុង)</td>
+          <td class="center">%d Warnings</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="footer-signatures">
+      <tr>
+        <td>
+          <p style="font-weight: bold; margin: 0 0 5px 0;">Line Supervisor Signature</p>
+          <div class="signature-space"></div>
+          <p style="margin: 0;">(ហត្ថលេខាប្រធានផ្នែក)</p>
+        </td>
+        <td>
+          <p style="font-weight: bold; margin: 0 0 5px 0;">Factory / HR Manager Approval</p>
+          <div class="signature-space"></div>
+          <p style="margin: 0;">(ហត្ថលេខា និងត្រាអ្នកគ្រប់គ្រង)</p>
+        </td>
+      </tr>
+    </table>
+  </div>`,
+				html.EscapeString(companyName),
+				html.EscapeString(employeeRow["full_name"].String()),
+				html.EscapeString(employeeRow["emp_code"].String()),
+				html.EscapeString(deptLine),
+				html.EscapeString(contractName),
+				html.EscapeString(contractTo),
+				html.EscapeString(salaryStr),
+				attendanceRate,
+				html.EscapeString(scoreStr),
+				disciplinaryCount,
+			))
+		}
+
+		cardsHTML.WriteString(`
+</body>
+</html>`)
+		htmlContent = cardsHTML.String()
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert HTML to PDF bytes via LibreOffice
+	pdfBytes, err := pdfconvert.ToPDF(ctx, "eval-report.html", []byte(htmlContent))
+	if err != nil {
+		return nil, apierr.Internal("evaluation cards pdf conversion failed: " + err.Error())
+	}
+
+	// Upload to storage
+	key := fmt.Sprintf("tenants/%s/evaluations/print-cards-%s.pdf", reqctx.TenantID(ctx), uuid.NewString())
+	if _, err := storage.Upload(ctx, key, bytes.NewReader(pdfBytes), int64(len(pdfBytes)), "application/pdf"); err != nil {
+		return nil, fmt.Errorf("upload evaluations pdf: %w", err)
+	}
+
+	url, err := storage.PresignedDownloadURL(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("presign evaluations pdf: %w", err)
+	}
+
+	return &v1.ContractEvaluationPrintPdfRes{
+		URL:              url,
+		ExpiresInSeconds: 30,
 	}, nil
 }

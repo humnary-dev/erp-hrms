@@ -53,8 +53,8 @@ func ToPDF(ctx context.Context, filename string, content []byte) ([]byte, error)
 	}
 
 	ext := filepath.Ext(filename)
-	if ext != ".doc" && ext != ".docx" && ext != ".odt" {
-		return nil, fmt.Errorf("pdfconvert: unsupported source extension %q — expected .doc, .docx, or .odt", ext)
+	if ext != ".doc" && ext != ".docx" && ext != ".odt" && ext != ".html" {
+		return nil, fmt.Errorf("pdfconvert: unsupported source extension %q — expected .doc, .docx, .odt, or .html", ext)
 	}
 
 	workDir, err := os.MkdirTemp("", "pdfconvert-*")

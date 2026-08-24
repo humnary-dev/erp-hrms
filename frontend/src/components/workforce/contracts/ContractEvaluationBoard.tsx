@@ -20,13 +20,14 @@ import {
   useSupervisorScoreMutation,
   useMgmtDecisionMutation,
   useBatchRenewContractsMutation,
+  usePrintEvaluationCardsMutation,
 } from "@/hooks/useContractEvaluations";
 import { usePlantsQuery, useDepartmentTreeQuery } from "@/hooks/useOrgStructure";
 import { ContractExpiringItemDTO, ContractEvaluationItemDTO } from "@/lib/api/types";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatCurrency } from "@/lib/utils";
 import EmploymentContractStageSettingModal from "../settings/EmploymentContractStageSettingModal";
+import PdfViewerModal from "@/components/ui/PdfViewerModal";
 
 export default function ContractEvaluationBoard() {
   const { themeConfig } = useThemeConfig();
@@ -40,7 +41,6 @@ export default function ContractEvaluationBoard() {
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isBatchRenewOpen, setIsBatchRenewOpen] = useState(false);
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [scoringItem, setScoringItem] = useState<ContractEvaluationItemDTO | null>(null);
   const [decisionItem, setDecisionItem] = useState<ContractEvaluationItemDTO | null>(null);
 
@@ -66,6 +66,54 @@ export default function ContractEvaluationBoard() {
   const supervisorScoreMutation = useSupervisorScoreMutation();
   const mgmtDecisionMutation = useMgmtDecisionMutation();
   const batchRenewMutation = useBatchRenewContractsMutation();
+  const printCardsMutation = usePrintEvaluationCardsMutation();
+
+  // PDF Viewer Modal State
+  const [pdfModalState, setPdfModalState] = useState<{
+    isOpen: boolean;
+    url: string | null;
+    title: string;
+    subtitle: string;
+    filename: string;
+    isLoading: boolean;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    url: null,
+    title: "Evaluation Cards Report",
+    subtitle: "",
+    filename: "evaluation_cards.pdf",
+    isLoading: false,
+  });
+
+  const handlePrintEvaluationCards = async () => {
+    if (selectedEmpIds.length === 0) return;
+    
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: "Contract Evaluation Sheets",
+      subtitle: `Bilingual A4 Sheets for ${selectedEmpIds.length} selected workers`,
+      filename: `Evaluation_Cards_${selectedEmpIds.length}_Workers.pdf`,
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const result = await printCardsMutation.mutateAsync(selectedEmpIds);
+      setPdfModalState((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+      }));
+    } catch (err) {
+      setPdfModalState((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to generate evaluation cards PDF.",
+      }));
+    }
+  };
 
   // Supervisor Form State
   const [scoreForm, setScoreForm] = useState({
@@ -280,11 +328,12 @@ export default function ContractEvaluationBoard() {
           </button>
 
           <button
-            onClick={() => setIsPrintModalOpen(true)}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors font-medium cursor-pointer"
+            onClick={handlePrintEvaluationCards}
+            disabled={selectedEmpIds.length === 0}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
-            Print Evaluation Cards
+            Print Evaluation Cards ({selectedEmpIds.length})
           </button>
 
           <button
@@ -447,7 +496,8 @@ export default function ContractEvaluationBoard() {
                     className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
                   />
                 </th>
-                <th className="p-3">Worker Info</th>
+                <th className="p-3">Employee ID</th>
+                <th className="p-3">Employee Name</th>
                 <th className="p-3">Location / Dept</th>
                 <th className="p-3">Current Contract</th>
                 <th className="p-3">Expiry Date</th>
@@ -460,7 +510,7 @@ export default function ContractEvaluationBoard() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredList.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-400">
+                  <td colSpan={10} className="p-8 text-center text-slate-400">
                     No expiring contracts matching the selected filters.
                   </td>
                 </tr>
@@ -485,10 +535,8 @@ export default function ContractEvaluationBoard() {
                         />
                       </td>
 
-                      <td className="p-3">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">{item.full_name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">{item.emp_code}</div>
-                      </td>
+                      <td className="p-3 font-mono text-slate-800 dark:text-slate-200">{item.emp_code}</td>
+                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">{item.full_name}</td>
 
                       <td className="p-3">
                         <div className="font-medium text-slate-800 dark:text-slate-200">
@@ -816,88 +864,17 @@ export default function ContractEvaluationBoard() {
         </div>
       )}
 
-      {/* Printable Evaluation Cards Modal (Bilingual A4 Sheet) */}
-      {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-2xl p-6 text-slate-900 space-y-4 my-8">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h2 className="text-sm font-bold">Factory Contract Evaluation Sheet (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា)</h2>
-                <p className="text-[10px] text-slate-500">ILO / Better Factories Cambodia Compliance Audit Standard</p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1 bg-blue-600 text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" /> Print Sheet
-                </button>
-                <button onClick={() => setIsPrintModalOpen(false)} className="px-3 py-1 text-slate-500 text-xs cursor-pointer">
-                  Close
-                </button>
-              </div>
-            </div>
-
-            {/* Evaluation Sheet Preview */}
-            <div className="border border-slate-300 rounded-lg p-4 space-y-4 text-xs font-serif bg-slate-50/50">
-              <div className="text-center space-y-1">
-                <h3 className="text-sm font-bold uppercase tracking-wider">Cambodia Garment Manufacturing Co., Ltd.</h3>
-                <h4 className="text-xs font-semibold">EMPLOYMENT CONTRACT EVALUATION CARD (ប័ណ្ណវាយតម្លៃបន្តកិច្ចសន្យាការងារ)</h4>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[11px] border-t border-b border-slate-300 py-2">
-                <div><strong>Worker Name / ឈ្មោះ:</strong> Sokha Chan</div>
-                <div><strong>Employee Code / អត្តលេខ:</strong> EMP-0042</div>
-                <div><strong>Department / ផ្នែក:</strong> Sewing Line 3</div>
-                <div><strong>Current Contract / កិច្ចសន្យាបច្ចុប្បន្ន:</strong> FDC 6-Month</div>
-                <div><strong>Expiry Date / ផុតកំណត់:</strong> 31-Mar-2026</div>
-                <div><strong>Basic Salary / ប្រាក់ខែមូលដ្ឋាន:</strong> $245.00</div>
-              </div>
-
-              <div className="space-y-2 text-[11px]">
-                <p className="font-bold">Evaluation Criteria / លក្ខណៈវិនិច្ឆ័យវាយតម្លៃ:</p>
-                <table className="w-full border-collapse border border-slate-300 text-[10px]">
-                  <thead>
-                    <tr className="bg-slate-200">
-                      <th className="border p-1">No.</th>
-                      <th className="border p-1 text-left">Criteria / លក្ខខណ្ឌ</th>
-                      <th className="border p-1">Score (0-100)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className="border p-1 text-center">1</td>
-                      <td className="border p-1">Attendance & Punctuality (វត្តមាន និងភាពទៀងទាត់)</td>
-                      <td className="border p-1 text-center">98.5%</td>
-                    </tr>
-                    <tr>
-                      <td className="border p-1 text-center">2</td>
-                      <td className="border p-1">Sewing Productivity & Quality (ទិន្នផល និងគុណភាពដេរ)</td>
-                      <td className="border p-1 text-center">90 / 100</td>
-                    </tr>
-                    <tr>
-                      <td className="border p-1 text-center">3</td>
-                      <td className="border p-1">Factory Rules & Disciplinary (វិន័យ និងបទបញ្ជាផ្ទៃក្នុង)</td>
-                      <td className="border p-1 text-center">0 Warnings</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="grid grid-cols-2 gap-8 pt-4 text-center text-[10px]">
-                <div>
-                  <p className="font-bold">Line Supervisor Signature</p>
-                  <p className="text-slate-400 mt-8">(ហត្ថលេខាប្រធានផ្នែក)</p>
-                </div>
-                <div>
-                  <p className="font-bold">Factory / HR Manager Approval</p>
-                  <p className="text-slate-400 mt-8">(ហត្ថលេខា និងត្រាអ្នកគ្រប់គ្រង)</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* PDF Report Viewer Modal */}
+      <PdfViewerModal
+        isOpen={pdfModalState.isOpen}
+        onClose={() => setPdfModalState((prev) => ({ ...prev, isOpen: false }))}
+        url={pdfModalState.url}
+        title={pdfModalState.title}
+        subtitle={pdfModalState.subtitle}
+        filename={pdfModalState.filename}
+        isLoading={pdfModalState.isLoading}
+        errorMessage={pdfModalState.errorMessage}
+      />
 
       {/* Contract Progression Settings Modal */}
       <EmploymentContractStageSettingModal

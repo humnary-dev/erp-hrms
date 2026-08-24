@@ -11,6 +11,7 @@ import {
   submitMgmtDecision,
   batchRenewContracts,
   submitWorkerDecision,
+  printEvaluationCardsPdf,
 } from "@/lib/api/contractEvaluations";
 import {
   EmploymentContractStageSettingDTO,
@@ -121,5 +122,11 @@ export function useWorkerDecisionMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.all });
     },
+  });
+}
+
+export function usePrintEvaluationCardsMutation() {
+  return useMutation({
+    mutationFn: (employeeIds: string[]) => printEvaluationCardsPdf(employeeIds),
   });
 }

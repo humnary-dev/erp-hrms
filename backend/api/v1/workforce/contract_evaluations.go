@@ -228,3 +228,17 @@ type ContractWorkerDecisionRes struct {
 	Status    string `json:"status"`
 	IsRenewed bool   `json:"is_renewed"`
 }
+
+// ----------------------------------------------------------------------------
+// 6. Print Contract Evaluation Cards PDF Report
+// ----------------------------------------------------------------------------
+
+type ContractEvaluationPrintPdfReq struct {
+	g.Meta      `path:"/contracts/evaluations/print-pdf" method:"post" tags:"Contract Lifecycle" summary:"Generate a single PDF report of evaluation cards for selected employees"`
+	EmployeeIDs []string `json:"employee_ids" v:"required"`
+}
+
+type ContractEvaluationPrintPdfRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}

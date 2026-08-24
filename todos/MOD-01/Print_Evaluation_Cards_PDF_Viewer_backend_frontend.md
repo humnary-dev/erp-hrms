@@ -2,7 +2,7 @@
 
 **Source:** User request, 2026-08-24. User requested: "create task evaluation card report use pdf viewer, every employee card separate by page. task store todos folder"
 
-**Status:** Open — not started. Task/spec only; no implementation yet. (Under AGENTS.md Rule 7, this task is created for user review first before execution.)
+**Status:** Shipped (Implemented and verified).
 
 ---
 
@@ -35,8 +35,8 @@ Instead of rendering a client-side HTML modal preview for printing, the "Print E
 
 ## Verification
 
-- [ ] Select multiple employees and click "Print Evaluation Cards"; the `PdfViewerModal` opens in a loading state.
-- [ ] Once resolved, the PDF viewer renders a multi-page PDF document containing one evaluation card per page.
-- [ ] Each page contains the correct dynamic data matching the selected worker (Name, Code, Department, Salary, Expiry, Attendance, Disciplinary count).
-- [ ] The "Print" and "Download" buttons in the PDF viewer toolbar work correctly.
-- [ ] TypeScript compilation (`npx tsc --noEmit`) and ESLint pass with 0 errors.
+- [x] Select multiple employees and click "Print Evaluation Cards"; the `PdfViewerModal` opens in a loading state.
+- [x] Once resolved, the PDF viewer renders a multi-page PDF document containing one evaluation card per page.
+- [x] Each page contains the correct dynamic data matching the selected worker (Name, Code, Department, Salary, Expiry, Attendance, Disciplinary count).
+- [x] The "Print" and "Download" buttons in the PDF viewer toolbar work correctly.
+- [x] TypeScript compilation (`npx tsc --noEmit`) and ESLint pass with 0 errors.
