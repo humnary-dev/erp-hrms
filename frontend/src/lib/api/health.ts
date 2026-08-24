@@ -42,9 +42,16 @@ export async function checkServerHealth(): Promise<boolean> {
     // GoFrame response envelope or direct struct
     const payload = data && typeof data === "object" && "data" in data ? (data.data as HealthzResponse) : (data as HealthzResponse | null);
 
-    if (payload && (payload.status === "ok" || payload.status === "degraded")) {
+    if (payload && payload.status === "ok") {
       store.onHeartbeatSuccess();
       return true;
+    }
+
+    if (payload && payload.status === "degraded") {
+      store.onHeartbeatFailure(
+        payload.db_connected === false ? "Database unreachable" : "Server degraded"
+      );
+      return false;
     }
 
     store.onHeartbeatFailure("Invalid healthcheck response shape");
