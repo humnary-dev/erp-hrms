@@ -496,15 +496,15 @@ export default function ContractEvaluationBoard() {
                     className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
                   />
                 </th>
-                <th className="p-3">Employee ID</th>
-                <th className="p-3">Employee Name</th>
-                <th className="p-3">Location / Dept</th>
-                <th className="p-3">Current Contract</th>
-                <th className="p-3">Expiry Date</th>
-                <th className="p-3">Days Left</th>
-                <th className="p-3">Next Stage Suggestion</th>
-                <th className="p-3">Evaluation Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3 whitespace-nowrap">Employee ID</th>
+                <th className="p-3 whitespace-nowrap">Employee Name</th>
+                <th className="p-3 hidden xl:table-cell whitespace-nowrap">Location / Dept</th>
+                <th className="p-3 whitespace-nowrap">Current Contract</th>
+                <th className="p-3 whitespace-nowrap">Expiry Date</th>
+                <th className="p-3 whitespace-nowrap">Days Left</th>
+                <th className="p-3 whitespace-nowrap">Next Stage Suggestion</th>
+                <th className="p-3 whitespace-nowrap">Evaluation Status</th>
+                <th className="p-3 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -535,10 +535,10 @@ export default function ContractEvaluationBoard() {
                         />
                       </td>
 
-                      <td className="p-3 font-mono text-slate-800 dark:text-slate-200">{item.emp_code}</td>
-                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">{item.full_name}</td>
+                      <td className="p-3 font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap">{item.emp_code}</td>
+                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">{item.full_name}</td>
 
-                      <td className="p-3">
+                      <td className="p-3 hidden xl:table-cell">
                         <div className="font-medium text-slate-800 dark:text-slate-200">
                           {item.department?.name || "—"}
                         </div>
@@ -547,20 +547,20 @@ export default function ContractEvaluationBoard() {
                         </div>
                       </td>
 
-                      <td className="p-3">
+                      <td className="p-3 whitespace-nowrap">
                         <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {item.contract_type?.name || "Fixed Duration"}
                         </span>
-                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono whitespace-nowrap">
                           {formatCurrency(item.basic_salary)}
                         </div>
                       </td>
 
-                      <td className="p-3 font-mono font-medium text-slate-800 dark:text-slate-200">
+                      <td className="p-3 font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
                         {item.contract_to}
                       </td>
 
-                      <td className="p-3">
+                      <td className="p-3 whitespace-nowrap">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold ${
                             isUrgent
@@ -572,7 +572,7 @@ export default function ContractEvaluationBoard() {
                         </span>
                       </td>
 
-                      <td className="p-3">
+                      <td className="p-3 whitespace-nowrap">
                         {item.is_udc_cap_reached ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
                             Auto-UDC (Permanent)
@@ -584,7 +584,7 @@ export default function ContractEvaluationBoard() {
                         )}
                       </td>
 
-                      <td className="p-3">
+                      <td className="p-3 whitespace-nowrap">
                         {item.evaluation_status ? (
                           <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                             {item.evaluation_status}
@@ -594,7 +594,7 @@ export default function ContractEvaluationBoard() {
                         )}
                       </td>
 
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => handleOpenScoring(item)}
