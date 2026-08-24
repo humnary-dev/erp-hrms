@@ -28,6 +28,7 @@ import PersonalPiiTab from "./tabs/PersonalPiiTab";
 import FamilyMembersTab from "./tabs/FamilyMembersTab";
 import ContractHistoryTab from "./tabs/ContractHistoryTab";
 import CompensationHistoryTab from "./tabs/CompensationHistoryTab";
+import BankAccountsTab from "./tabs/BankAccountsTab";
 import OrgChartTab from "./tabs/OrgChartTab";
 import DisciplinaryRecordsTab from "./tabs/DisciplinaryRecordsTab";
 import DocumentVaultTab from "./tabs/DocumentVaultTab";
@@ -40,11 +41,12 @@ const TABS = [
   { id: "pii", label: "1. Personal & PII" },
   { id: "contract", label: "2. Contract History" },
   { id: "comp", label: "3. Position & Comp" },
-  { id: "org", label: "4. Org Chart" },
-  { id: "disc", label: "5. Disciplinary Records" },
-  { id: "family", label: "6. Family Members" },
-  { id: "docs", label: "7. Document Vault" },
-  { id: "education", label: "8. Education & License" },
+  { id: "bank", label: "4. Bank Accounts" },
+  { id: "org", label: "5. Org Chart" },
+  { id: "disc", label: "6. Disciplinary Records" },
+  { id: "family", label: "7. Family Members" },
+  { id: "docs", label: "8. Document Vault" },
+  { id: "education", label: "9. Education & License" },
 ];
 
 function calculateAge(dobStr?: string): { age: string; rawDob: string } {
@@ -426,6 +428,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
           {activeTab === "pii" && <PersonalPiiTab employee={employee} />}
           {activeTab === "contract" && <ContractHistoryTab employee={employee} />}
           {activeTab === "comp" && <CompensationHistoryTab employee={employee} />}
+          {activeTab === "bank" && <BankAccountsTab employee={employee} />}
           {activeTab === "org" && <OrgChartTab employee={employee} />}
           {activeTab === "disc" && <DisciplinaryRecordsTab employee={employee} />}
           {activeTab === "family" && <FamilyMembersTab employee={employee} />}

@@ -24,9 +24,13 @@ func (s *positionCompensationService) PositionList(ctx context.Context, req *v1.
 		if err := EnsureEmployeeVisible(ctx, req.ID); err != nil {
 			return apierr.NotFound(err.Error())
 		}
+		// Order the still-open row (valid_to IS NULL) first regardless of valid_from: a same-day
+		// change closes the previous row and opens a new one with an identical valid_from date, and
+		// OrderDesc("valid_from") alone leaves their relative order undefined on a tie — the caller
+		// (frontend CompensationHistoryTab) relies on index 0 being the current row.
 		rows, err := dbkit.ScopeEmployeeOwned(ctx, dbkit.Model(ctx, "position_history"), "employee_id").
 			Where("employee_id", req.ID).
-			OrderDesc("valid_from").
+			Order("valid_to IS NULL DESC, valid_from DESC").
 			All()
 		if err != nil {
 			return fmt.Errorf("position history: %w", err)

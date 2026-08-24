@@ -65,5 +65,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/v1/workforce/:path*", "/api/v1/auth/:path*"],
+  matcher: ["/api/v1/workforce/:path*", "/api/v1/auth/:path*", "/healthz"],
 };

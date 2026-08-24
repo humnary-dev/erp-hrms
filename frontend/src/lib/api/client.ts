@@ -1,4 +1,5 @@
 import { getAccessToken, getRefreshToken, getTenantId, getUserRole, setAccessToken, setRefreshToken } from "./session";
+import { useConnectionStore } from "@/store/useConnectionStore";
 
 /**
  * GoFrame's default response middleware wraps every handler result as
@@ -32,9 +33,12 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1/workforce"
  *  under it — login/refresh/logout requests need this instead of the workforce-prefixed default. */
 const AUTH_BASE_URL = "/api/v1/auth";
 
+
 export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   query?: Record<string, string | number | boolean | undefined | null>;
   body?: unknown;
+  /** Timeout in ms. Default 10000ms (10s). Set to 0 to disable. */
+  timeoutMs?: number;
   /** Skip the automatic 401 -> refresh -> retry cycle (used by the refresh call itself, and by
    *  every /auth/* call — a 401 from /auth/login itself means "wrong credentials", not "expired
    *  token", so it must never trigger a refresh attempt). */
@@ -89,7 +93,7 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { query, body, skipAuthRetry, rawBody, headers, baseUrl, ...rest } = options;
+  const { query, body, skipAuthRetry, rawBody, headers, baseUrl, timeoutMs = 10000, signal, ...rest } = options;
 
   const requestHeaders = new Headers(headers);
   if (!rawBody) requestHeaders.set("Content-Type", "application/json");
@@ -106,11 +110,45 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   const accessToken = getAccessToken();
   if (accessToken) requestHeaders.set("Authorization", `Bearer ${accessToken}`);
 
-  const response = await fetch(buildUrl(path, query, baseUrl), {
-    ...rest,
-    headers: requestHeaders,
-    body: rawBody ? (body as BodyInit | undefined) : body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const controller = new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  if (timeoutMs > 0) {
+    timeoutId = setTimeout(() => controller.abort(new Error("Request timed out")), timeoutMs);
+  }
+  if (signal) {
+    signal.addEventListener("abort", () => controller.abort(signal.reason));
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query, baseUrl), {
+      ...rest,
+      headers: requestHeaders,
+      body: rawBody ? (body as BodyInit | undefined) : body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (fetchErr: unknown) {
+    if (timeoutId) clearTimeout(timeoutId);
+    const errMsg = fetchErr instanceof Error ? fetchErr.message : "Network request failed";
+    // Flip disconnected state immediately on network / timeout errors
+    if (typeof window !== "undefined") {
+      useConnectionStore.getState().setDisconnected(true, errMsg);
+    }
+    throw new ApiError(
+      errMsg || "Unable to reach the server. Please check your network connection.",
+      -1,
+      0
+    );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+
+  // 502/503/504 Bad Gateway or Service Unavailable signals server down
+  if (response.status >= 502 && response.status <= 504) {
+    if (typeof window !== "undefined") {
+      useConnectionStore.getState().setDisconnected(true, `Server returned HTTP ${response.status}`);
+    }
+  }
 
   const envelope = (await response.json().catch(() => null)) as GoFrameEnvelope<T> | null;
 
@@ -134,6 +172,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       response.status,
       fieldErrors
     );
+  }
+
+  // If server responded cleanly and was previously disconnected, recover state
+  if (typeof window !== "undefined" && useConnectionStore.getState().isDisconnected) {
+    useConnectionStore.getState().onHeartbeatSuccess();
   }
 
   return envelope.data;

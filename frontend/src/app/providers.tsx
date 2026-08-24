@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { getQueryClient } from "@/lib/queryClient";
 import { ConfirmDialogProvider } from "@/hooks/useConfirmDialog";
 import { DependencyBlockedProvider } from "@/hooks/useDependencyBlockedDialog";
+import { ServerDisconnectProvider } from "@/components/providers/ServerDisconnectProvider";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 
 function ThemeSync() {
@@ -29,12 +30,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfirmDialogProvider>
-        <DependencyBlockedProvider>
-          <ThemeSync />
-          {children}
-        </DependencyBlockedProvider>
-      </ConfirmDialogProvider>
+      <ServerDisconnectProvider>
+        <ConfirmDialogProvider>
+          <DependencyBlockedProvider>
+            <ThemeSync />
+            {children}
+          </DependencyBlockedProvider>
+        </ConfirmDialogProvider>
+      </ServerDisconnectProvider>
     </QueryClientProvider>
   );
 }
