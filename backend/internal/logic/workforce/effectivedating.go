@@ -138,25 +138,30 @@ func ApplyPositionChange(ctx context.Context, in PositionChangeInput) error {
 		skillSettingRow, err := dbkit.Model(ctx, "tbl_payment_setting").
 			Where("code", "SKILL_BONUS").
 			One()
-		if err == nil && !skillSettingRow.IsEmpty() {
-			settingID := skillSettingRow["id"].String()
-			_, _ = dbkit.Model(ctx, "tbl_employee_payment_setting").
-				Where("employee_id", in.EmployeeID).
-				Where("payment_setting_id", settingID).
-				WhereNull("valid_to").
-				Data(g.Map{"valid_to": closeDate}).
-				Update()
+		if err != nil || skillSettingRow.IsEmpty() {
+			return fmt.Errorf("effectivedating: SKILL_BONUS master setting missing: %w", err)
+		}
+		settingID := skillSettingRow["id"].String()
+		if _, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
+			Where("employee_id", in.EmployeeID).
+			Where("payment_setting_id", settingID).
+			WhereNull("valid_to").
+			Data(g.Map{"valid_to": closeDate}).
+			Update(); err != nil {
+			return fmt.Errorf("effectivedating: close previous skill bonus row: %w", err)
+		}
 
-			_, _ = dbkit.Model(ctx, "tbl_employee_payment_setting").
-				Data(g.Map{
-					"employee_id":        in.EmployeeID,
-					"payment_setting_id": settingID,
-					"value":              *in.SkillBonus,
-					"valid_from":         in.ValidFrom,
-					"change_reason":      in.ChangeReason,
-					"created_by":         reqctx.UserID(ctx),
-					"tenant_id":          reqctx.TenantID(ctx),
-				}).Insert()
+		if _, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
+			Data(g.Map{
+				"employee_id":        in.EmployeeID,
+				"payment_setting_id": settingID,
+				"value":              *in.SkillBonus,
+				"valid_from":         in.ValidFrom,
+				"change_reason":      in.ChangeReason,
+				"created_by":         reqctx.UserID(ctx),
+				"tenant_id":          reqctx.TenantID(ctx),
+			}).Insert(); err != nil {
+			return fmt.Errorf("effectivedating: insert new skill bonus row: %w", err)
 		}
 	}
 
@@ -164,25 +169,30 @@ func ApplyPositionChange(ctx context.Context, in PositionChangeInput) error {
 		posSettingRow, err := dbkit.Model(ctx, "tbl_payment_setting").
 			Where("code", "POSITION_BONUS").
 			One()
-		if err == nil && !posSettingRow.IsEmpty() {
-			settingID := posSettingRow["id"].String()
-			_, _ = dbkit.Model(ctx, "tbl_employee_payment_setting").
-				Where("employee_id", in.EmployeeID).
-				Where("payment_setting_id", settingID).
-				WhereNull("valid_to").
-				Data(g.Map{"valid_to": closeDate}).
-				Update()
+		if err != nil || posSettingRow.IsEmpty() {
+			return fmt.Errorf("effectivedating: POSITION_BONUS master setting missing: %w", err)
+		}
+		settingID := posSettingRow["id"].String()
+		if _, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
+			Where("employee_id", in.EmployeeID).
+			Where("payment_setting_id", settingID).
+			WhereNull("valid_to").
+			Data(g.Map{"valid_to": closeDate}).
+			Update(); err != nil {
+			return fmt.Errorf("effectivedating: close previous position bonus row: %w", err)
+		}
 
-			_, _ = dbkit.Model(ctx, "tbl_employee_payment_setting").
-				Data(g.Map{
-					"employee_id":        in.EmployeeID,
-					"payment_setting_id": settingID,
-					"value":              *in.PositionBonus,
-					"valid_from":         in.ValidFrom,
-					"change_reason":      in.ChangeReason,
-					"created_by":         reqctx.UserID(ctx),
-					"tenant_id":          reqctx.TenantID(ctx),
-				}).Insert()
+		if _, err := dbkit.Model(ctx, "tbl_employee_payment_setting").
+			Data(g.Map{
+				"employee_id":        in.EmployeeID,
+				"payment_setting_id": settingID,
+				"value":              *in.PositionBonus,
+				"valid_from":         in.ValidFrom,
+				"change_reason":      in.ChangeReason,
+				"created_by":         reqctx.UserID(ctx),
+				"tenant_id":          reqctx.TenantID(ctx),
+			}).Insert(); err != nil {
+			return fmt.Errorf("effectivedating: insert new position bonus row: %w", err)
 		}
 	}
 

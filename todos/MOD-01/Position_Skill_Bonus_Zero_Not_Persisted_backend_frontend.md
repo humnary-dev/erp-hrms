@@ -3,7 +3,16 @@
 **Source:** User, 2026-08-24: "Yes, employee id = 'EMP-00014', I gave both bonus both, in Card
 below basic_wage_monthly, both of them are zero, you create task store todos folder"
 
-**Status:** Open — not started. Task/spec only; no implementation yet.
+**Status:** [x] Partially addressed (2026-08-24).
+- `ApplyPositionChange` (`effectivedating.go`) now fails loud (returns an error) instead of
+  silently skipping when the `SKILL_BONUS`/`POSITION_BONUS` master row is missing from
+  `tbl_payment_setting` — closes the "silent write failure" root cause.
+- `seed_payment_settings.sql` added at repo root with the full pay-component catalog (from the
+  migration's column comment) for the dev tenant — needs to actually be run against the DB, and
+  ideally relocated into `manifest/sql/seed/` (or a proper migration) for consistency with
+  `dev_seed.sql` rather than living as a loose root-level script.
+- Still open: whether `tbl_payment_setting` should be auto-seeded per tenant at provisioning time,
+  and whether staging/prod tenants could have the same gap (see Open Questions below).
 
 ---
 
