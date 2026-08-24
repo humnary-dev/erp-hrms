@@ -171,6 +171,7 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/contracts/batch-renew":                      {RoleHRAdmin, RoleSystemAdmin},
 	"GET:/api/v1/workforce/contracts/my-pending-offer":                  {RoleHRAdmin, RoleSystemAdmin, RoleEmployee},
 	"POST:/api/v1/workforce/contracts/evaluations/:id/worker-decision":  {RoleHRAdmin, RoleSystemAdmin, RoleEmployee},
+	"POST:/api/v1/workforce/contracts/evaluations/print-pdf":            {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
 
 	// Plant Registration (Statutory Company Info)
 	"PATCH:/api/v1/workforce/plants/:id":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
