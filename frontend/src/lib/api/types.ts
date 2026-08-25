@@ -1112,7 +1112,15 @@ export interface SaveNotificationRulesRequest {
   }>;
 }
 
-export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "DISCIPLINARY" | "CONTRACT_EVALUATION" | "EMPLOYEE_LIST";
+export type TemplateType =
+  | "CONTRACT"
+  | "TERMINATION_LETTER"
+  | "DISCIPLINARY"
+  | "CONTRACT_EVALUATION"
+  | "EMPLOYEE_LIST"
+  | "EMPLOYEE_ID_CARD"
+  | "LABOR_MINISTRY_CERTIFICATION"
+  | "NSSF_FORM";
 
 export interface EmployeeExportReq {
   reason_code: string;

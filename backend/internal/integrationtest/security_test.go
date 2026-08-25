@@ -295,6 +295,45 @@ func TestBulkExportAndPIIErasure(t *testing.T) {
 		}
 	})
 
+	t.Run("upload and list EMPLOYEE_ID_CARD, LABOR_MINISTRY_CERTIFICATION, and NSSF_FORM templates", func(t *testing.T) {
+		reportTypes := []struct {
+			name string
+			typ  string
+		}{
+			{name: "Test Employee ID Card", typ: "EMPLOYEE_ID_CARD"},
+			{name: "Test Labor Ministry Certificate", typ: "LABOR_MINISTRY_CERTIFICATION"},
+			{name: "Test NSSF Form", typ: "NSSF_FORM"},
+		}
+
+		for _, rt := range reportTypes {
+			uploadEnv := testutil.RequestMultipart(t, "/api/v1/workforce/templates", hrAdminToken,
+				map[string]string{
+					"name": rt.name,
+					"type": rt.typ,
+				},
+				"file", rt.typ+".odt", []byte("PK\x03\x04mock content"))
+			if uploadEnv.Code != 0 {
+				t.Fatalf("upload %s template: code=%d message=%s", rt.typ, uploadEnv.Code, uploadEnv.Message)
+			}
+
+			listEnv := testutil.Request(t, "GET", "/api/v1/workforce/templates?type="+rt.typ, hrAdminToken, nil)
+			if listEnv.Code != 0 {
+				t.Fatalf("list %s templates: code=%d message=%s", rt.typ, listEnv.Code, listEnv.Message)
+			}
+			var listRes struct {
+				Data []struct {
+					ID   string `json:"id"`
+					Name string `json:"name"`
+					Type string `json:"type"`
+				} `json:"data"`
+			}
+			testutil.DecodeData(t, listEnv, &listRes)
+			if len(listRes.Data) == 0 || listRes.Data[0].Type != rt.typ {
+				t.Fatalf("expected template of type %s in list, got %+v", rt.typ, listRes.Data)
+			}
+		}
+	})
+
 	t.Run("PII erasure pseudonymizes national_id and retains the employment shell", func(t *testing.T) {
 		env := testutil.Request(t, "DELETE", "/api/v1/workforce/employees/"+emp.ID+"/pii", hrAdminToken, map[string]any{
 			"reason": "DPDP erasure request — integration test",

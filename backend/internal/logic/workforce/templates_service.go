@@ -71,7 +71,7 @@ func mapTemplateListItems(ctx context.Context, rows gdb.Result) ([]v1.TemplateLi
 // via tbl_employment_contract.template_id.
 func validateSlotFields(templateType, terminationType string) error {
 	switch templateType {
-	case "CONTRACT", "DISCIPLINARY", "CONTRACT_EVALUATION", "EMPLOYEE_LIST":
+	case "CONTRACT", "DISCIPLINARY", "CONTRACT_EVALUATION", "EMPLOYEE_LIST", "EMPLOYEE_ID_CARD", "LABOR_MINISTRY_CERTIFICATION", "NSSF_FORM":
 		if terminationType != "" {
 			return apierr.Validation("termination_type must be empty when type=" + templateType)
 		}
@@ -150,7 +150,7 @@ func convertAndStorePdf(ctx context.Context, tenantID, filename string, content 
 func insertTemplateRow(ctx context.Context, tenantID, name, otherName, templateType, terminationType, path, pdfPath, mimeType, uploadedBy string, overriddenByAdmin bool) (string, error) {
 	var id string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" || templateType == "CONTRACT_EVALUATION" || templateType == "EMPLOYEE_LIST" {
+		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" || templateType == "CONTRACT_EVALUATION" || templateType == "EMPLOYEE_LIST" || templateType == "EMPLOYEE_ID_CARD" || templateType == "LABOR_MINISTRY_CERTIFICATION" || templateType == "NSSF_FORM" {
 			q := dbkit.Model(ctx, "tbl_template").
 				Where("type", templateType).
 				Where("is_current", true)

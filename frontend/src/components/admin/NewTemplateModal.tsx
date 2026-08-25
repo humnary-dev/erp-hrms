@@ -19,6 +19,9 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "DISCIPLINARY", label: "Disciplinary Record (លិខិតព្រមាន / 纪律处分)" },
   { value: "CONTRACT_EVALUATION", label: "Contract Evaluation Card (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា / 合同评估卡)" },
   { value: "EMPLOYEE_LIST", label: "Employee List Export (បញ្ជីបុគ្គលិក / 员工花名册)" },
+  { value: "EMPLOYEE_ID_CARD", label: "Employee ID Card (ប័ណ្ណសម្គាល់ខ្លួនបុគ្គលិក / 员工工牌)" },
+  { value: "LABOR_MINISTRY_CERTIFICATION", label: "Job Certification for Labor Ministry (លិខិតបញ្ជាក់ការងារជូនក្រសួងការងារ / 劳工部工作证明)" },
+  { value: "NSSF_FORM", label: "NSSF Form (ទម្រង់ ប.ស.ស. / 社保申报表)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -96,12 +99,67 @@ Attendance Rate: {{attendance_rate}}
 Score: {{score}}
 Disciplinary Count: {{disciplinary_count}}`;
 
+const EMPLOYEE_ID_CARD_SAMPLE = `Company: {{company_name}}
+Employee Code: {{emp_code}}
+Full Name: {{full_name}}
+Gender: {{gender}}
+Date of Birth: {{date_of_birth}}
+National ID: {{national_id}}
+Position: {{position}}
+Department: {{department}}
+Plant: {{plant}}
+Production Line: {{line}}
+Join Date: {{join_date}}
+Issued Date: {{issued_date}}`;
+
+const LABOR_MINISTRY_CERTIFICATION_SAMPLE = `Company Legal Name: {{company_legal_name}}
+Company Name (Khmer): {{company_name_khmer}}
+Company Address: {{company_address}}
+Company TIN: {{company_tin}}
+Company Registration No: {{company_registration_no}}
+Enterprise Nature: {{enterprise_nature}}
+Owner Name: {{owner_name}}
+General Manager Name: {{general_manager_name}}
+HR Manager Name: {{hr_manager_name}}
+Employee Code: {{emp_code}}
+Employee Full Name: {{full_name}}
+Gender: {{gender}}
+Date of Birth: {{date_of_birth}}
+National ID: {{national_id}}
+Position: {{position}}
+Department: {{department}}
+Join Date: {{join_date}}
+Basic Wage: {{basic_wage_monthly}}
+Contract Type: {{contract_type}}
+Generated Date: {{generated_date}}`;
+
+const NSSF_FORM_SAMPLE = `Company Legal Name: {{company_legal_name}}
+Company Name (Khmer): {{company_name_khmer}}
+Company Address: {{company_address}}
+Company TIN: {{company_tin}}
+Company Registration No: {{company_registration_no}}
+HR Manager Name: {{hr_manager_name}}
+Employee Code: {{emp_code}}
+Employee Full Name: {{full_name}}
+Gender: {{gender}}
+Date of Birth: {{date_of_birth}}
+National ID: {{national_id}}
+NSSF No: {{nssf_no}}
+Join Date: {{join_date}}
+Position: {{position}}
+Department: {{department}}
+Basic Wage: {{basic_wage_monthly}}
+Issued Date: {{issued_date}}`;
+
 const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   CONTRACT: CONTRACT_SAMPLE,
   TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
   DISCIPLINARY: DISCIPLINARY_SAMPLE,
   CONTRACT_EVALUATION: CONTRACT_EVALUATION_SAMPLE,
   EMPLOYEE_LIST: EMPLOYEE_LIST_SAMPLE,
+  EMPLOYEE_ID_CARD: EMPLOYEE_ID_CARD_SAMPLE,
+  LABOR_MINISTRY_CERTIFICATION: LABOR_MINISTRY_CERTIFICATION_SAMPLE,
+  NSSF_FORM: NSSF_FORM_SAMPLE,
 };
 
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {
@@ -217,7 +275,11 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Upload New Template
               </h3>
-              <p className="text-[11px] text-slate-500">Add .doc, .docx, or .odt template with variable placeholders</p>
+              <p className="text-[11px] text-slate-500">
+                {category === "EMPLOYEE_LIST"
+                  ? "Add an .xlsx, .xls, or .csv template with a header row"
+                  : "Add .doc, .docx, or .odt template with variable placeholders"}
+              </p>
             </div>
           </div>
           <button
@@ -353,6 +415,12 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
                   ? "Termination Letter Merge Fields (Copy & Paste to your document):"
                   : category === "CONTRACT_EVALUATION"
                   ? "Contract Evaluation Merge Fields (Copy & Paste to your document):"
+                  : category === "EMPLOYEE_ID_CARD"
+                  ? "Employee ID Card Merge Fields (Copy & Paste to your document):"
+                  : category === "LABOR_MINISTRY_CERTIFICATION"
+                  ? "Labor Ministry Certification Merge Fields (Copy & Paste to your document):"
+                  : category === "NSSF_FORM"
+                  ? "NSSF Form Merge Fields (Copy & Paste to your document):"
                   : "Contract Merge Fields (Copy & Paste to your document):"}
               </span>
               <pre className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 bg-slate-50 dark:bg-slate-950 font-mono text-[11px] text-slate-700 dark:text-slate-300 max-h-40 overflow-y-auto whitespace-pre">

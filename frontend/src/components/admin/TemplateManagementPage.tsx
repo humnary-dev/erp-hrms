@@ -43,6 +43,9 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "DISCIPLINARY", label: "Disciplinary Record (លិខិតព្រមាន / 纪律处分)" },
   { value: "CONTRACT_EVALUATION", label: "Contract Evaluation Card (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា / 合同评估卡)" },
   { value: "EMPLOYEE_LIST", label: "Employee List Export (បញ្ជីបុគ្គលិក / 员工花名册)" },
+  { value: "EMPLOYEE_ID_CARD", label: "Employee ID Card (ប័ណ្ណសម្គាល់ខ្លួនបុគ្គលិក / 员工工牌)" },
+  { value: "LABOR_MINISTRY_CERTIFICATION", label: "Job Certification for Labor Ministry (លិខិតបញ្ជាក់ការងារជូនក្រសួងការងារ / 劳工部工作证明)" },
+  { value: "NSSF_FORM", label: "NSSF Form (ទម្រង់ ប.ស.ស. / 社保申报表)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four
@@ -355,6 +358,9 @@ export default function TemplateManagementPage() {
           <option value="DISCIPLINARY">Disciplinary Records</option>
           <option value="CONTRACT_EVALUATION">Contract Evaluation Cards</option>
           <option value="EMPLOYEE_LIST">Employee List Exports</option>
+          <option value="EMPLOYEE_ID_CARD">Employee ID Cards</option>
+          <option value="LABOR_MINISTRY_CERTIFICATION">Labor Ministry Certifications</option>
+          <option value="NSSF_FORM">NSSF Forms</option>
         </select>
 
         {isSystemAdmin && (
