@@ -1,0 +1,358 @@
+{
+  "common": {
+    "cancel": "បោះបង់",
+    "save": "រក្សាទុក",
+    "delete": "លុប",
+    "edit": "កែសម្រួល",
+    "add": "បន្ថែម",
+    "search": "ស្វែងរក",
+    "loading": "កំពុងផ្ទុក...",
+    "noData": "គ្មានទិន្នន័យ",
+    "required": "ទាមទារ",
+    "reset": "កំណត់ឡើងវិញ",
+    "close": "បិទ",
+    "confirm": "បញ្ជាក់",
+    "selectAll": "ជ្រើសរើសទាំងអស់",
+    "deselectAll": "មិនជ្រើសរើសទាំងអស់",
+    "apply": "អនុវត្ត",
+    "saving": "កំពុងរក្សាទុក..."
+  },
+  "header": {
+    "globalAudit": "កំណត់ហេតុពិធីការជុំវិញ",
+    "logOut": "ចាកចេញ",
+    "role": "តួនាទី៖",
+    "devSession": "សម័យអភិវឌ្ឍន៍ (គ្មានការចូល)",
+    "noToken": "គ្មានថូខេន",
+    "expired": "ផុតកំណត់",
+    "useToken": "ប្រើថូខេន",
+    "mintTokenInstruction": "បង្កើតថូខេនសម្រាប់ {role} (ពី backend/):",
+    "switchRbacDevRole": "ប្តូរតួនាទី RBAC សម័យអភិវឌ្ឍន៍",
+    "devJwtStatus": "ស្ថានភាពថូខេន JWT អភិវឌ្ឍន៍ — ចុចដើម្បីបិទភ្ជាប់ថូខេនថ្មី",
+    "globalSystemAuditTrail": "កំណត់ហេតុប្រព័ន្ធជុំវិញ (SYSTEM_ADMIN តែប៉ុណ្ណោះ)"
+  },
+  "workforce": {
+    "columns": {
+      "empCode": "ID បុគ្គលិក",
+      "badgeNo": "លេខកាតសម្គាល់",
+      "lastName": "ឈ្មោះបុគ្គលិក",
+      "preferredName": "ឈ្មោះខ្មែរ",
+      "gender": "ភេទ",
+      "age": "អាយុ",
+      "province": "ខេត្ត/រាជធានី",
+      "joinDate": "ថ្ងៃចូលបម្រើការងារ",
+      "hrUser": "អ្នកបង្កើត",
+      "deptName": "ផ្នែក និងខ្សែសង្វាក់",
+      "position": "មុខតំណែង",
+      "grade": "កម្រិតថ្នាក់",
+      "costCenter": "មជ្ឈមណ្ឌលចំណាយ",
+      "status": "ស្ថានភាពការងារ",
+      "shiftGroup": "វេនការងារ",
+      "basicWage": "ប្រាក់ឈ្នួលគោល",
+      "overtimeWage": "ប្រាក់ឈ្នួលថែមម៉ោង",
+      "positionBonus": "ប្រាក់ឧបត្ថម្ភមុខតំណែង",
+      "skillBonus": "ប្រាក់ជំនាញ",
+      "performanceBonus": "ប្រាក់លើកទឹកចិត្ត",
+      "transpAllowance": "ថ្លៃធ្វើដំណើរ",
+      "attendAllowance": "ប្រាក់រង្វាន់វត្តមាន",
+      "seniorityBonus": "ប្រាក់អតីតភាពការងារ"
+    },
+    "categories": {
+      "core": "ព័ត៌មានផ្ទាល់ខ្លួន",
+      "org": "អង្គការលេខ និងទីតាំង",
+      "employment": "ប្រាក់ឈ្នួល និងកិច្ចសន្យា",
+      "allowance": "ប្រាក់ឧបត្ថម្ភ និងរង្វាន់",
+      "contact": "ទំនាក់ទំនង"
+    },
+    "customizeTableColumns": "ប្តូរជម្រើសជួរឈរតារាង",
+    "searchColumnNames": "ស្វែងរកឈ្មោះជួរឈរ...",
+    "resetToDefaults": "កំណត់ជួរឈរតារាងទៅលំនាំដើមវិញ។",
+    "savedColumnPreferences": "រក្សាទុកជម្រើសជួរឈរទៅប្រវត្តិរូបរបស់អ្នក។",
+    "saveProfileChanges": "រក្សាទុកការផ្លាស់ប្តូរប្រវត្តិរូប",
+    "applySaveProfile": "អនុវត្ត និងរក្សាទុកប្រវត្តិរូប",
+    "visible": "មើលឃើញ",
+    "hidden": "លាក់"
+  },
+  "personalPii": {
+    "maritalStatuses": {
+      "SINGLE": "នៅលីវ",
+      "MARRIED": "រៀបការ",
+      "DIVORCED": "លែងលះ",
+      "WIDOWED": "ពោះម៉ាយ/មេម៉ាយ"
+    },
+    "genders": {
+      "MALE": "ប្រុស",
+      "FEMALE": "ស្រី",
+      "OTHER": "ផ្សេងៗ"
+    },
+    "emergencyRelationships": {
+      "SPOUSE": "ប្តី-ប្រពន្ធ",
+      "PARENT": "ឪពុក-ម្តាយ",
+      "CHILD": "កូន",
+      "SIBLING": "បងប្អូន",
+      "RELATIVE": "សាច់ញាតិ",
+      "FRIEND": "មិត្តភក្តិ",
+      "OTHER": "ផ្សេងៗ"
+    },
+    "labels": {
+      "sexGender": "ភេទ",
+      "bloodType": "ប្រភេទឈាម",
+      "nationality": "សញ្ជាតិ",
+      "maritalStatusField": "ស្ថានភាពអាពាហ៍ពិពាហ៍",
+      "nssfCard": "ប.ស.ស",
+      "laborBook": "សៀវភៅការងារ",
+      "preferredName": "ឈ្មោះខ្មែរ",
+      "emergencyContactRel": "ទំនាក់ទំនង",
+      "nonExpat": "ជនជាតិនៃប្រទេស",
+      "expat": "ជនបរទេស",
+      "englishPassportName": "ឈ្មោះលើប៉ាសប៉ូតអង់គ្លេស",
+      "nationalId": "អត្តសញ្ញាណប័ណ្ណជាតិ (AES-256 KMS)",
+      "dateOfBirth": "ថ្ងៃខែឆ្នាំកំណើត",
+      "identityDetails": "ព័ត៌មានអត្តសញ្ញាណ",
+      "contactAddress": "អាសយដ្ឋានទំនាក់ទំនង",
+      "employmentExtras": "ព័ត៌មានការងារបន្ថែម",
+      "piiProtectionActive": "ការការពារ PII មកពីកម្រិតវាល (AES-256 KMS encrypted)។ ការចូលប្រើត្រូវបានកត់ត្រាក្នុងកំណត់ហេតុ។",
+      "piiErased": "PII សិទ្ធិលុបបានប្រតិបត្តិ — ស្ថានភាព pseudonymized តាមច្បាប់កំពុងធ្វើការ។",
+      "biometricTerminalEnrollment": "ចុះឈ្មោះស្កែនម្រាមដៃ",
+      "changeReason": " سببកំណត់ហេតុបម្រែបម្រួល (ទាមទារសម្រាប់កំណត់ហេតុអនុលោម)",
+      "currentResidentialAddress": "អាសយដ្ឋានបច្ចុប្បន្ន (ផ្ទះ ផ្លូវ ភូមិ សង្កាត់ ខណ្ឌ ខេត្ត)",
+      "birthAddress": "អាសយដ្ឋាន / ទីកន្លែងកំណើត (សម្រាប់ក្រសួង និងរបាយការណ៍កិច្ចសន្យា)",
+      "residencyTaxClassification": "ប្រភពលំនៅដ្ឋាន និងប្រភេទពន្ធ",
+      "primaryMobile": "ទូរស័ព្ទចម្បង",
+      "secondaryMobile": "ទូរស័ព្ទបន្ទាប់",
+      "emergencyContactName": "ឈ្មោះទំនាក់ទំនងអាសន្ន",
+      "emergencyContactMobile": "លេខទូរស័ព្ទទំនាក់ទំនងអាសន្ន",
+      "country": "ប្រទេស",
+      "provinceState": "ខេត្ត / រដ្ឋ",
+      "payFrequency": "ប្រភេទបង់ប្រាក់",
+      "reportsTo": "របាយការណ៍ទៅ (នាយក)",
+      "hazardousDuty": "សំណុំបែបផុនគ្រោះថ្នាក់"
+    },
+    "selectRelationship": "— ជ្រើសរើសទំនាក់ទំនង —",
+    "selectNationality": "ជ្រើសរើសសញ្ជាតិ..."
+  },
+  "family": {
+    "types": {
+      "SPOUSE": "ប្តី/ប្រពន្ធ",
+      "CHILD": "កូន",
+      "FATHER": "ឪពុក",
+      "MOTHER": "ម្តាយ"
+    },
+    "labels": {
+      "familyMemberType": "ទំនាក់ទំនង",
+      "dateOfBirthFamily": "ថ្ងៃខែឆ្នាំកំណើត",
+      "fullName": "ឈ្មោះ",
+      "khmerChineseName": "ឈ្មោះជាភាសាជាតិ",
+      "telephone": "លេខទូរស័ព្ទ",
+      "occupationJob": "មុខរបរ",
+      "livesTogether": "រស់នៅជាមួយគ្នា",
+      "livesTogetherContext": " — ទាមទារសម្រាប់ការបន្ថយពន្ធជូនភរិយា",
+      "taxDependent": "បន្ទុកពន្ធ"
+    },
+    "addFamilyMember": "បន្ថែមសមាជិកគ្រួសារ",
+    "editFamilyMember": "កែសម្រួលសមាជិកគ្រួសារ",
+    "addMember": "បន្ថែមសមាជិក",
+    "saveChanges": "រក្សាទុកការផ្លាស់ប្តូរ",
+    "totalFamily": "សមាជិកគ្រួសារសរុប",
+    "taxDependents": "អ្នកពឹងផ្អែកលើពន្ធ",
+    "childrenCount": "ចំនួនកូន",
+    "spouseStatus": "ស្ថានភាពប្តី/ប្រពន្ធ",
+    "noneRegistered": "គ្មានកំណត់ត្រា",
+    "eligibleTaxDependent": "សិទ្ធិពឹងផ្អែកលើពន្ធ",
+    "nonDependent": "មិនពឹងផ្អែក",
+    "loadingFamilyRecords": "កំពុងផ្ទុកកំណត់ត្រាគ្រួសារ...",
+    "noFamilyMembersRegistered": "គ្មានសមាជិកគ្រួសារកំណត់ត្រា"
+  },
+  "contractStage": {
+    "title": "គោលនយោបាយកិច្ចសន្យា",
+    "labels": {
+      "probationDuration": "រយៈពេលសាកល្បង",
+      "fdcRenewalDuration": "បន្តកិច្ចសន្យា FDC",
+      "cumulativeFdcCap": "កម្រិតអតិបរមា FDC",
+      "fdcBridgeDuration": "រយៈពេលបណ្តោះអាសន្ន",
+      "autoConvertToPermanent": "បំបែកទៅជា UDC អចិន្ត្រៃយ៍នៅពេលដល់កម្រិត ២៤ខែ",
+      "probationType": "ប្រភេទសាកល្បង",
+      "standardFdcType": "ប្រភេទ FDC ស្តង់ដារ",
+      "permanentUdcType": "ប្រភេទ UDC អចិន្ត្រៃយ៍"
+    },
+    "statutoryLawNote": "ច្បាប់ការងារកម្ពុជា មាត្រា ៦៧៖ កិច្ចសន្យាកំណត់រយៈពេលជាប់ៗគ្នា (FDC) មិនអាចលើស ២៤ខែ (២ឆ្នាំ) បានទេ។ ពេលដល់កម្រិតនេះ កិច្ចសន្យានឹងបំបែកទៅជា UDC អចិន្ត្រៃយ៍។"
+  },
+  "contractEval": {
+    "title": "ផ្ទាំងវាយតម្លៃកិច្ចសន្យា",
+    "labels": {
+      "supervisorPerformanceScoring": "ការវាយតម្លៃថ្នាក់លើ",
+      "managementContractDecision": "ការសម្រេចរបស់ថ្នាក់ដឹកនាំ",
+      "confirmBatchRenewal": "ដំណើរការបន្តកិច្ចសន្យាជាក្រុម",
+      "supervisorScore": "ពិន្ទុ",
+      "batchAuditChangeReason": " سببកំណត់ហេតុបម្រែបម្រួលក្រុម",
+      "directContractExecution": "ប្រតិបត្តិកិច្ចសន្យាយ៉ាងរហ័ស",
+      "directContractExecutionDesc": "ដាក់ចូលកិច្ចសន្យាថ្មីដោយមិនរងចាំ ESS",
+      "permanentUdcAutoConversions": "បំបែកទៅជា UDC អចិន្ត្រៃយ៍ដោយស្វ័យប្រវត្តិ",
+      "standardFdcRenewals": "បន្តកិច្ចសន្យា FDC ស្តង់ដារ",
+      "proposedBasicMonthlySalary": "ប្រាក់ខែគោលស្នើ ($)",
+      "attendanceRate": "អត្រាវត្តមាន (%)",
+      "supervisorRecommendation": "សំណើថ្នាក់លើ",
+      "supervisorNotes": "កំណត់សម្គាល់ថ្នាក់លើ"
+    },
+    "options": {
+      "recommendRenewal": "បន្តកិច្ចសន្យា",
+      "recommendRenewalWithPromotion": "បន្ត + ដំឡើងតួនាទី",
+      "doNotRenew": "បញ្ចប់កិច្ចសន្យា",
+      "approveFdcRenewal": "យល់ព្រមបន្តកិច្ចសន្យា",
+      "approvePermanentUdc": "បន្តកិច្ចសន្យាអចិន្ត្រៃយ៍",
+      "terminateAtExpiry": "មិនបន្ត / បញ្ចប់កិច្ចសន្យា"
+    },
+    "submitReview": "ដាក់សំណើវាយតម្លៃ",
+    "confirmDecision": "បញ្ជាក់ការសម្រេច",
+    "executing": "កំពុងប្រតិបត្តិ...",
+    "selectedWorkers": "បុគ្គលិកដែលបានជ្រើសរើស",
+    "executeRenewals": "បន្តកិច្ចសន្យា {count}",
+    "processing": "កំពុងដំណើរការ...",
+    "progressionRules": "គោលនយោបាយកិច្ចសន្យា",
+    "printEvaluationCards": "បោះពុំកាតវាយតម្លៃ",
+    "syncEvaluationQueue": "ធ្វើសមកាលកម្មជួរវាយតម្លៃ",
+    "batchRenew": "បន្តកិច្ចសន្យាជាក្រុម"
+  },
+  "templates": {
+    "types": {
+      "contract": "កិច្ចសន្យាការងារ",
+      "terminationLetter": "លិខិតបញ្ចប់ការងារ"
+    },
+    "terminationTypes": {
+      "terminated": "បញ្ចប់ការងារ",
+      "resigned": "លាឈប់",
+      "abandonment": "បោះបង់ការងារ",
+      "redundant": "លើសតម្រូវការ"
+    },
+    "labels": {
+      "templateNameEnglish": "ឈ្មោះទម្រង់គំរូ (អង់គ្លេស)",
+      "khmerAlternateName": "ឈ្មោះខ្មែរ",
+      "templateCategory": "ប្រភេទទម្រង់គំរូ",
+      "terminationReason": " سببបញ្ចប់កិច្ចសន្យា"
+    },
+    "pageTitle": "ទម្រង់គំរូឯកសារ",
+    "breadcrumb": "ទម្រង់គំរូ និងសំណុំបែបបទ",
+    "filterType": "តម្រងប្រភេទ",
+    "crossTenantView": "មើលទូលំទូលាយ (រោងចក្រទាំងអស់)",
+    "selectReason": "ជ្រើសរើស سبب...",
+    "newTemplate": "ទម្រង់គំរូថ្មី",
+    "overrideTemplate": "ធ្វើឱ្យទម្រង់គំរូឡើងវិញ",
+    "saveTemplate": "រក្សាទុកទម្រង់គំរូ",
+    "templateFileRequired": "ឯកសារទម្រង់គំរូ (.odt, .doc, .docx រហូតដល់ 15MB) *"
+  },
+  "contractForm": {
+    "titleAdd": "បន្ថែមប្រភេទកិច្ចសន្យាការងារថ្មី",
+    "titleEdit": "កែសម្រួលប្រភេទកិច្ចសន្យាការងារ",
+    "subtitle": "កំណត់រយៈពេលកិច្ចសន្យា ប្រាក់ខែគោល និងគោលនយោបាយកិច្ចសន្យាបន្ត។",
+    "labels": {
+      "contractCode": "កូដកិច្ចសន្យា",
+      "duration": "រយៈពេល (ខែ)",
+      "durationNote": "0 ឬទទេ = អចិន្ត្រៃយ៍ (UDC)",
+      "englishName": "ឈ្មោះអង់គ្លេស",
+      "khmerChineseName": "ឈ្មោះភាសាខ្មែរ",
+      "defaultBasicMonthlyWage": "ប្រាក់ខែគោលបរិមាណ ($)",
+      "nextContractProgressionRule": "ដំណាក់កាលកិច្ចសន្យាបន្ត",
+      "nextContractProgressionDesc": "ពេលបុគ្គលិកបញ្ចប់ដំណាក់កាលនេះដោយជោគជ័យ ស្នើប្រភេទកិច្ចសន្យាបន្ទាប់ដោយស្វ័យប្រវត្តិ។",
+      "nextContractType": "ប្រភេទកិច្ចសន្យាបន្ទាប់",
+      "nextContractTypeNone": "គ្មាន / គោលនយោបាយស្វ័យប្រវត្តិ (កម្រិតស្តង់ដារ)",
+      "printTemplate": "ទម្រង់គំរូបោះពុ៌",
+      "activeStatus": "ស្ថានភាពសកម្ម",
+      "activeStatusDesc": "អាចប្រើប្រាស់សម្រាប់ការចុះឈ្មោះ និងបន្តកិច្ចសន្យា"
+    },
+    "buttons": {
+      "createContractType": "បង្កើតប្រភេទកិច្ចសន្យា",
+      "saveChanges": "រក្សាទុកការផ្លាស់ប្តូរ"
+    }
+  },
+  "coreShared": {
+    "contractTypes": {
+      "udcPermanent": "កិច្ចសន្យាការងារមិនកំណត់រយះពេល (UDC Permanent)",
+      "fdc06m": "កិច្ចសន្យាការងារមានកម្រិតរយះពេល ៦ខែ (FDC 6M)",
+      "fdc12m": "កិច្ចសន្យាការងារមានកម្រិតរយះពេល ១២ខែ (FDC 12M)",
+      "probation03m": "កិច្ចសន្យាសាកល្បងការងារ ៣ខែ (Probation)",
+      "apprentice02m": "កិច្ចសន្យាហ្វឹកហាត់ការងារ (Apprenticeship)"
+    },
+    "nationalities": {
+      "cambodian": "កម្ពុជា",
+      "vietnamese": "វៀតណាម",
+      "chinese": "ចិន",
+      "thai": "ថៃ",
+      "filipino": "ហ្វីលីពីន",
+      "malaysian": "ម៉ាឡេស៊ី",
+      "indonesian": "ឥណ្ឌូនេស៊ី",
+      "myanmar": "មីយ៉ាន់ម៉ា",
+      "lao": "ឡាវ",
+      "japanese": "ជប៉ុន",
+      "korean": "កូរ៉េ",
+      "singaporean": "សិង្ហបុរី"
+    },
+    "entities": {
+      "users": "អ្នកប្រើ និងគណនី",
+      "plants": "រោងចក្រ និងឯកតា",
+      "departments": "ផ្នែក និងអង្គភាពរង",
+      "lines": "ខ្សែសង្វាក់ផលិតកម្ម",
+      "costCenters": "មជ្ឈមណ្ឌលចំណាយ និងគណនេយ្យ",
+      "contracts": "កិច្ចសន្យាការងារ",
+      "positions": "ការគ្រប់គ្រងមុខតំណែង",
+      "grades": "ថ្នាក់ប្រាក់ខែ និងអាជ្ញាធរ",
+      "skills": "ជំនាញ និងសមត្ថភាព",
+      "unions": "សមាគមការងារ",
+      "nationalities": "សញ្ជាតិ និងប្រទេសមេ",
+      "templates": "ទម្រង់គំរូឯកសារ និងសំណុំបែបបទ",
+      "biometrics": "ឧបករណ៍ហាសវែរជីវមាត្រ",
+      "shifts": "វេនមេ",
+      "attendanceRules": "ការវត្តមាន និងច្បាប់ OT",
+      "deptShifts": "ការផ្គូរផ្គងវេនផ្នែក",
+      "location": "ទីតាំង និងសហគារ"
+    },
+    "domains": {
+      "orgTitle": "អង្គការ និងរចនាសម្ព័ន្ធ",
+      "orgDescription": "ឋានានុក្រមក្រុមហ៊ុន រោងចក្រផលិតកម្ម ផ្នែក និងមជ្ឈមណ្ឌលចំណាយហិរញ្ញវត្ថុ",
+      "workforceTitle": "ការងារ និងកិច្ចសន្យា",
+      "workforceDescription": "ទម្រង់គំរូកិច្ចសន្យាតាមច្បាប់ គោលនយោបាយសាកល្បង និងការរៀបចំជំពូកសមាគមការងារ",
+      "timeDevicesTitle": "ពេលវេលា វេន និងឧបករណ៍ហាសវែរ",
+      "timeDevicesDescription": "ឧបករណ៍ចូលទ្វារ ហាសវែរជីវមាត្រ កាលវិភាគវេន និងច្បាប់ពិន័យមកយឺត",
+      "locationTitle": "សហគារ និងទីតាំង",
+      "locationDescription": "បរិវេណសហគាររាងកាយ សញ្ញាសំគាល់ទីតាំងភូគោគ្រាស និងព្រំដែនសហគារ"
+    },
+    "pageTitle": "ស្នាមមេគ្រប់គ្រងកណ្តាល",
+    "masterDirectory": "ថតមេ (កាត ១២)",
+    "rolePermissionsMatrix": "ម៉ាទ្រីសសិទ្ធិតួនាទី (ម៉ូឌុល ១៥)",
+    "closeWindow": "បិទវីនដូ"
+  },
+  "language": {
+    "en": "English",
+    "km": "ភាសាខ្មែរ",
+    "zh": "中文",
+    "switchLanguage": "ប្តូរភាសា"
+  },
+  "preferences": {
+    "title": "ការកំណត់",
+    "subtitle": "គ្រប់គ្រងប្រវត្តិរូបគណនី និងការកំណត់បង្ហាញរបស់អ្នក។",
+    "avatar": {
+      "title": "រូបភាព",
+      "description": "ចុចលើរូបភាពដើម្បីបង្ហោះរូបភាពថ្មី។ PNG ឬ JPG អតិបរមា 5MB។",
+      "uploading": "កំពុងបង្ហោះ...",
+      "uploadFailed": "បរាជ័យក្នុងការបង្ហោះ។",
+      "invalidFile": "ឯកសារត្រូវតែជារូបភាពតិចជាង 5MB។"
+    },
+    "displayName": {
+      "title": "ឈ្មោះបង្ហាញ",
+      "description": "ឈ្មោះដែលបង្ហាញក្នុងរបារកម្មវិធី និងទូទាំងកម្មវិធី។",
+      "placeholder": "ឈ្មោះបង្ហាញរបស់អ្នក",
+      "save": "រក្សាទុក",
+      "saved": "បានរក្សាទុក",
+      "saving": "កំពុងរក្សាទុក..."
+    },
+    "language": {
+      "title": "ភាសា",
+      "description": "ជ្រើសរើសភាសាសម្រាប់ផ្ទៃខាងក្នុង។ ការផ្លាស់ប្តូរអនុវត្តភ្លាមៗ។",
+      "english": "អង់គ្លេស"
+    },
+    "rowsPerPage": {
+      "title": "ចំនួនជួរដេកក្នុងមួយទំព័រ",
+      "description": "ចំនួនជួរដេកលំនំនដែលបង្ហាញក្នុងតារាងទូទាំងកម្មវិធី។"
+    },
+    "loading": "កំពុងផ្ទុកការកំណត់...",
+    "loadFailed": "បរាជ័យក្នុងការផ្ទុកការកំណត់។"
+  }
+}

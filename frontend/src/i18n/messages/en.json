@@ -1,0 +1,358 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search",
+    "loading": "Loading...",
+    "noData": "No data",
+    "required": "Required",
+    "reset": "Reset",
+    "close": "Close",
+    "confirm": "Confirm",
+    "selectAll": "Select All",
+    "deselectAll": "Deselect All",
+    "apply": "Apply",
+    "saving": "Saving..."
+  },
+  "header": {
+    "globalAudit": "Global Audit",
+    "logOut": "Log out",
+    "role": "Role:",
+    "devSession": "Dev Session (no login)",
+    "noToken": "no token",
+    "expired": "expired",
+    "useToken": "Use Token",
+    "mintTokenInstruction": "Mint a token for {role} (from backend/):",
+    "switchRbacDevRole": "Switch RBAC Dev Role",
+    "devJwtStatus": "Dev JWT bearer token status — click to paste a freshly-minted one",
+    "globalSystemAuditTrail": "Global System Audit Trail (SYSTEM_ADMIN only)"
+  },
+  "workforce": {
+    "columns": {
+      "empCode": "Employee ID",
+      "badgeNo": "Badge No",
+      "lastName": "Full Name [EN]",
+      "preferredName": "Other / Khmer Name",
+      "gender": "Gender",
+      "age": "Age",
+      "province": "Province / City",
+      "joinDate": "Date of Joined",
+      "hrUser": "HR User / Created By",
+      "deptName": "Department & Line",
+      "position": "Job Title / Position",
+      "grade": "Grade / Level",
+      "costCenter": "Cost Center",
+      "status": "Employment Status",
+      "shiftGroup": "Shift Group",
+      "basicWage": "Basic Wage",
+      "overtimeWage": "Overtime Basic Wage",
+      "positionBonus": "Position Bonus",
+      "skillBonus": "Skill Bonus",
+      "performanceBonus": "Performance Bonus",
+      "transpAllowance": "Transportation Allowance",
+      "attendAllowance": "Attendance Allowance",
+      "seniorityBonus": "Seniority Bonus"
+    },
+    "categories": {
+      "core": "Identity & Demographics",
+      "org": "Organization & Placement",
+      "employment": "Compensation & Contract",
+      "allowance": "Plant Allowances & Bonuses",
+      "contact": "Contact & Extra"
+    },
+    "customizeTableColumns": "Customize Table Columns",
+    "searchColumnNames": "Search column names...",
+    "resetToDefaults": "Reset table columns to factory defaults.",
+    "savedColumnPreferences": "Saved column preferences to your user profile.",
+    "saveProfileChanges": "Save Profile Changes",
+    "applySaveProfile": "Apply & Save Profile",
+    "visible": "Visible",
+    "hidden": "Hidden"
+  },
+  "personalPii": {
+    "maritalStatuses": {
+      "SINGLE": "Single",
+      "MARRIED": "Married",
+      "DIVORCED": "Divorced",
+      "WIDOWED": "Widowed"
+    },
+    "genders": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "emergencyRelationships": {
+      "SPOUSE": "Spouse",
+      "PARENT": "Parent",
+      "CHILD": "Child",
+      "SIBLING": "Sibling",
+      "RELATIVE": "Relative",
+      "FRIEND": "Friend",
+      "OTHER": "Other"
+    },
+    "labels": {
+      "sexGender": "Sex / Gender",
+      "bloodType": "Blood Type",
+      "nationality": "Nationality",
+      "maritalStatusField": "Marital Status",
+      "nssfCard": "NSSF Card No.",
+      "laborBook": "Labor Book No.",
+      "preferredName": "Preferred Name",
+      "emergencyContactRel": "Emergency Contact Relationship",
+      "nonExpat": "Non-Expat (Local)",
+      "expat": "Expat",
+      "englishPassportName": "English Passport Name",
+      "nationalId": "National ID (AES-256 KMS)",
+      "dateOfBirth": "Date of Birth",
+      "identityDetails": "Identity Details",
+      "contactAddress": "Contact & Residential Address",
+      "employmentExtras": "Employment Extras",
+      "piiProtectionActive": "Field-level PII protection active (AES-256 KMS encrypted). Access is audit logged.",
+      "piiErased": "PII Right-to-Erasure executed — statutory pseudonymized state active.",
+      "biometricTerminalEnrollment": "Biometric Terminal Enrollment",
+      "changeReason": "Change Reason (Mandatory for Compliance Audit)",
+      "currentResidentialAddress": "Current Residential Address (House, Street, Phum, Sangkat, Khan, Province)",
+      "birthAddress": "Address / Place of Birth (for Ministry & Contract Reports)",
+      "residencyTaxClassification": "Residency & Tax Classification",
+      "primaryMobile": "Primary Mobile",
+      "secondaryMobile": "Secondary Mobile",
+      "emergencyContactName": "Emergency Contact Name",
+      "emergencyContactMobile": "Emergency Contact Mobile",
+      "country": "Country",
+      "provinceState": "Province / State",
+      "payFrequency": "Pay Frequency",
+      "reportsTo": "Reports To (Supervisor)",
+      "hazardousDuty": "Hazardous Duty Flag"
+    },
+    "selectRelationship": "— Select Relationship —",
+    "selectNationality": "Select Nationality..."
+  },
+  "family": {
+    "types": {
+      "SPOUSE": "Spouse",
+      "CHILD": "Child",
+      "FATHER": "Father",
+      "MOTHER": "Mother"
+    },
+    "labels": {
+      "familyMemberType": "Family Member Type",
+      "dateOfBirthFamily": "Date of Birth",
+      "fullName": "Full Name",
+      "khmerChineseName": "Khmer / Chinese Name",
+      "telephone": "Telephone",
+      "occupationJob": "Occupation / Job",
+      "livesTogether": "Lives together with employee",
+      "livesTogetherContext": " — required for spouse tax allowance",
+      "taxDependent": "Qualifies as statutory tax deduction dependent"
+    },
+    "addFamilyMember": "Add Family Member",
+    "editFamilyMember": "Edit Family Member",
+    "addMember": "Add Member",
+    "saveChanges": "Save Changes",
+    "totalFamily": "Total Family",
+    "taxDependents": "Tax Dependents",
+    "childrenCount": "Children Count",
+    "spouseStatus": "Spouse Status",
+    "noneRegistered": "None registered",
+    "eligibleTaxDependent": "Eligible Tax Dependent",
+    "nonDependent": "Non-Dependent",
+    "loadingFamilyRecords": "Loading family records...",
+    "noFamilyMembersRegistered": "No Family Members Registered"
+  },
+  "contractStage": {
+    "title": "Contract Stage Progression Settings",
+    "labels": {
+      "probationDuration": "Probation Duration (Months)",
+      "fdcRenewalDuration": "Standard FDC Renewal Duration (Months)",
+      "cumulativeFdcCap": "Cumulative FDC Cap (Months)",
+      "fdcBridgeDuration": "FDC Bridge Duration (Months)",
+      "autoConvertToPermanent": "Auto-Convert to Permanent (UDC) at 24-Month Cap",
+      "probationType": "Probation Type",
+      "standardFdcType": "Standard FDC Type",
+      "permanentUdcType": "Permanent (UDC) Type"
+    },
+    "statutoryLawNote": "Cambodian Labor Law Article 67: Successive Fixed Duration Contracts (FDC) cannot exceed 24 months (2 years). Once this cumulative threshold is reached, the contract automatically converts into an Undetermined Duration Contract (UDC / Permanent)."
+  },
+  "contractEval": {
+    "title": "Contract Evaluation & Batch Renewal Board",
+    "labels": {
+      "supervisorPerformanceScoring": "Supervisor Performance Scoring",
+      "managementContractDecision": "Management Contract Decision",
+      "confirmBatchRenewal": "Confirm Batch Contract Renewal",
+      "supervisorScore": "Supervisor Score (0 - 100)",
+      "batchAuditChangeReason": "Batch Audit Change Reason",
+      "directContractExecution": "Direct Contract Execution",
+      "directContractExecutionDesc": "Instantly activate new contract without mobile ESS wait",
+      "permanentUdcAutoConversions": "Permanent (UDC) Auto-Conversions",
+      "standardFdcRenewals": "Standard FDC Renewals",
+      "proposedBasicMonthlySalary": "Proposed Basic Monthly Salary ($)",
+      "attendanceRate": "Attendance Rate (%)",
+      "supervisorRecommendation": "Supervisor Recommendation",
+      "supervisorNotes": "Supervisor Notes"
+    },
+    "options": {
+      "recommendRenewal": "Recommend Renewal",
+      "recommendRenewalWithPromotion": "Recommend Renewal with Promotion",
+      "doNotRenew": "Do Not Renew / End Contract",
+      "approveFdcRenewal": "Approve FDC Renewal",
+      "approvePermanentUdc": "Approve Permanent Contract UDC",
+      "terminateAtExpiry": "Non-Renewal / Terminate at Expiry"
+    },
+    "submitReview": "Submit Review",
+    "confirmDecision": "Confirm Decision",
+    "executing": "Executing...",
+    "selectedWorkers": "Selected Workers",
+    "executeRenewals": "Execute {count} Renewals",
+    "processing": "Processing...",
+    "progressionRules": "Progression Rules",
+    "printEvaluationCards": "Print Evaluation Cards",
+    "syncEvaluationQueue": "Sync Evaluation Queue",
+    "batchRenew": "Batch Renew"
+  },
+  "templates": {
+    "types": {
+      "contract": "Employment Contract",
+      "terminationLetter": "Termination Letter"
+    },
+    "terminationTypes": {
+      "terminated": "Terminated / Involuntary",
+      "resigned": "Resigned / Voluntary",
+      "abandonment": "Abandonment",
+      "redundant": "Redundant / Retrenchment"
+    },
+    "labels": {
+      "templateNameEnglish": "Template Name (English)",
+      "khmerAlternateName": "Khmer / Alternate Name",
+      "templateCategory": "Template Category",
+      "terminationReason": "Termination Reason"
+    },
+    "pageTitle": "Document Templates & PDF Engine",
+    "breadcrumb": "Document Templates & Forms",
+    "filterType": "Filter Type",
+    "crossTenantView": "Cross-Tenant View (All Factories)",
+    "selectReason": "Select reason...",
+    "newTemplate": "New Template",
+    "overrideTemplate": "Override Template",
+    "saveTemplate": "Save Template",
+    "templateFileRequired": "Template File (.odt, .doc, .docx up to 15MB) *"
+  },
+  "contractForm": {
+    "titleAdd": "Add New Employment Contract Type",
+    "titleEdit": "Edit Employment Contract Type",
+    "subtitle": "Configure contract duration, baseline wages, and next contract progression rules.",
+    "labels": {
+      "contractCode": "Contract Code",
+      "duration": "Duration (Months)",
+      "durationNote": "0 or blank = Indefinite (UDC / Permanent)",
+      "englishName": "English Name",
+      "khmerChineseName": "Khmer / Chinese Name",
+      "defaultBasicMonthlyWage": "Default Basic Monthly Wage ($)",
+      "nextContractProgressionRule": "Next Contract Progression Rule",
+      "nextContractProgressionDesc": "When workers successfully complete this contract stage, automatically suggest this next contract type.",
+      "nextContractType": "Next Contract Type",
+      "nextContractTypeNone": "None / Auto Policy (Standard Cap)",
+      "printTemplate": "Print Template",
+      "activeStatus": "Active Status",
+      "activeStatusDesc": "Available for workforce onboarding & contract renewals"
+    },
+    "buttons": {
+      "createContractType": "Create Contract Type",
+      "saveChanges": "Save Changes"
+    }
+  },
+  "coreShared": {
+    "contractTypes": {
+      "udcPermanent": "Undetermined Duration Contract (UDC Permanent)",
+      "fdc06m": "Fixed Duration Contract 6 Months (FDC - Art. 67)",
+      "fdc12m": "Fixed Duration Contract 12 Months (FDC Renewal)",
+      "probation03m": "Statutory Probationary Agreement (Art. 68)",
+      "apprentice02m": "Vocational Apprentice Agreement"
+    },
+    "nationalities": {
+      "cambodian": "Cambodian",
+      "vietnamese": "Vietnamese",
+      "chinese": "Chinese",
+      "thai": "Thai",
+      "filipino": "Filipino",
+      "malaysian": "Malaysian",
+      "indonesian": "Indonesian",
+      "myanmar": "Myanmar",
+      "lao": "Lao",
+      "japanese": "Japanese",
+      "korean": "Korean",
+      "singaporean": "Singaporean"
+    },
+    "entities": {
+      "users": "Users & Accounts",
+      "plants": "Plants & Factory Units",
+      "departments": "Departments & Sub-Units",
+      "lines": "Production Lines & Bays",
+      "costCenters": "Cost Centers & Accounting",
+      "contracts": "Employment Contracts",
+      "positions": "Position Management",
+      "grades": "Pay Grades & Ranks",
+      "skills": "Skills & Competencies",
+      "unions": "Labor Unions",
+      "nationalities": "Nationalities & Master Countries",
+      "templates": "Document Templates & Forms",
+      "biometrics": "Biometric Hardware Devices",
+      "shifts": "Master Shifts",
+      "attendanceRules": "Attendance & OT Rules",
+      "deptShifts": "Department Shift Mappings",
+      "location": "Locations & Facilities"
+    },
+    "domains": {
+      "orgTitle": "Organization & Structure",
+      "orgDescription": "Company hierarchy, manufacturing plants, departments, bays & financial cost centers",
+      "workforceTitle": "Employment & Contracts",
+      "workforceDescription": "Statutory contract templates, probation policies & labor union chapter setup",
+      "timeDevicesTitle": "Time, Shifts & Hardware Devices",
+      "timeDevicesDescription": "Gate terminals, biometric hardware, shift schedules & tardiness penalty rules",
+      "locationTitle": "Facilities & Location",
+      "locationDescription": "Physical campuses, geolocation markers & site facility boundaries"
+    },
+    "pageTitle": "Core-Shared Master Hub",
+    "masterDirectory": "Master Directory (12 Cards)",
+    "rolePermissionsMatrix": "Role Permissions Matrix (15 Modules)",
+    "closeWindow": "Close Window"
+  },
+  "language": {
+    "en": "English",
+    "km": "ភាសាខ្មែរ",
+    "zh": "中文",
+    "switchLanguage": "Switch Language"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "subtitle": "Manage your account profile and display settings.",
+    "avatar": {
+      "title": "Avatar",
+      "description": "Click the avatar to upload a new image. PNG or JPG, up to 5MB.",
+      "uploading": "Uploading...",
+      "uploadFailed": "Upload failed.",
+      "invalidFile": "File must be an image under 5MB."
+    },
+    "displayName": {
+      "title": "Display Name",
+      "description": "The name shown in the app bar and across the app.",
+      "placeholder": "Your display name",
+      "save": "Save",
+      "saved": "Saved",
+      "saving": "Saving..."
+    },
+    "language": {
+      "title": "Language",
+      "description": "Choose the interface language. Changes apply immediately.",
+      "english": "English"
+    },
+    "rowsPerPage": {
+      "title": "Rows Per Page",
+      "description": "The default number of rows shown in tables across the app."
+    },
+    "loading": "Loading preferences...",
+    "loadFailed": "Failed to load preferences."
+  }
+}

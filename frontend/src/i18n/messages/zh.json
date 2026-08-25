@@ -1,0 +1,358 @@
+{
+  "common": {
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "add": "添加",
+    "search": "搜索",
+    "loading": "加载中...",
+    "noData": "暂无数据",
+    "required": "必填",
+    "reset": "重置",
+    "close": "关闭",
+    "confirm": "确认",
+    "selectAll": "全选",
+    "deselectAll": "取消全选",
+    "apply": "应用",
+    "saving": "保存中..."
+  },
+  "header": {
+    "globalAudit": "全局审计",
+    "logOut": "退出登录",
+    "role": "角色：",
+    "devSession": "开发会话（未登录）",
+    "noToken": "无令牌",
+    "expired": "已过期",
+    "useToken": "使用令牌",
+    "mintTokenInstruction": "为 {role} 生成令牌（来自 backend/）：",
+    "switchRbacDevRole": "切换RBAC开发角色",
+    "devJwtStatus": "开发JWT令牌状态 — 点击粘贴新令牌",
+    "globalSystemAuditTrail": "全局系统审计日志（仅SYSTEM_ADMIN）"
+  },
+  "workforce": {
+    "columns": {
+      "empCode": "员工编号",
+      "badgeNo": "工牌号",
+      "lastName": "员工全名",
+      "preferredName": "别名/中文名",
+      "gender": "性别",
+      "age": "年龄",
+      "province": "省/市",
+      "joinDate": "入职日期",
+      "hrUser": "创建人",
+      "deptName": "部门与产线",
+      "position": "职位",
+      "grade": "等级",
+      "costCenter": "成本中心",
+      "status": "用工状态",
+      "shiftGroup": "班次",
+      "basicWage": "基本工资",
+      "overtimeWage": "加班基本工资",
+      "positionBonus": "职务津贴",
+      "skillBonus": "技能奖金",
+      "performanceBonus": "绩效奖金",
+      "transpAllowance": "交通补贴",
+      "attendAllowance": "出勤津贴",
+      "seniorityBonus": "工龄奖金"
+    },
+    "categories": {
+      "core": "身份与人口统计",
+      "org": "组织与岗位",
+      "employment": "薪酬与合同",
+      "allowance": "工厂津贴与奖金",
+      "contact": "联系与附加"
+    },
+    "customizeTableColumns": "自定义表格列",
+    "searchColumnNames": "搜索列名...",
+    "resetToDefaults": "将表格列重置为默认设置。",
+    "savedColumnPreferences": "已将列偏好保存到您的用户配置。",
+    "saveProfileChanges": "保存配置更改",
+    "applySaveProfile": "应用并保存配置",
+    "visible": "显示",
+    "hidden": "隐藏"
+  },
+  "personalPii": {
+    "maritalStatuses": {
+      "SINGLE": "未婚",
+      "MARRIED": "已婚",
+      "DIVORCED": "离异",
+      "WIDOWED": "丧偶"
+    },
+    "genders": {
+      "MALE": "男",
+      "FEMALE": "女",
+      "OTHER": "其他"
+    },
+    "emergencyRelationships": {
+      "SPOUSE": "配偶",
+      "PARENT": "父母",
+      "CHILD": "子女",
+      "SIBLING": "兄弟姐妹",
+      "RELATIVE": "亲属",
+      "FRIEND": "朋友",
+      "OTHER": "其他"
+    },
+    "labels": {
+      "sexGender": "性别",
+      "bloodType": "血型",
+      "nationality": "国籍",
+      "maritalStatusField": "婚姻状况",
+      "nssfCard": "社保号",
+      "laborBook": "劳工证",
+      "preferredName": "别名/中文名",
+      "emergencyContactRel": "关系",
+      "nonExpat": "本国员工",
+      "expat": "外籍人员",
+      "englishPassportName": "英文护照姓名",
+      "nationalId": "国民身份证（AES-256 KMS加密）",
+      "dateOfBirth": "出生日期",
+      "identityDetails": "身份信息",
+      "contactAddress": "联系方式与居住地址",
+      "employmentExtras": "雇用附加信息",
+      "piiProtectionActive": "字段级PII保护已启用（AES-256 KMS加密）。访问已被审计日志记录。",
+      "piiErased": "PII删除权已执行 — 法定化名状态已生效。",
+      "biometricTerminalEnrollment": "生物识别终端登记",
+      "changeReason": "变更原因（合规审计必填）",
+      "currentResidentialAddress": "当前居住地址（门牌号、街道、村、区、县、省）",
+      "birthAddress": "出生地址/出生地（用于劳工部及合同报告）",
+      "residencyTaxClassification": "居住身份与税务分类",
+      "primaryMobile": "主要手机号",
+      "secondaryMobile": "备用手机号",
+      "emergencyContactName": "紧急联系人姓名",
+      "emergencyContactMobile": "紧急联系电话",
+      "country": "国家",
+      "provinceState": "省/州",
+      "payFrequency": "发薪频率",
+      "reportsTo": "直属上级",
+      "hazardousDuty": "危险职责标识"
+    },
+    "selectRelationship": "— 选择关系 —",
+    "selectNationality": "选择国籍..."
+  },
+  "family": {
+    "types": {
+      "SPOUSE": "配偶",
+      "CHILD": "子女",
+      "FATHER": "父亲",
+      "MOTHER": "母亲"
+    },
+    "labels": {
+      "familyMemberType": "关系",
+      "dateOfBirthFamily": "出生日期",
+      "fullName": "姓名",
+      "khmerChineseName": "别名",
+      "telephone": "电话",
+      "occupationJob": "职业",
+      "livesTogether": "同住",
+      "livesTogetherContext": " — 配偶税收减免所需",
+      "taxDependent": "享受税收减免"
+    },
+    "addFamilyMember": "添加家庭成员",
+    "editFamilyMember": "编辑家庭成员",
+    "addMember": "添加成员",
+    "saveChanges": "保存更改",
+    "totalFamily": "家庭成员总数",
+    "taxDependents": "税收抚养人",
+    "childrenCount": "子女数量",
+    "spouseStatus": "配偶状态",
+    "noneRegistered": "未登记",
+    "eligibleTaxDependent": "符合税收减免条件",
+    "nonDependent": "非抚养人",
+    "loadingFamilyRecords": "正在加载家庭成员...",
+    "noFamilyMembersRegistered": "暂无家庭成员登记"
+  },
+  "contractStage": {
+    "title": "合同阶段递进设置",
+    "labels": {
+      "probationDuration": "试用期(月)",
+      "fdcRenewalDuration": "FDC续签期限(月)",
+      "cumulativeFdcCap": "FDC累计上限(月)",
+      "fdcBridgeDuration": "FDC过渡期(月)",
+      "autoConvertToPermanent": "达24个月上限时自动转为无固定期限合同(UDC)",
+      "probationType": "试用类型",
+      "standardFdcType": "标准FDC类型",
+      "permanentUdcType": "无固定期限(UDC)类型"
+    },
+    "statutoryLawNote": "柬埔寨劳动法第67条：连续固定期限合同（FDC）不得超过24个月（2年）。达到此累计上限后，合同自动转为无固定期限合同（UDC/长期）。"
+  },
+  "contractEval": {
+    "title": "合同评估与批量续签面板",
+    "labels": {
+      "supervisorPerformanceScoring": "主管绩效评分",
+      "managementContractDecision": "管理层合同决定",
+      "confirmBatchRenewal": "确认批量合同续签",
+      "supervisorScore": "主管评分(0-100)",
+      "batchAuditChangeReason": "批量审计变更原因",
+      "directContractExecution": "直接合同执行",
+      "directContractExecutionDesc": "无需等待移动端ESS即可立即激活新合同",
+      "permanentUdcAutoConversions": "无固定期限(UDC)自动转换",
+      "standardFdcRenewals": "标准FDC续签",
+      "proposedBasicMonthlySalary": "建议基本月薪($)",
+      "attendanceRate": "出勤率(%)",
+      "supervisorRecommendation": "主管建议",
+      "supervisorNotes": "主管备注"
+    },
+    "options": {
+      "recommendRenewal": "建议续签",
+      "recommendRenewalWithPromotion": "建议续签并晋升",
+      "doNotRenew": "不续签/终止合同",
+      "approveFdcRenewal": "批准FDC续签",
+      "approvePermanentUdc": "批准无固定期限合同(UDC)",
+      "terminateAtExpiry": "不续签/到期终止"
+    },
+    "submitReview": "提交评审",
+    "confirmDecision": "确认决定",
+    "executing": "执行中...",
+    "selectedWorkers": "已选员工",
+    "executeRenewals": "执行{count}项续签",
+    "processing": "处理中...",
+    "progressionRules": "递进规则",
+    "printEvaluationCards": "打印评估卡",
+    "syncEvaluationQueue": "同步评估队列",
+    "batchRenew": "批量续签"
+  },
+  "templates": {
+    "types": {
+      "contract": "劳动合同",
+      "terminationLetter": "解雇/离职证明"
+    },
+    "terminationTypes": {
+      "terminated": "非自愿终止",
+      "resigned": "自愿辞职",
+      "abandonment": "自离/擅离",
+      "redundant": "裁员/精简"
+    },
+    "labels": {
+      "templateNameEnglish": "模板名称（英文）",
+      "khmerAlternateName": "高棉名",
+      "templateCategory": "模板类别",
+      "terminationReason": "终止原因"
+    },
+    "pageTitle": "模板管理",
+    "breadcrumb": "文档模板与表单",
+    "filterType": "筛选类型",
+    "crossTenantView": "跨租户视图（所有工厂）",
+    "selectReason": "选择原因...",
+    "newTemplate": "新模板",
+    "overrideTemplate": "覆盖模板",
+    "saveTemplate": "保存模板",
+    "templateFileRequired": "模板文件（.odt, .doc, .docx，最大15MB）*"
+  },
+  "contractForm": {
+    "titleAdd": "添加新劳动合同类型",
+    "titleEdit": "编辑劳动合同类型",
+    "subtitle": "配置合同期限、基本工资及下一阶段合同递进规则。",
+    "labels": {
+      "contractCode": "合同编码",
+      "duration": "期限(月)",
+      "durationNote": "0或空白 = 无固定期限(UDC)",
+      "englishName": "英文名称",
+      "khmerChineseName": "中文名",
+      "defaultBasicMonthlyWage": "默认基本月薪($)",
+      "nextContractProgressionRule": "合同阶段递进规则",
+      "nextContractProgressionDesc": "当员工成功完成本阶段合同后，自动建议下一合同类型。",
+      "nextContractType": "下一合同类型",
+      "nextContractTypeNone": "无/自动策略（标准上限）",
+      "printTemplate": "打印模板",
+      "activeStatus": "启用状态",
+      "activeStatusDesc": "可用于员工入职和合同续签"
+    },
+    "buttons": {
+      "createContractType": "创建合同类型",
+      "saveChanges": "保存更改"
+    }
+  },
+  "coreShared": {
+    "contractTypes": {
+      "udcPermanent": "无固定期限劳动合同",
+      "fdc06m": "6个月固定期限合同(FDC)",
+      "fdc12m": "12个月固定期限合同(FDC续签)",
+      "probation03m": "法定试用期协议(第68条)",
+      "apprentice02m": "学徒协议"
+    },
+    "nationalities": {
+      "cambodian": "柬埔寨",
+      "vietnamese": "越南",
+      "chinese": "中国",
+      "thai": "泰国",
+      "filipino": "菲律宾",
+      "malaysian": "马来西亚",
+      "indonesian": "印度尼西亚",
+      "myanmar": "缅甸",
+      "lao": "老挝",
+      "japanese": "日本",
+      "korean": "韩国",
+      "singaporean": "新加坡"
+    },
+    "entities": {
+      "users": "用户与账户",
+      "plants": "工厂与单元",
+      "departments": "部门与子单元",
+      "lines": "生产线与工位",
+      "costCenters": "成本中心与会计",
+      "contracts": "劳动合同",
+      "positions": "职位管理",
+      "grades": "薪资等级与职级",
+      "skills": "技能与资质",
+      "unions": "工会",
+      "nationalities": "国籍与主国家",
+      "templates": "文档模板与表单",
+      "biometrics": "生物识别硬件设备",
+      "shifts": "主班次",
+      "attendanceRules": "出勤与加班规则",
+      "deptShifts": "部门班次映射",
+      "location": "地点与设施"
+    },
+    "domains": {
+      "orgTitle": "组织与架构",
+      "orgDescription": "公司层级结构、制造工厂、部门与财务成本中心",
+      "workforceTitle": "用工与合同",
+      "workforceDescription": "法定合同模板、试用期政策与工会组织设置",
+      "timeDevicesTitle": "时间、班次与硬件设备",
+      "timeDevicesDescription": "门禁终端、生物识别硬件、排班计划与迟到扣罚规则",
+      "locationTitle": "设施与地点",
+      "locationDescription": "物理园区、地理标记与厂区边界"
+    },
+    "pageTitle": "核心共享主控台",
+    "masterDirectory": "主目录（12张卡片）",
+    "rolePermissionsMatrix": "角色权限矩阵（15个模块）",
+    "closeWindow": "关闭窗口"
+  },
+  "language": {
+    "en": "English",
+    "km": "ភាសាខ្មែរ",
+    "zh": "中文",
+    "switchLanguage": "切换语言"
+  },
+  "preferences": {
+    "title": "首选项",
+    "subtitle": "管理您的账户资料和显示设置。",
+    "avatar": {
+      "title": "头像",
+      "description": "点击头像上传新图片。PNG 或 JPG，最大 5MB。",
+      "uploading": "上传中...",
+      "uploadFailed": "上传失败。",
+      "invalidFile": "文件必须是小于 5MB 的图片。"
+    },
+    "displayName": {
+      "title": "显示名称",
+      "description": "在应用栏和整个应用中显示的名称。",
+      "placeholder": "您的显示名称",
+      "save": "保存",
+      "saved": "已保存",
+      "saving": "保存中..."
+    },
+    "language": {
+      "title": "语言",
+      "description": "选择界面语言。更改立即生效。",
+      "english": "英语"
+    },
+    "rowsPerPage": {
+      "title": "每页行数",
+      "description": "应用中表格默认显示的行数。"
+    },
+    "loading": "正在加载首选项...",
+    "loadFailed": "加载首选项失败。"
+  }
+}

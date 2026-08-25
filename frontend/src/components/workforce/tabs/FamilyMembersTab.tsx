@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useLocale } from "@/i18n/provider";
 import { Employee } from "@/types/workforce";
 import { formatDate } from "@/lib/utils";
 import {
@@ -15,15 +17,12 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
-  X,
   Phone,
   Briefcase,
   Calendar,
   ShieldCheck,
 } from "lucide-react";
-import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
-import { useScrollLock } from "@/hooks/useScrollLock";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { useEmployeeFamilyQuery } from "@/hooks/useEmployeeSubResources";
@@ -33,13 +32,18 @@ import {
   useDeleteFamilyMemberMutation,
 } from "@/hooks/useEmployeeMutations";
 import { EmployeeFamilyMemberDTO, CreateFamilyMemberRequest } from "@/lib/api/types";
+import Modal from "@/components/ui/Modal";
 
-const FAMILY_TYPES: { value: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { value: "SPOUSE", label: "Spouse (ប្តី/ប្រពន្ធ / 配偶)", icon: Heart },
-  { value: "CHILD", label: "Child (កូន / 子女)", icon: Baby },
-  { value: "FATHER", label: "Father (ឪពុក / 父亲)", icon: Users },
-  { value: "MOTHER", label: "Mother (ម្តាយ / 母亲)", icon: Users },
-];
+// Family types powered by i18n — use getFamilyTypes(t, showEnglishTag)
+function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { value: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD"; label: string; icon: React.ComponentType<{ className?: string }> }[] {
+  const tag = (en: string) => showEnglishTag ? ` (${en})` : "";
+  return [
+    { value: "SPOUSE", label: t("SPOUSE") + tag("Spouse"), icon: Heart },
+    { value: "CHILD", label: t("CHILD") + tag("Child"), icon: Baby },
+    { value: "FATHER", label: t("FATHER") + tag("Father"), icon: Users },
+    { value: "MOTHER", label: t("MOTHER") + tag("Mother"), icon: Users },
+  ];
+}
 
 function calculateChildAge(dobStr?: string): number | null {
   if (!dobStr) return null;
@@ -60,6 +64,12 @@ const labelCls = "text-[11px] text-slate-600 dark:text-slate-400 block mb-1 font
 
 export default function FamilyMembersTab({ employee }: { employee: Employee }) {
   const { themeConfig } = useThemeConfig();
+  const tCommon = useTranslations("common");
+  const tFamily = useTranslations("family");
+  const tLabels = useTranslations("family.labels");
+  const tFamilyType = useTranslations("family.types");
+  const { showEnglishTag } = useLocale();
+  const familyTypes = useMemo(() => getFamilyTypes(tFamilyType, showEnglishTag), [tFamilyType, showEnglishTag]);
   const role = useUserRole();
   const canEdit = hasPermission(role, "employees:edit") && employee.status !== "TERMINATED";
 
@@ -71,8 +81,6 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<EmployeeFamilyMemberDTO | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  useScrollLock(isModalOpen);
 
   const [form, setForm] = useState<CreateFamilyMemberRequest>({
     family_type: "SPOUSE",
@@ -189,7 +197,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
       {/* Header & Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Total Family</p>
+          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">{tFamily("totalFamily")}</p>
           <div className="flex items-center gap-2 mt-1">
             <Users className={`w-4 h-4 ${themeConfig.textAccent}`} />
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{members.length}</p>
@@ -197,7 +205,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
         </div>
 
         <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Tax Dependents</p>
+          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">{tFamily("taxDependents")}</p>
           <div className="flex items-center gap-2 mt-1">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{taxDependentsCount}</p>
@@ -205,7 +213,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
         </div>
 
         <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Children Count</p>
+          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">{tFamily("childrenCount")}</p>
           <div className="flex items-center gap-2 mt-1">
             <Baby className="w-4 h-4 text-purple-500" />
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{childrenCount}</p>
@@ -213,11 +221,11 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
         </div>
 
         <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Spouse Status</p>
+          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">{tFamily("spouseStatus")}</p>
           <div className="flex items-center gap-2 mt-1">
             <Heart className="w-4 h-4 text-rose-500" />
             <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-              {spouseMember ? spouseMember.name : "None registered"}
+              {spouseMember ? spouseMember.name : tFamily("noneRegistered")}
             </p>
           </div>
         </div>
@@ -237,10 +245,10 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
           <button
             type="button"
             onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors shadow-xs"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Add Family Member</span>
+            <span>{tFamily("addFamilyMember")}</span>
           </button>
         )}
       </div>
@@ -249,7 +257,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
       {isLoading && (
         <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
           <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-          <p className="text-xs">Loading family records...</p>
+          <p className="text-xs">{tFamily("loadingFamilyRecords")}</p>
         </div>
       )}
 
@@ -264,7 +272,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
       {!isLoading && !isError && members.length === 0 && (
         <div className="text-center py-12 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8">
           <Users className="w-10 h-10 mx-auto text-slate-400 dark:text-slate-600 mb-3" />
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">No Family Members Registered</h4>
+          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{tFamily("noFamilyMembersRegistered")}</h4>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
             Register spouse, children, or parents to automatically calculate Cambodian salary tax dependent allowances.
           </p>
@@ -272,10 +280,10 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>Add First Family Member</span>
+              <span>{tFamily("addFamilyMember")}</span>
             </button>
           )}
         </div>
@@ -285,7 +293,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
       {!isLoading && !isError && members.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {members.map((member) => {
-            const typeConfig = FAMILY_TYPES.find((t) => t.value === member.family_type) || FAMILY_TYPES[0];
+            const typeConfig = familyTypes.find((t) => t.value === member.family_type) || familyTypes[0];
             const TypeIcon = typeConfig.icon;
             const childAge = member.family_type === "CHILD" ? calculateChildAge(member.date_of_birth) : null;
 
@@ -318,7 +326,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
                       <button
                         type="button"
                         onClick={() => openEditModal(member)}
-                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors"
+                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors cursor-pointer"
                         title="Edit family member"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -326,7 +334,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
                       <button
                         type="button"
                         onClick={() => setDeletingId(member.id)}
-                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition-colors"
+                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
                         title="Delete family member"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -390,12 +398,12 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
                   {member.is_tax_dependent ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
                       <CheckCircle2 className="w-3 h-3" />
-                      <span>Eligible Tax Dependent</span>
+                      <span>{tFamily("eligibleTaxDependent")}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
                       <XCircle className="w-3 h-3" />
-                      <span>Non-Dependent</span>
+                      <span>{tFamily("nonDependent")}</span>
                     </span>
                   )}
                 </div>
@@ -410,15 +418,15 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
                       <button
                         type="button"
                         onClick={() => setDeletingId(null)}
-                        className="px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 rounded bg-slate-200 dark:bg-slate-800"
+                        className="px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 rounded bg-slate-200 dark:bg-slate-800 cursor-pointer"
                       >
-                        Cancel
+                        {tCommon("cancel")}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(member.id)}
                         disabled={deleteMutation.isPending}
-                        className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded"
+                        className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded cursor-pointer"
                       >
                         {deleteMutation.isPending ? "Deleting..." : "Confirm Delete"}
                       </button>
@@ -432,167 +440,158 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
       )}
 
       {/* Add / Edit Family Member Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-[95vw] sm:w-[85vw] lg:w-[65vw] h-[92vh] sm:h-[85vh] lg:h-[80vh] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-150">
-            {/* Banded Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
-                  <Users className="w-4 h-4" />
-                </div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {editingMember ? "Edit Family Member" : "Add Family Member"}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingMember ? tFamily("editFamilyMember") : tFamily("addFamilyMember")}
+        subtitle={`${employee.lastName || ""} ${employee.firstName || ""}`.trim() || employee.empCode}
+        icon={<Users className="w-4 h-4" />}
+        size="fit"
+        className="sm:w-[480px]"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-3.5 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+            >
+              {tCommon("cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={createMutation.isPending || patchMutation.isPending}
+              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+            >
+              {(createMutation.isPending || patchMutation.isPending) && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              )}
+              <span>
+                {createMutation.isPending || patchMutation.isPending
+                  ? tCommon("saving")
+                  : editingMember
+                  ? tFamily("saveChanges")
+                  : tFamily("addMember")}
+              </span>
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {formError && (
+            <p className="text-xs text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-2 rounded border border-rose-200 dark:border-rose-800">
+              {formError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 gap-3">
+            {/* Family Member Type */}
+            <div>
+              <label className={labelCls}>{tLabels("familyMemberType")}</label>
+              <select
+                className={inputCls}
+                value={form.family_type}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    family_type: e.target.value as CreateFamilyMemberRequest["family_type"],
+                  })
+                }
               >
-                <X className="w-5 h-5" />
-              </button>
+                {familyTypes.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
-              {formError && (
-                <p className="text-xs text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-2 rounded border border-rose-200 dark:border-rose-800">
-                  {formError}
-                </p>
-              )}
+            {/* Date of Birth */}
+            <div>
+              <label className={labelCls}>{tLabels("dateOfBirthFamily")}</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={form.date_of_birth}
+                onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+              />
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Family Member Type */}
-                <div>
-                  <label className={labelCls}>Family Member Type (ទំនាក់ទំនង / 关系)</label>
-                  <select
-                    className={inputCls}
-                    value={form.family_type}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        family_type: e.target.value as CreateFamilyMemberRequest["family_type"],
-                      })
-                    }
-                  >
-                    {FAMILY_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            {/* Primary Full Name */}
+            <div>
+              <label className={labelCls}>{tLabels("fullName")}</label>
+              <input
+                className={inputCls}
+                placeholder="e.g. Sok Vanna"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
 
-                {/* Date of Birth */}
-                <div>
-                  <label className={labelCls}>Date of Birth (ថ្ងៃខែឆ្នាំកំណើត / 出生日期)</label>
-                  <input
-                    type="date"
-                    className={inputCls}
-                    value={form.date_of_birth}
-                    onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
-                  />
-                </div>
+            {/* Other / Native Name */}
+            <div>
+              <label className={labelCls}>{tLabels("khmerChineseName")}</label>
+              <input
+                className={inputCls}
+                placeholder="e.g. សុខ វណ្ណា"
+                value={form.other_name}
+                onChange={(e) => setForm({ ...form, other_name: e.target.value })}
+              />
+            </div>
 
-                {/* Primary Full Name */}
-                <div>
-                  <label className={labelCls}>Full Name (ឈ្មោះ / 姓名)</label>
-                  <input
-                    className={inputCls}
-                    placeholder="e.g. Sok Vanna"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  />
-                </div>
+            {/* Telephone */}
+            <div>
+              <label className={labelCls}>{tLabels("telephone")}</label>
+              <input
+                className={`${inputCls} font-mono`}
+                placeholder="e.g. 012 345 678"
+                value={form.telephone}
+                onChange={(e) => setForm({ ...form, telephone: e.target.value })}
+              />
+            </div>
 
-                {/* Other / Native Name */}
-                <div>
-                  <label className={labelCls}>Khmer / Chinese Name (ឈ្មោះជាភាសាជាតិ / 别名)</label>
-                  <input
-                    className={inputCls}
-                    placeholder="e.g. សុខ វណ្ណា"
-                    value={form.other_name}
-                    onChange={(e) => setForm({ ...form, other_name: e.target.value })}
-                  />
-                </div>
-
-                {/* Telephone */}
-                <div>
-                  <label className={labelCls}>Telephone (លេខទូរស័ព្ទ / 电话)</label>
-                  <input
-                    className={`${inputCls} font-mono`}
-                    placeholder="e.g. 012 345 678"
-                    value={form.telephone}
-                    onChange={(e) => setForm({ ...form, telephone: e.target.value })}
-                  />
-                </div>
-
-                {/* Occupation / Job */}
-                <div>
-                  <label className={labelCls}>Occupation / Job (មុខរបរ / 职业)</label>
-                  <input
-                    className={inputCls}
-                    placeholder="e.g. Housewife, Student, Farmer"
-                    value={form.job}
-                    onChange={(e) => setForm({ ...form, job: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              {/* Tax & Living Status Checkboxes */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="is_living_together"
-                    checked={form.is_living_together}
-                    onChange={(e) => setForm({ ...form, is_living_together: e.target.checked })}
-                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
-                  />
-                  <label htmlFor="is_living_together" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    Lives together with employee (រស់នៅជាមួយគ្នា / 同住) — required for spouse tax allowance
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="is_tax_dependent"
-                    checked={form.is_tax_dependent}
-                    onChange={(e) => setForm({ ...form, is_tax_dependent: e.target.checked })}
-                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
-                  />
-                  <label htmlFor="is_tax_dependent" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    Qualifies as statutory tax deduction dependent (បន្ទុកពន្ធ / 享受税收减免)
-                  </label>
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending || patchMutation.isPending}
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs"
-                >
-                  {createMutation.isPending || patchMutation.isPending
-                    ? "Saving..."
-                    : editingMember
-                    ? "Save Changes"
-                    : "Add Member"}
-                </button>
-              </div>
-            </form>
+            {/* Occupation / Job */}
+            <div>
+              <label className={labelCls}>{tLabels("occupationJob")}</label>
+              <input
+                className={inputCls}
+                placeholder="e.g. Housewife, Student, Farmer"
+                value={form.job}
+                onChange={(e) => setForm({ ...form, job: e.target.value })}
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          {/* Tax & Living Status Checkboxes */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="is_living_together"
+                checked={form.is_living_together}
+                onChange={(e) => setForm({ ...form, is_living_together: e.target.checked })}
+                className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              />
+              <label htmlFor="is_living_together" className="text-xs text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                {tLabels("livesTogether")}{tLabels("livesTogetherContext")}
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="is_tax_dependent"
+                checked={form.is_tax_dependent}
+                onChange={(e) => setForm({ ...form, is_tax_dependent: e.target.checked })}
+                className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              />
+              <label htmlFor="is_tax_dependent" className="text-xs text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                {tLabels("taxDependent")}
+              </label>
+            </div>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
