@@ -5,12 +5,14 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"io"
 	"time"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
+	"github.com/factoryhrms/hrms-backend/utility/mailmerge"
 	"github.com/factoryhrms/hrms-backend/utility/pdfconvert"
 	"github.com/factoryhrms/hrms-backend/utility/storage"
 	"github.com/gogf/gf/v2/database/gdb"
@@ -444,6 +446,19 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 
 		// Direct renewal execution if requested
 		if req.DirectExecute && req.MgmtDecision != "TERMINATE" {
+			targetContractTypeID := req.ProposedContractTypeID
+			if targetContractTypeID == "" {
+				sugg, err := SuggestNextContract(ctx, empID)
+				if err == nil && sugg.SuggestedContractType != nil {
+					targetContractTypeID = sugg.SuggestedContractType.ID
+				} else {
+					stage, _ := loadStageSetting(ctx)
+					if stage.PermanentContractTypeID != "" && (req.MgmtDecision == "AUTO_UDC" || evalRow["is_udc_cap_reached"].Bool()) {
+						targetContractTypeID = stage.PermanentContractTypeID
+					}
+				}
+			}
+
 			// Supersede old contract
 			_, _ = dbkit.Model(ctx, "tbl_employee_contract").Where("id", curContractID).Data(g.Map{
 				"status":     "RENEWED",
@@ -453,13 +468,13 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 
 			// Create new contract
 			var cTo *string
-			if req.ProposedEndDate != "" {
+			if req.ProposedEndDate != "" && req.MgmtDecision != "AUTO_UDC" {
 				cTo = &req.ProposedEndDate
 			}
 			newContract := g.Map{
 				"tenant_id":              reqctx.TenantID(ctx),
 				"employee_id":            empID,
-				"employment_contract_id": req.ProposedContractTypeID,
+				"employment_contract_id": targetContractTypeID,
 				"contract_from":          req.ProposedStartDate,
 				"contract_to":            cTo,
 				"basic_salary":           req.ProposedBasicSalary,
@@ -475,7 +490,7 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 
 			// Update employee profile
 			_, _ = dbkit.Model(ctx, "employees").Where("id", empID).Data(g.Map{
-				"employment_contract_id": req.ProposedContractTypeID,
+				"employment_contract_id": targetContractTypeID,
 				"basic_wage_monthly":     req.ProposedBasicSalary,
 				"updated_by":             reqctx.UserID(ctx),
 				"updated_at":             nowSQL(),
@@ -500,14 +515,8 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 		stage, _ := loadStageSetting(ctx)
 
 		for _, item := range req.Items {
-			// Supersede old active contract
-			_, _ = dbkit.Model(ctx, "tbl_employee_contract").Where("id", item.CurrentContractID).Data(g.Map{
-				"status":     "RENEWED",
-				"updated_by": userID,
-				"updated_at": nowSQL(),
-			}).Update()
-
-			// Check if permanent UDC or FDC
+			// Check if permanent UDC or FDC BEFORE superseding the active contract,
+			// because SuggestNextContract relies on inspecting the currently ACTIVE contract.
 			targetTypeID := item.TargetContractTypeID
 			if targetTypeID == "" {
 				sugg, err := SuggestNextContract(ctx, item.EmployeeID)
@@ -520,6 +529,13 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 					}
 				}
 			}
+
+			// Supersede old active contract
+			_, _ = dbkit.Model(ctx, "tbl_employee_contract").Where("id", item.CurrentContractID).Data(g.Map{
+				"status":     "RENEWED",
+				"updated_by": userID,
+				"updated_at": nowSQL(),
+			}).Update()
 
 			var cTo *string
 			if item.EndDate != "" {
@@ -762,13 +778,215 @@ func (s *positionCompensationService) ContractWorkerDecision(ctx context.Context
 	}, nil
 }
 
-// ContractEvaluationPrintPdf aggregates contract evaluation data for selected employees,
-// compiles it into a clean, bilingual A4 A4 HTML document, runs headless LibreOffice conversion
-// to produce a combined multi-page PDF (each employee on a fresh sheet), uploads it to S3,
-// and returns a presigned URL.
+// evaluationCardData is one employee's worth of fields for the evaluation card — shared by both
+// ContractEvaluationPrintPdf's built-in HTML card generator and its CONTRACT_EVALUATION
+// template-merge path, so the two can never drift into showing different values for the same
+// employee (the two rendering paths must agree on what "the card" says).
+type evaluationCardData struct {
+	EmployeeName      string
+	EmployeeCode      string
+	DepartmentLine    string
+	ContractName      string
+	ContractTo        string
+	SalaryStr         string
+	AttendanceRate    float64
+	AttendanceRateStr string
+	ScoreStr          string
+	DisciplinaryCount int
+}
+
+func loadEvaluationCardData(ctx context.Context, empID string) (*evaluationCardData, error) {
+	if err := EnsureEmployeeVisible(ctx, empID); err != nil {
+		return nil, err
+	}
+
+	employeeRow, err := dbkit.Model(ctx, "employees").Where("id", empID).One()
+	if err != nil {
+		return nil, fmt.Errorf("load employee %s: %w", empID, err)
+	}
+	if employeeRow.IsEmpty() {
+		return nil, apierr.NotFound(fmt.Sprintf("employee %s not found", empID))
+	}
+
+	contractRow, err := dbkit.ScopeEmployeeOwned(ctx, dbkit.Model(ctx, "tbl_employee_contract"), "employee_id").
+		Where("employee_id", empID).
+		Where("status", "ACTIVE").
+		One()
+	if err != nil {
+		return nil, fmt.Errorf("load contract for employee %s: %w", empID, err)
+	}
+
+	var contractTypeRow gdb.Record
+	if !contractRow.IsEmpty() {
+		contractTypeRow, _ = dbkit.Model(ctx, "tbl_employment_contract").
+			Where("id", contractRow["employment_contract_id"].String()).
+			One()
+	}
+
+	evalRow, err := dbkit.Model(ctx, "tbl_contract_evaluation").
+		Where("employee_id", empID).
+		OrderDesc("created_at").
+		One()
+	if err != nil {
+		return nil, fmt.Errorf("load evaluation for employee %s: %w", empID, err)
+	}
+
+	var disciplinaryCount int
+	if !evalRow.IsEmpty() {
+		disciplinaryCount = evalRow["disciplinary_count"].Int()
+	} else {
+		disciplinaryCount, _ = dbkit.Model(ctx, "employee_disciplinary_records").
+			Where("employee_id", empID).
+			Count()
+	}
+
+	// Lookups
+	deptName, _ := lookupOneRefName(ctx, "departments", "name", "code", employeeRow["department_id"].String())
+	lineName, _ := lookupOneRefName(ctx, "production_lines", "name", "code", employeeRow["line_id"].String())
+
+	deptLine := deptName
+	if lineName != "" {
+		if deptLine != "" {
+			deptLine += " • " + lineName
+		} else {
+			deptLine = lineName
+		}
+	}
+
+	contractName := "Fixed Duration"
+	if !contractTypeRow.IsEmpty() {
+		contractName = contractTypeRow["name"].String()
+	}
+
+	contractTo := "—"
+	if !contractRow.IsEmpty() && contractRow["contract_to"].String() != "" {
+		contractTo = contractRow["contract_to"].String()
+	}
+
+	basicSalary := 0.0
+	if !contractRow.IsEmpty() {
+		basicSalary = contractRow["basic_salary"].Float64()
+	}
+	currency := employeeRow["currency"].String()
+	if currency == "" {
+		currency = "USD"
+	}
+	salaryStr := fmt.Sprintf("$%.2f", basicSalary)
+	if currency != "USD" {
+		salaryStr = fmt.Sprintf("%.2f %s", basicSalary, currency)
+	}
+
+	attendanceRate := 98.5
+	if !evalRow.IsEmpty() && evalRow["attendance_rate"].Float64() > 0 {
+		attendanceRate = evalRow["attendance_rate"].Float64()
+	}
+
+	scoreStr := "Pending Review"
+	if !evalRow.IsEmpty() && evalRow["supervisor_score"].Float64() > 0 {
+		scoreStr = fmt.Sprintf("%.1f / 100", evalRow["supervisor_score"].Float64())
+	}
+
+	return &evaluationCardData{
+		EmployeeName:      employeeRow["full_name"].String(),
+		EmployeeCode:      employeeRow["emp_code"].String(),
+		DepartmentLine:    deptLine,
+		ContractName:      contractName,
+		ContractTo:        contractTo,
+		SalaryStr:         salaryStr,
+		AttendanceRate:    attendanceRate,
+		AttendanceRateStr: fmt.Sprintf("%.1f%%", attendanceRate),
+		ScoreStr:          scoreStr,
+		DisciplinaryCount: disciplinaryCount,
+	}, nil
+}
+
+// ContractEvaluationPrintPdf aggregates contract evaluation data for selected employees and
+// produces a combined PDF (each employee on a fresh sheet), uploads it to S3, and returns a
+// presigned URL.
+//
+// If a tenant has uploaded a current CONTRACT_EVALUATION document template and exactly one
+// employee is selected, that template is mail-merged with the employee's data (mirroring
+// Disciplinary Print's template-vs-fallback design — see disciplinary_service.go's PrintPdf).
+// mailmerge.Merge only fills a single flat set of {{token}} placeholders into one document; it has
+// no concept of a repeating "one card per employee" region, so a multi-employee bulk print always
+// falls back to the built-in multi-card HTML generator below, which already knows how to lay out N
+// employees with page breaks. No template, or more than one employee selected, uses that same
+// fallback.
 func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Context, req *v1.ContractEvaluationPrintPdfReq) (*v1.ContractEvaluationPrintPdfRes, error) {
-	var htmlContent string
+	var (
+		pdfBytes    []byte
+		htmlContent string
+	)
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		companyNameVal, err := dbkit.Model(ctx, "tenants").Where("id", reqctx.TenantID(ctx)).Value("company_name")
+		if err != nil {
+			return fmt.Errorf("load company name: %w", err)
+		}
+		companyName := companyNameVal.String()
+		if companyName == "" {
+			companyName = "Garment Manufacturing Co., Ltd."
+		}
+
+		if len(req.EmployeeIDs) == 1 {
+			templateRow, err := dbkit.Model(ctx, "tbl_template").
+				Where("type", "CONTRACT_EVALUATION").
+				Where("is_current", true).
+				One()
+			if err != nil {
+				return fmt.Errorf("load template: %w", err)
+			}
+			if !templateRow.IsEmpty() {
+				data, err := loadEvaluationCardData(ctx, req.EmployeeIDs[0])
+				if err != nil {
+					return err
+				}
+
+				// templatePath (the S3 object key, e.g.
+				// "tenants/{id}/templates/{uuid}-{filename}.odt") carries the real file extension
+				// mailmerge.Merge/pdfconvert.ToPDF dispatch on — templateRow["name"] is just the
+				// tenant's human-readable label and isn't guaranteed to end in .odt/.docx at all.
+				// See disciplinary_service.go's PrintPdf, which hit exactly this bug first.
+				templatePath := templateRow["path"].String()
+
+				reader, err := storage.Download(ctx, templatePath)
+				if err != nil {
+					return fmt.Errorf("download template: %w", err)
+				}
+				defer reader.Close()
+				originalBytes, err := io.ReadAll(reader)
+				if err != nil {
+					return fmt.Errorf("read template bytes: %w", err)
+				}
+
+				fields := map[string]string{
+					"company_name":       companyName,
+					"employee_code":      data.EmployeeCode,
+					"employee_name":      data.EmployeeName,
+					"department_line":    data.DepartmentLine,
+					"contract_type":      data.ContractName,
+					"contract_expiry":    data.ContractTo,
+					"basic_salary":       data.SalaryStr,
+					"attendance_rate":    data.AttendanceRateStr,
+					"score":              data.ScoreStr,
+					"disciplinary_count": fmt.Sprintf("%d Warnings", data.DisciplinaryCount),
+				}
+
+				mergedBytes, ok, err := mailmerge.Merge(templatePath, originalBytes, fields)
+				if err != nil {
+					return fmt.Errorf("template mailmerge failed: %w", err)
+				}
+				if !ok {
+					mergedBytes = originalBytes
+				}
+
+				pdfBytes, err = pdfconvert.ToPDF(ctx, templatePath, mergedBytes)
+				if err != nil {
+					return fmt.Errorf("template pdf conversion failed: %w", err)
+				}
+				return nil
+			}
+		}
+
 		var cardsHTML bytes.Buffer
 		cardsHTML.WriteString(`<!DOCTYPE html>
 <html>
@@ -870,104 +1088,10 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 </head>
 <body>`)
 
-		companyNameVal, err := dbkit.Model(ctx, "tenants").Where("id", reqctx.TenantID(ctx)).Value("company_name")
-		if err != nil {
-			return fmt.Errorf("load company name: %w", err)
-		}
-		companyName := companyNameVal.String()
-		if companyName == "" {
-			companyName = "Garment Manufacturing Co., Ltd."
-		}
-
 		for i, empID := range req.EmployeeIDs {
-			if err := EnsureEmployeeVisible(ctx, empID); err != nil {
+			data, err := loadEvaluationCardData(ctx, empID)
+			if err != nil {
 				return err
-			}
-
-			employeeRow, err := dbkit.Model(ctx, "employees").Where("id", empID).One()
-			if err != nil {
-				return fmt.Errorf("load employee %s: %w", empID, err)
-			}
-			if employeeRow.IsEmpty() {
-				return apierr.NotFound(fmt.Sprintf("employee %s not found", empID))
-			}
-
-			contractRow, err := dbkit.ScopeEmployeeOwned(ctx, dbkit.Model(ctx, "tbl_employee_contract"), "employee_id").
-				Where("employee_id", empID).
-				Where("status", "ACTIVE").
-				One()
-			if err != nil {
-				return fmt.Errorf("load contract for employee %s: %w", empID, err)
-			}
-
-			var contractTypeRow gdb.Record
-			if !contractRow.IsEmpty() {
-				contractTypeRow, _ = dbkit.Model(ctx, "tbl_employment_contract").
-					Where("id", contractRow["employment_contract_id"].String()).
-					One()
-			}
-
-			evalRow, err := dbkit.Model(ctx, "tbl_contract_evaluation").
-				Where("employee_id", empID).
-				OrderDesc("created_at").
-				One()
-			if err != nil {
-				return fmt.Errorf("load evaluation for employee %s: %w", empID, err)
-			}
-
-			var disciplinaryCount int
-			if !evalRow.IsEmpty() {
-				disciplinaryCount = evalRow["disciplinary_count"].Int()
-			} else {
-				disciplinaryCount, _ = dbkit.Model(ctx, "employee_disciplinary_records").
-					Where("employee_id", empID).
-					Count()
-			}
-
-			// Lookups
-			deptName, _ := lookupOneRefName(ctx, "departments", "name", "code", employeeRow["department_id"].String())
-			lineName, _ := lookupOneRefName(ctx, "production_lines", "name", "code", employeeRow["line_id"].String())
-
-			deptLine := deptName
-			if lineName != "" {
-				if deptLine != "" {
-					deptLine += " • " + lineName
-				} else {
-					deptLine = lineName
-				}
-			}
-
-			contractName := "Fixed Duration"
-			if !contractTypeRow.IsEmpty() {
-				contractName = contractTypeRow["name"].String()
-			}
-
-			contractTo := "—"
-			if !contractRow.IsEmpty() && contractRow["contract_to"].String() != "" {
-				contractTo = contractRow["contract_to"].String()
-			}
-
-			basicSalary := 0.0
-			if !contractRow.IsEmpty() {
-				basicSalary = contractRow["basic_salary"].Float64()
-			}
-			currency := employeeRow["currency"].String()
-			if currency == "" {
-				currency = "USD"
-			}
-			salaryStr := fmt.Sprintf("$%.2f", basicSalary)
-			if currency != "USD" {
-				salaryStr = fmt.Sprintf("%.2f %s", basicSalary, currency)
-			}
-
-			attendanceRate := 98.5
-			if !evalRow.IsEmpty() && evalRow["attendance_rate"].Float64() > 0 {
-				attendanceRate = evalRow["attendance_rate"].Float64()
-			}
-
-			scoreStr := "Pending Review"
-			if !evalRow.IsEmpty() && evalRow["supervisor_score"].Float64() > 0 {
-				scoreStr = fmt.Sprintf("%.1f / 100", evalRow["supervisor_score"].Float64())
 			}
 
 			if i > 0 {
@@ -1040,15 +1164,15 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
     </table>
   </div>`,
 				html.EscapeString(companyName),
-				html.EscapeString(employeeRow["full_name"].String()),
-				html.EscapeString(employeeRow["emp_code"].String()),
-				html.EscapeString(deptLine),
-				html.EscapeString(contractName),
-				html.EscapeString(contractTo),
-				html.EscapeString(salaryStr),
-				attendanceRate,
-				html.EscapeString(scoreStr),
-				disciplinaryCount,
+				html.EscapeString(data.EmployeeName),
+				html.EscapeString(data.EmployeeCode),
+				html.EscapeString(data.DepartmentLine),
+				html.EscapeString(data.ContractName),
+				html.EscapeString(data.ContractTo),
+				html.EscapeString(data.SalaryStr),
+				data.AttendanceRate,
+				html.EscapeString(data.ScoreStr),
+				data.DisciplinaryCount,
 			))
 		}
 
@@ -1062,10 +1186,14 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 		return nil, err
 	}
 
-	// Convert HTML to PDF bytes via LibreOffice
-	pdfBytes, err := pdfconvert.ToPDF(ctx, "eval-report.html", []byte(htmlContent))
-	if err != nil {
-		return nil, apierr.Internal("evaluation cards pdf conversion failed: " + err.Error())
+	// The CONTRACT_EVALUATION template-merge path (single-employee, template present) already set
+	// pdfBytes inside the transaction above and left htmlContent empty — only the built-in
+	// multi-card HTML fallback still needs converting here.
+	if pdfBytes == nil {
+		pdfBytes, err = pdfconvert.ToPDF(ctx, "eval-report.html", []byte(htmlContent))
+		if err != nil {
+			return nil, apierr.Internal("evaluation cards pdf conversion failed: " + err.Error())
+		}
 	}
 
 	// Upload to storage
