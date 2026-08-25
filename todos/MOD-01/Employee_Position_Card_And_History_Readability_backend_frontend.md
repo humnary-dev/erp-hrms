@@ -5,7 +5,28 @@ basic_wage_monthly, overtime_basic_wage_per_hour, position_bonus, skill_bonus, e
 history more readable 'plant, department, production line, and position, basic_wage_monthly,
 overtime_basic_wage_per_hour, position_bonus, skill_bonus."
 
-**Status:** Open — not started. Task/spec only; no implementation yet.
+**Status:** Superseded — see amendment below. Do not re-implement Card 1's wage/bonus line.
+
+---
+
+## Amendment, 2026-08-25 — Card 1 wage/bonus line reverted, ask #1 withdrawn
+
+Ask #1 (Card 1 showing `Basic`/`OT`/`PB`/`SB`) was implemented in commit `4fda053` (2026-08-23,
+"feat(frontend): show wage/bonus on the employee Position & Grade card") but this doc's Status
+header was never updated to Done, so it kept reading as unfinished work. The user removed the
+line from the UI locally multiple times; each removal was uncommitted, and the line kept
+reappearing because anything that scanned open todos (agents, cl-gemma) saw this file still
+marked "Open" and re-added it per the spec below.
+
+User decision, 2026-08-25: **remove the line permanently** — `EmployeeDetailPage.tsx`'s Card 1
+no longer shows `Basic`/`OT`/`PB`/`SB` (the `<div>` block and the now-unused `formatCurrency`
+import were deleted). Ask #1 is withdrawn; do not re-add this line to Card 1 in a future pass,
+even though it matches the original ask text below — the original ask has been superseded by this
+decision.
+
+Ask #2 (position history readability) and its `overtime_basic_wage_monthly` mapper gap (see
+"Recommended approach" items 3–4 below) were never implemented and remain open, if still wanted —
+confirm before picking those back up, since this doc's original scope is now partly stale.
 
 ---
 

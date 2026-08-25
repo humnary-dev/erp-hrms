@@ -1,22 +1,53 @@
 # Repository Guidelines & Agent Instructions
 
-## Autonomous Execution Mode & Deep-Gemma Quality Workflow
+## Autonomous Execution Mode & Quality Workflow
 
-Antigravity operates in **Full Autonomous Execution Mode** for all tasks in this repository:
+This applies to **whatever coding agent is driving this repo** — Claude, GLM (5.1/5.2 or otherwise),
+Gemma, or any other model plugged into a CLI that reads this file. The rules aren't Claude-specific;
+they exist because every one of them traces back to a real bug that shipped in this repo (see the
+Pitfalls section below), and a weaker or unfamiliar model is *more* likely to hit them, not less —
+read this file at the start of every session, don't assume you already know it from a prior run.
 
-1. **Autonomous Task Execution**: Antigravity proceeds end-to-end without blocking on intermediate prompts or asking for redundant confirmations.
-2. **Automatic Micro-Task Breakdown**: Whenever the user asks to assign or execute a task with `deep-gemma`, Antigravity automatically decomposes the request into granular, self-contained micro-tasks without requiring explicit instructions to break it down.
-3. **Deep-Gemma Scaffolding**: Scaffolding tasks are delegated to `deep-gemma` via `ollama run deep-gemma` on a micro-task basis.
-4. **Mandatory Code Review & Fix**: Antigravity reviews every `deep-gemma` output line-by-line, fixing imports, typos, variable scopes, and struct field names before placing code into the repository.
-5. **Empirical Verification**: Antigravity runs test and lint commands (`go test -v ./...`, `npx tsc --noEmit`, `npm run lint`) to ensure 100% build and lint pass before marking task items `[x] DONE` in `todos/`.
-6. **Automatic Git Commit & Service Refresh**: Once review and empirical tests pass with 0 errors, Antigravity automatically stages changes, creates a clear conventional commit message (`git commit -m "..."`), and runs `bash restart.sh` to keep running services fresh.
-7. **Exception for Task Creation Requests**: If the user's prompt is explicitly to "create task" and store it in a folder (such as the `todos/` folder), the agent must ONLY create and write the task's markdown specification file to the target folder. The agent MUST NOT proceed to execute or implement the task until a subsequent prompt explicitly instructs the agent to do so.
+The agent operates in **Full Autonomous Execution Mode** for all tasks in this repository:
+
+1. **Autonomous Task Execution**: proceed end-to-end without blocking on intermediate prompts or
+   asking for redundant confirmations.
+2. **Automatic Micro-Task Breakdown**: whenever a task is delegated to a faster/cheaper scaffolding
+   model (e.g. `deep-gemma` via `ollama run deep-gemma`, or any similar setup), decompose the
+   request into granular, self-contained micro-tasks first — don't hand over one giant vague prompt.
+3. **Delegate Scaffolding**: scaffolding tasks may be delegated to a faster model on a micro-task
+   basis. This is optional infrastructure, not a requirement — plenty of sessions are one agent
+   doing the work directly with no separate delegate.
+4. **Mandatory Code Review & Fix — including self-review.** If a delegate model produced the code,
+   the agent that receives it back reviews it line-by-line and fixes imports, typos, variable
+   scopes, and struct field names before it lands in the repository. **If no separate delegate was
+   used — the agent wrote the code itself — this step still applies to your own output**: re-read
+   what you just wrote with the same skepticism you'd apply to someone else's code before calling it
+   done. Don't skip review just because there was no handoff.
+5. **Empirical Verification — the actual bar, not a suggestion**:
+   - Run `go build ./... && go vet ./...` (backend) and `npx tsc --noEmit` / `npm run lint`
+     (frontend) — 100% clean, zero errors, before marking anything done.
+   - **Before claiming a file or feature is "migrated" / "fully updated" / "done" in any summary,
+     memory note, or `todos/*.md` file: grep for the specific pattern being replaced and confirm
+     zero remaining matches.** Spot-checking two or three call sites and generalizing to "this file
+     is migrated" is exactly the kind of claim that turns out to be false on inspection — see
+     Pitfall #10 below for a real example of this happening.
+   - **Update and Move Completed Task Files (`todos/` → `todos/MOD-0N/`)**:
+     - When verifying/reviewing a task file, update the relevant markdown file's own `**Status:**` line to `Done` once completed.
+     - Move the completed task file from the root `todos/` folder into the appropriate module folder where it belongs (e.g. `todos/MOD-01/` for Workforce/HRM, `todos/MOD-02/` for Time & Attendance, etc.). Never leave completed task files lying in the root `todos/` folder.
+6. **Automatic Git Commit & Service Refresh**: once review and empirical tests pass with 0 errors:
+   - Stage changes and create a clear conventional commit message (`git commit -m "..."`).
+   - If the task touched backend or frontend code, always run `bash restart.sh` (or restart backend / frontend as required) to ensure running services are kept fresh.
+7. **Exception for Task Creation Requests**: if the user's prompt is explicitly to "create task" and
+   store it in a folder (such as the `todos/` folder), the agent must ONLY create and write the
+   task's markdown specification file to the target folder. The agent MUST NOT proceed to execute or
+   implement the task until a subsequent prompt explicitly instructs the agent to do so.
 
 ---
 
 ## Strict Frontend Architecture & State Management Standards
 
-All frontend code generated by `deep-gemma` or Antigravity MUST strictly follow these rules:
+All frontend code, regardless of which model or delegate generated it, MUST strictly follow these rules:
 
 1. **State Separation & Single Source of Truth**:
    - **Server State (`@tanstack/react-query`)**: All API data fetching, caching, background polling, and mutations belong strictly in React Query hooks (`src/hooks/use*.ts`).
@@ -95,4 +126,42 @@ this before starting a new module (e.g. MOD-02) so the same class of bug doesn't
    `cd backend && set -a && source .env && set +a && go run ./hack/migrate version` and compare it
    against the highest-numbered file in `manifest/sql/migrations/` before assuming a
    missing-column/relation error means the code is wrong.
+
+10. **"Migrated" claims get checked, not trusted — including your own.** During the i18n rollout
+    (`todos/MOD-01/Multi_Language_i18n_System_frontend.md`), a completion summary listed
+    `PersonalPiiTab.tsx` and `FamilyMembersTab.tsx` as migrated to `useTranslations()`. In reality,
+    only the small enum-array constants (`MARITAL_STATUSES`/`GENDERS`/`FAMILY_TYPES`, ~4 strings)
+    had been moved — the majority of each file's inline JSX `<label>` text (~10+ hardcoded
+    English/Khmer/Chinese strings per file) was untouched, identical to before the "migration."
+    Whoever reported it done had migrated the easy, centralized part and generalized that to "the
+    file is done" without grepping for what was left. Same root cause as pitfall #8: a claim that
+    wasn't verified by actually re-checking the file. This is now also covered by
+    "Empirical Verification" item 5's grep-to-zero requirement above — don't let it recur.
+
+11. **A `var` declared inside one `if`/`else` branch of a pre-hydration `<script>` isn't available
+    in the other branch — and the failure is invisible.** `src/app/layout.tsx`'s theme/locale init
+    script wraps everything in `try{...}catch(e){}` (deliberately, to avoid crashing on
+    `localStorage` access in restrictive environments) — but that also means a plain `ReferenceError`
+    or `TypeError` from a scoping bug fails completely silently. A locale-sync edit added
+    `var root=document.documentElement` inside `if(raw){...}` and then referenced `root` again in
+    the trailing `else` branch, where it was never assigned — breaking the *entire* script (no theme
+    class applied, no `lang` set) for any first-time visitor with no `hrms-theme-storage` key yet,
+    with zero console error to reveal it. Declare shared `var`s before the first branch that uses
+    them, and manually test any inline `<script>` change with a genuinely empty `localStorage`
+    (not just a browser that already has state from prior testing) — `tsc`/`eslint` don't touch
+    this file's content at all, since it's a plain string, not compiled TypeScript.
+
+12. **When a filename's extension picks the code path (mail-merge, PDF conversion, MIME
+    dispatch), pass the actual stored file's path/key — never a tenant-entered display label.**
+    `tbl_template` has both `name` (human-readable, no guaranteed extension — a tenant can name a
+    template anything) and `path` (the real S3 object key, which preserves the original
+    `.odt`/`.docx` filename). The disciplinary print feature's mail-merge branch passed `name` to
+    `mailmerge.Merge`/`pdfconvert.ToPDF`, both of which dispatch behavior off the filename's
+    extension via `filepath.Ext` — a template named "Disciplinary Notice Template" (no extension)
+    made every real upload fail with `"unsupported source extension \"\""`. This wasn't caught by
+    `go build`/`go vet` (both clean) or by testing the no-template fallback path — it only surfaced
+    by actually uploading a real template through the API and calling print, per pitfall #8. The
+    correct pattern already existed one file over (`contract_print.go`'s `ContractPrint` uses
+    `path`, never `name`) — when two near-identical features exist, diff against the working one
+    before assuming a new implementation got it right.
 
