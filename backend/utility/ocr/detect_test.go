@@ -131,4 +131,3 @@ func TestSupportedDocTypes(t *testing.T) {
 		t.Fatalf("SupportedDocTypes() returned map aliased the package var")
 	}
 }
-
