@@ -471,13 +471,24 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 			if req.ProposedEndDate != "" && req.MgmtDecision != "AUTO_UDC" {
 				cTo = &req.ProposedEndDate
 			}
+			salary := req.ProposedBasicSalary
+			if salary <= 0 {
+				emp, _ := dbkit.Model(ctx, "employees").Where("id", empID).One()
+				salary = emp["basic_wage_monthly"].Float64()
+			}
+			var err error
+			salary, err = FloorRenewalBasicWage(ctx, targetContractTypeID, salary)
+			if err != nil {
+				return err
+			}
+
 			newContract := g.Map{
 				"tenant_id":              reqctx.TenantID(ctx),
 				"employee_id":            empID,
 				"employment_contract_id": targetContractTypeID,
 				"contract_from":          req.ProposedStartDate,
 				"contract_to":            cTo,
-				"basic_salary":           req.ProposedBasicSalary,
+				"basic_salary":           salary,
 				"status":                 "ACTIVE",
 				"created_by":             reqctx.UserID(ctx),
 				"updated_by":             reqctx.UserID(ctx),
@@ -491,7 +502,7 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 			// Update employee profile
 			_, _ = dbkit.Model(ctx, "employees").Where("id", empID).Data(g.Map{
 				"employment_contract_id": targetContractTypeID,
-				"basic_wage_monthly":     req.ProposedBasicSalary,
+				"basic_wage_monthly":     salary,
 				"updated_by":             reqctx.UserID(ctx),
 				"updated_at":             nowSQL(),
 			}).Update()
@@ -518,6 +529,7 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 			// Check if permanent UDC or FDC BEFORE superseding the active contract,
 			// because SuggestNextContract relies on inspecting the currently ACTIVE contract.
 			targetTypeID := item.TargetContractTypeID
+			endDate := item.EndDate
 			if targetTypeID == "" {
 				sugg, err := SuggestNextContract(ctx, item.EmployeeID)
 				if err == nil && sugg.SuggestedContractType != nil {
@@ -527,6 +539,13 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 					} else {
 						fdcCount++
 					}
+					// We're the ones picking the type here, so we're also the authority on
+					// whether it's open-ended — IsUdcCapReached is true both once the FDC cap is
+					// merely reached (still a finite bridge term) and once the cap+bridge
+					// threshold forces real UDC/Permanent conversion (see decideNextContract's
+					// doc comment); a client can't tell those apart from IsUdcCapReached alone,
+					// so trust our own SuggestedContractTo instead of whatever end_date it guessed.
+					endDate = sugg.SuggestedContractTo
 				}
 			}
 
@@ -538,8 +557,8 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 			}).Update()
 
 			var cTo *string
-			if item.EndDate != "" {
-				cTo = &item.EndDate
+			if endDate != "" {
+				cTo = &endDate
 			}
 
 			var basicSalary float64
@@ -550,7 +569,15 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 				basicSalary = emp["basic_wage_monthly"].Float64()
 			}
 
+			var err error
+			basicSalary, err = FloorRenewalBasicWage(ctx, targetTypeID, basicSalary)
+			if err != nil {
+				return fmt.Errorf("floor renewal basic wage for %s: %w", item.EmployeeID, err)
+			}
+
+			newID := uuid.NewString()
 			newContract := g.Map{
+				"id":                     newID,
 				"tenant_id":              tenantID,
 				"employee_id":            item.EmployeeID,
 				"employment_contract_id": targetTypeID,
@@ -564,12 +591,13 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 				"updated_at":             nowSQL(),
 			}
 
-			res, err := dbkit.Model(ctx, "tbl_employee_contract").Data(newContract).Insert()
-			if err != nil {
+			// Postgres' driver doesn't support Result.LastInsertId() (no MySQL-style
+			// auto-increment) — it always comes back 0, which is why generating the id client-side
+			// is required here rather than reading it back from the insert result.
+			if _, err := dbkit.Model(ctx, "tbl_employee_contract").Data(newContract).Insert(); err != nil {
 				return fmt.Errorf("create renewed contract for %s: %w", item.EmployeeID, err)
 			}
-			newID, _ := res.LastInsertId()
-			renewedIDs = append(renewedIDs, fmt.Sprint(newID))
+			renewedIDs = append(renewedIDs, newID)
 
 			// Update employee profile
 			_, _ = dbkit.Model(ctx, "employees").Where("id", item.EmployeeID).Data(g.Map{
@@ -715,6 +743,11 @@ func (s *positionCompensationService) ContractWorkerDecision(ctx context.Context
 			if salary == 0 {
 				emp, _ := dbkit.Model(ctx, "employees").Where("id", empID).One()
 				salary = emp["basic_wage_monthly"].Float64()
+			}
+			var err error
+			salary, err = FloorRenewalBasicWage(ctx, targetTypeID, salary)
+			if err != nil {
+				return err
 			}
 
 			newContract := g.Map{

@@ -141,3 +141,31 @@ func MaybeAutoPromoteWage(ctx context.Context, employeeID, employmentContractID 
 		ChangeReason:     ChangeReasonWageAdjustment,
 	})
 }
+
+// FloorRenewalBasicWage ensures that a renewed contract's basic salary is not lower than the
+// target contract type's default_basic_wage_monthly (if configured on tbl_employment_contract).
+// If proposedWage is smaller than default_basic_wage_monthly, the default is used as a floor.
+// If default_basic_wage_monthly is null/empty or <= 0 (e.g. for PERMANENT/UDC types where wage
+// is negotiated individually), proposedWage is returned unchanged.
+func FloorRenewalBasicWage(ctx context.Context, targetEmploymentContractID string, proposedWage float64) (float64, error) {
+	if targetEmploymentContractID == "" {
+		return proposedWage, nil
+	}
+
+	defaultWageVal, err := dbkit.Model(ctx, "tbl_employment_contract").
+		Where("id", targetEmploymentContractID).
+		Value("default_basic_wage_monthly")
+	if err != nil {
+		return proposedWage, fmt.Errorf("load contract default wage: %w", err)
+	}
+	if defaultWageVal.IsEmpty() {
+		return proposedWage, nil
+	}
+
+	defaultWage := defaultWageVal.Float64()
+	if defaultWage > 0 && proposedWage < defaultWage {
+		return defaultWage, nil
+	}
+	return proposedWage, nil
+}
+

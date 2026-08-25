@@ -311,6 +311,12 @@ func suggestNextContract(ctx context.Context, employeeID string) (*v1.ContractNe
 		}
 	}
 
+	if decision.ContractTypeID != "" {
+		if floored, err := FloorRenewalBasicWage(ctx, decision.ContractTypeID, basicSalary); err == nil {
+			basicSalary = floored
+		}
+	}
+
 	return &v1.ContractNextSuggestionRes{
 		EmployeeID:              employeeID,
 		EmpCode:                 empRow["emp_code"].String(),
