@@ -5,6 +5,11 @@ contract(employee_contract.contract_id).default_basic_wage, than default_basic_w
 in contract." Task file only — no code changed yet.
 
 **Status:** Done — Implemented `FloorRenewalBasicWage` in `profilevalidation.go`, applied to `ContractBatchRenew`, `ContractEvaluationMgmtDecision`, `ContractWorkerDecision`, and `SuggestNextContract`, and verified via `TestContractBatchRenew_FloorsBasicWageAtTargetContractTypeDefault` in `contract_batch_renew_test.go`.
+Independently re-verified 2026-08-25: read every call site rather than trusting this summary,
+confirmed all three "Open questions" below are answered by the code (see that section), reran
+`go build ./...`, `go vet ./...`, `go test ./internal/logic/workforce/...`, and
+`go test ./internal/integrationtest/... -run TestContractBatchRenew` (both cases pass against an
+isolated Postgres testcontainer), and `npx tsc --noEmit` — all clean.
 
 ---
 
@@ -117,15 +122,26 @@ alongside this change.
 5. No frontend changes expected — this is a server-side floor applied regardless of what the UI
    sends; `ContractEvaluationBoard.tsx`'s batch-renew payload doesn't need new fields.
 
-## Open questions
+## Open questions — answered by the shipped implementation
 
-- Does this floor also apply to `ContractEvaluationMgmtDecision`'s `DirectExecute` single-renewal
-  path, or only to `ContractBatchRenew`? User said "renew contract" generically — confirm scope
-  before building.
-- Should an explicit `new_basic_salary` / `proposed_basic_salary` override from the caller still be
-  floored (i.e. floor wins even over a manually-typed value below the default), or does an explicit
-  override bypass the floor entirely? The wording "if basic wage monthly smaller than ... default,
-  then default" reads as an unconditional floor, but that's worth confirming since it would silently
-  overrule an HR user's manual entry.
-- Should the floored value also run through `ValidateWageCeiling` (see Investigation above), given
-  neither renewal path currently enforces the wage ceiling at all?
+- **Scope: does the floor apply beyond `ContractBatchRenew`?** Yes — it was applied to all three
+  code paths that write a new `tbl_employee_contract` renewal row, not just the batch flow:
+  `ContractBatchRenew` (`position_compensation_evaluations.go:569-576`),
+  `ContractEvaluationMgmtDecision`'s `DirectExecute` branch (`:480-490`), and
+  `ContractWorkerDecision`, the worker ESS accept-offer path (`:747-751`). It was also applied to
+  `SuggestNextContract`'s preview (`contract_renewal_suggestion.go:314-318`) so the wage a caller
+  sees before renewing already matches what would be written — avoids a preview/actual mismatch.
+- **Does an explicit override still get floored?** Yes, unconditionally — `FloorRenewalBasicWage`
+  runs on the final resolved `basicSalary`/`salary` value regardless of whether it came from a
+  caller-supplied override (`item.NewBasicSalary`, `req.ProposedBasicSalary`) or a fallback to the
+  employee's current `basic_wage_monthly`. Matches the literal reading of the ask: the floor always
+  wins when the resolved wage is below the target type's default.
+- **Wage ceiling (`ValidateWageCeiling`)?** Deliberately not added — none of the three renewal paths
+  call it today (confirmed unchanged), so this stays a pre-existing gap rather than new scope. Not
+  addressed by this task; worth its own follow-up if a contract type's `default_basic_wage_monthly`
+  is ever configured above `profile_setting.max_basic_wage_monthly`.
+
+`FloorRenewalBasicWage` itself (`profilevalidation.go:145-170`) treats `default_basic_wage_monthly`
+being null/empty as "no floor" rather than "floor at 0" (e.g. PERMANENT contract types, which are
+individually negotiated and typically leave the default unset) — same `IsEmpty()` guard pattern this
+doc's Investigation section called out from `MaybeAutoPromoteWage`.
