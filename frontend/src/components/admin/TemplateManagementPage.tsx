@@ -21,13 +21,13 @@ import {
 import ProgressBar from "@/components/ui/ProgressBar";
 import StatusToast from "@/components/ui/StatusToast";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
+import NewTemplateModal from "@/components/admin/NewTemplateModal";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useDependencyBlockedDialog } from "@/hooks/useDependencyBlockedDialog";
 import {
   useTemplatesQuery,
-  useUploadTemplateMutation,
   useOverrideTemplateMutation,
   useReplaceTemplateFileMutation,
   useDeleteTemplateMutation,
@@ -41,6 +41,8 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "CONTRACT", label: "Employment Contract (កិច្ចសន្យាការងារ / 劳动合同)" },
   { value: "TERMINATION_LETTER", label: "Termination Letter (លិខិតបញ្ចប់ការងារ / 解雇/离职证明)" },
   { value: "DISCIPLINARY", label: "Disciplinary Record (លិខិតព្រមាន / 纪律处分)" },
+  { value: "CONTRACT_EVALUATION", label: "Contract Evaluation Card (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា / 合同评估卡)" },
+  { value: "EMPLOYEE_LIST", label: "Employee List Export (បញ្ជីបុគ្គលិក / 员工花名册)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four
@@ -52,7 +54,9 @@ const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
   { value: "REDUNDANT", label: "Redundant / Retrenchment (លើសតម្រូវការ)" },
 ];
 
-const ALLOWED_EXTENSIONS = [".doc", ".docx", ".odt"];
+const DOC_EXTENSIONS = [".doc", ".docx", ".odt"];
+const EXCEL_EXTENSIONS = [".xlsx", ".xls", ".csv"];
+const ALLOWED_EXTENSIONS = [".doc", ".docx", ".odt", ".xlsx", ".xls", ".csv"];
 const MAX_FILE_SIZE_MB = 15;
 
 export default function TemplateManagementPage() {
@@ -83,6 +87,7 @@ export default function TemplateManagementPage() {
 
   const [allTenants, setAllTenants] = useState(false);
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("ALL");
+  const [isNewTemplateModalOpen, setIsNewTemplateModalOpen] = useState(false);
   const { successMsg, errorMsg, flashSuccess, flashError, clear } = useFlashStatus();
 
   // Create Form State
@@ -90,8 +95,6 @@ export default function TemplateManagementPage() {
   const [overrideTarget, setOverrideTarget] = useState<TemplateDTO | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [otherNameInput, setOtherNameInput] = useState("");
-  const [typeInput, setTypeInput] = useState<TemplateType>("CONTRACT");
-  const [terminationTypeInput, setTerminationTypeInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
 
@@ -103,7 +106,6 @@ export default function TemplateManagementPage() {
     all_tenants: showAllTenants ? true : undefined,
     type: selectedTypeFilter !== "ALL" ? selectedTypeFilter : undefined,
   });
-  const uploadMutation = useUploadTemplateMutation();
   const overrideMutation = useOverrideTemplateMutation();
   const replaceFileMutation = useReplaceTemplateFileMutation();
   const deleteMutation = useDeleteTemplateMutation();
@@ -136,8 +138,6 @@ export default function TemplateManagementPage() {
     setOverrideTarget(null);
     setNameInput("");
     setOtherNameInput("");
-    setTypeInput("CONTRACT");
-    setTerminationTypeInput("");
     setSelectedFile(null);
     setFileError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -145,6 +145,7 @@ export default function TemplateManagementPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!overrideTarget) return; // New uploads are handled by NewTemplateModal
     if (!nameInput.trim()) {
       flashError("Template name is required.");
       return;
@@ -153,35 +154,20 @@ export default function TemplateManagementPage() {
       setFileError("Please select a valid .doc, .docx, or .odt template file.");
       return;
     }
-    if (!overrideTarget && typeInput === "TERMINATION_LETTER" && !terminationTypeInput) {
-      flashError("Termination reason is required for a TERMINATION_LETTER template.");
-      return;
-    }
 
     try {
-      if (overrideTarget) {
-        await overrideMutation.mutateAsync({
-          id: overrideTarget.id,
-          req: {
-            name: nameInput.trim(),
-            other_name: otherNameInput.trim() || undefined,
-            file: selectedFile,
-          },
-        });
-        flashSuccess(`Template "${nameInput}" overridden successfully.`);
-      } else {
-        await uploadMutation.mutateAsync({
+      await overrideMutation.mutateAsync({
+        id: overrideTarget.id,
+        req: {
           name: nameInput.trim(),
           other_name: otherNameInput.trim() || undefined,
-          type: typeInput,
-          termination_type: typeInput === "TERMINATION_LETTER" ? terminationTypeInput : undefined,
           file: selectedFile,
-        });
-        flashSuccess(`Template "${nameInput}" uploaded successfully.`);
-      }
+        },
+      });
+      flashSuccess(`Template "${nameInput}" overridden successfully.`);
       handleResetForm();
     } catch (err: unknown) {
-      flashError(err instanceof Error ? err.message : "Failed to upload template.");
+      flashError(err instanceof Error ? err.message : "Failed to override template.");
     }
   };
 
@@ -245,9 +231,17 @@ export default function TemplateManagementPage() {
     setReplaceTargetId(null);
     if (!file || !targetId) return;
 
+    const targetTpl = templatesQuery.data?.find((t) => t.id === targetId);
+    const isExcel = targetTpl?.type === "EMPLOYEE_LIST";
+    const allowed = isExcel ? EXCEL_EXTENSIONS : DOC_EXTENSIONS;
+
     const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-    if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      flashError(`Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`);
+    if (!allowed.includes(ext)) {
+      flashError(
+        isExcel
+          ? `Invalid file format (${ext}). Only .xlsx, .xls, and .csv files are supported.`
+          : `Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`
+      );
       return;
     }
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
@@ -335,10 +329,7 @@ export default function TemplateManagementPage() {
         </div>
 
         <button
-          onClick={() => {
-            handleResetForm();
-            setIsFormOpen(!isFormOpen);
-          }}
+          onClick={() => setIsNewTemplateModalOpen(true)}
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition-colors shadow-xs shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -362,6 +353,8 @@ export default function TemplateManagementPage() {
           <option value="CONTRACT">Employment Contracts</option>
           <option value="TERMINATION_LETTER">Termination Letters</option>
           <option value="DISCIPLINARY">Disciplinary Records</option>
+          <option value="CONTRACT_EVALUATION">Contract Evaluation Cards</option>
+          <option value="EMPLOYEE_LIST">Employee List Exports</option>
         </select>
 
         {isSystemAdmin && (
@@ -380,13 +373,13 @@ export default function TemplateManagementPage() {
         )}
       </div>
 
-      {/* Create Form Panel */}
-      {isFormOpen && (
+      {/* Override Form Panel — shown only for SYSTEM_ADMIN overrides */}
+      {isFormOpen && overrideTarget && (
         <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-teal-500/30 space-y-3 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
             <h4 className="text-xs font-semibold text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
               <Upload className="w-3.5 h-3.5" />
-              {overrideTarget ? `Override Template: ${overrideTarget.name}` : "New Template"}
+              Override Template: {overrideTarget.name}
             </h4>
             <button
               type="button"
@@ -425,55 +418,15 @@ export default function TemplateManagementPage() {
               />
             </div>
 
-            {overrideTarget ? (
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Template Category
-                </label>
-                <div className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  {TEMPLATE_TYPES.find((t) => t.value === overrideTarget.type)?.label ?? overrideTarget.type}
-                  {subtypeLabel(overrideTarget) ? ` — ${subtypeLabel(overrideTarget)}` : ""}
-                </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                Template Category
+              </label>
+              <div className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400">
+                {TEMPLATE_TYPES.find((t) => t.value === overrideTarget.type)?.label ?? overrideTarget.type}
+                {subtypeLabel(overrideTarget) ? ` — ${subtypeLabel(overrideTarget)}` : ""}
               </div>
-            ) : (
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Template Category *
-                </label>
-                <select
-                  value={typeInput}
-                  onChange={(e) => setTypeInput(e.target.value as TemplateType)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
-                >
-                  {TEMPLATE_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {!overrideTarget && typeInput === "TERMINATION_LETTER" && (
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Termination Reason *
-                </label>
-                <select
-                  required
-                  value={terminationTypeInput}
-                  onChange={(e) => setTerminationTypeInput(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
-                >
-                  <option value="">Select reason…</option>
-                  {TERMINATION_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            </div>
           </div>
 
           {/* File Dropzone / Selector */}
@@ -513,14 +466,14 @@ export default function TemplateManagementPage() {
             </button>
             <button
               type="submit"
-              disabled={uploadMutation.isPending || overrideMutation.isPending}
+              disabled={overrideMutation.isPending}
               className="px-4 py-1.5 rounded bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5"
             >
-              <span>{overrideTarget ? "Override Template" : "Save Template"}</span>
+              <span>{overrideMutation.isPending ? "Overriding…" : "Override Template"}</span>
             </button>
           </div>
           <ProgressBar
-            active={uploadMutation.isPending || overrideMutation.isPending}
+            active={overrideMutation.isPending}
             barClassName="bg-teal-500"
           />
         </form>
@@ -578,7 +531,11 @@ export default function TemplateManagementPage() {
                     )}
                   </td>
                   <td className="px-3 py-2.5">
-                    {tpl.has_pdf ? (
+                    {tpl.type === "EMPLOYEE_LIST" ? (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-400">
+                        N/A (EXCEL)
+                      </span>
+                    ) : tpl.has_pdf ? (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                         <CheckCircle2 className="w-3 h-3" /> READY
                       </span>
@@ -608,7 +565,7 @@ export default function TemplateManagementPage() {
                         onClick={() => handleDownloadOriginal(tpl)}
                         disabled={downloadOriginalMutation.isPending}
                         className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title="Download original .doc/.docx/.odt"
+                        title={tpl.type === "EMPLOYEE_LIST" ? "Download original .xlsx/.xls/.csv" : "Download original .doc/.docx/.odt"}
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
@@ -626,9 +583,9 @@ export default function TemplateManagementPage() {
                       </button>
                       <button
                         onClick={() => handleDownloadPdf(tpl)}
-                        disabled={!tpl.has_pdf || downloadPdfMutation.isPending}
+                        disabled={tpl.type === "EMPLOYEE_LIST" || !tpl.has_pdf || downloadPdfMutation.isPending}
                         className="p-1 rounded hover:bg-teal-50 dark:hover:bg-teal-950/40 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800/60 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={tpl.has_pdf ? "Download converted PDF" : "PDF conversion pending or failed"}
+                        title={tpl.type === "EMPLOYEE_LIST" ? "Not applicable for Excel templates" : tpl.has_pdf ? "Download converted PDF" : "PDF conversion pending or failed"}
                       >
                         <FileDown className="w-3.5 h-3.5" />
                       </button>
@@ -646,7 +603,6 @@ export default function TemplateManagementPage() {
                             setOverrideTarget(tpl);
                             setNameInput(tpl.name);
                             setOtherNameInput(tpl.other_name || "");
-                            setTypeInput(tpl.type);
                             setIsFormOpen(true);
                           }}
                           className="p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60"
@@ -678,6 +634,12 @@ export default function TemplateManagementPage() {
         filename={pdfModalState.filename}
         isLoading={pdfModalState.isLoading}
         errorMessage={pdfModalState.errorMessage}
+      />
+
+      {/* New Template Modal */}
+      <NewTemplateModal
+        isOpen={isNewTemplateModalOpen}
+        onClose={() => setIsNewTemplateModalOpen(false)}
       />
     </div>
   );

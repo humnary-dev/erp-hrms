@@ -7,6 +7,7 @@ import {
   createPositionChange,
   deleteEmployeeFamilyMember,
   eraseEmployeePii,
+  exportEmployees,
   patchBankAccount,
   patchEmployee,
   patchEmployeeFamilyMember,
@@ -24,6 +25,7 @@ import {
   CreateEmployeeRequest,
   CreateFamilyMemberRequest,
   CreatePositionChangeRequest,
+  EmployeeExportReq,
   EmployeePatchRequest,
   PatchBankAccountRequest,
   PatchFamilyMemberRequest,
@@ -246,5 +248,12 @@ export function usePrintDisciplinaryRecordMutation() {
       printDisciplinaryRecord(employeeId, recordId),
   });
 }
+
+export function useExportEmployeesMutation() {
+  return useMutation({
+    mutationFn: (payload: EmployeeExportReq) => exportEmployees(payload),
+  });
+}
+
 
 

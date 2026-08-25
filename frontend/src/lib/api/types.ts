@@ -143,6 +143,16 @@ export interface ContractHistoryItemDTO {
   created_at: string;
 }
 
+/** POST /employees/:id/contracts — records a new contract row (initial or renewal); the backend
+ * supersedes whatever contract was previously ACTIVE for this employee (see ContractCreate). */
+export interface ContractHistoryCreateRequest {
+  employment_contract_id: string;
+  contract_from: string;
+  duration_months?: number; // 0/omitted = indefinite (contract_to left unset)
+  basic_salary?: number;
+  other_name?: string;
+}
+
 export interface ContractPrintDTO {
   url: string;
   expires_in_seconds: number;
@@ -491,6 +501,10 @@ export type EmployeeListQuery = {
   nationality_id?: string;
   bank_status?: string; // "HAS" | "NOT_YET"
   nssf_status?: string; // "HAS" | "NOT_YET"
+  // Join-date range filters (YYYY-MM-DD strings, inclusive) — derived client-side from the
+  // "joined" preset select in AdvancedFilterModal, following the same pattern as age_min/age_max.
+  join_date_from?: string;
+  join_date_to?: string;
 };
 
 /** POST /employees — api/v1/workforce/employees.go's EmployeeCreateReq. */
@@ -1027,6 +1041,33 @@ export interface SaveUserTableSettingRequest {
   page_size?: number;
 }
 
+// --- User Profile & Preferences (/users/me) ---
+// Self-service profile + preferences for the authenticated user. `rows_per_page` is a single
+// global preference that seeds every table (replacing the per-table user-setting's page_size as
+// the paging source of truth). `has_avatar` gates whether /users/me/avatar has anything to presign.
+export interface UserProfileDTO {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  preferred_language: string;
+  rows_per_page: number;
+  has_avatar: boolean;
+}
+
+// Partial update — only the fields the client sends are written (undefined = leave unchanged).
+// Mirrors the backend UserMePatchReq pointer-field semantics.
+export interface UpdateUserProfileRequest {
+  full_name?: string;
+  preferred_language?: string;
+  rows_per_page?: number;
+}
+
+export interface UserAvatarUrlDTO {
+  url: string;
+  expires_in: number;
+}
+
 // --- In-App Notifications & Role Routing ---
 export interface NotificationItemDTO {
   id: string;
@@ -1071,11 +1112,22 @@ export interface SaveNotificationRulesRequest {
   }>;
 }
 
-// --- Document Templates ---
-// Shape mirrors backend/api/v1/workforce/templates.go's TemplateListItem /
-// AdminTemplateListItem exactly — the list endpoint has no `path`/`is_current`/`tenant_id`
-// fields, only `has_pdf`/`overridden_by_admin` and (admin list only) `tenant_id`/`tenant_name`.
-export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "DISCIPLINARY";
+export type TemplateType = "CONTRACT" | "TERMINATION_LETTER" | "DISCIPLINARY" | "CONTRACT_EVALUATION" | "EMPLOYEE_LIST";
+
+export interface EmployeeExportReq {
+  reason_code: string;
+  employee_ids?: string[];
+  plant_id?: string;
+  department_id?: string;
+  employee_status?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface EmployeeExportRes {
+  url: string;
+  expires_in: number;
+  row_count: number;
+}
 
 // A CONTRACT-type template is a standalone document, not tied to any employment contract type at
 // upload time — which template a contract type's Print action uses is configured the other way

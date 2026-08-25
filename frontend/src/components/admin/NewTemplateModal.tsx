@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { X, Upload, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useUploadTemplateMutation } from "@/hooks/useTemplates";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
@@ -17,6 +17,8 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "CONTRACT", label: "Employment Contract (កិច្ចសន្យាការងារ / 劳动合同)" },
   { value: "TERMINATION_LETTER", label: "Termination Letter (លិខិតបញ្ចប់ការងារ / 解雇/离职证明)" },
   { value: "DISCIPLINARY", label: "Disciplinary Record (លិខិតព្រមាន / 纪律处分)" },
+  { value: "CONTRACT_EVALUATION", label: "Contract Evaluation Card (ប័ណ្ណវាយតម្លៃកិច្ចសន្យា / 合同评估卡)" },
+  { value: "EMPLOYEE_LIST", label: "Employee List Export (បញ្ជីបុគ្គលិក / 员工花名册)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -26,8 +28,17 @@ const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
   { value: "REDUNDANT", label: "Redundant / Retrenchment (លើសតម្រូវការ)" },
 ];
 
-const ALLOWED_EXTENSIONS = [".doc", ".docx", ".odt"];
+const DOC_EXTENSIONS = [".doc", ".docx", ".odt"];
+const EXCEL_EXTENSIONS = [".xlsx", ".xls", ".csv"];
 const MAX_FILE_SIZE_MB = 15;
+
+const EMPLOYEE_LIST_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, badge_no, full_name, employee_status, join_date,
+department, plant, line, shift, grade, position, employment_contract,
+basic_wage_monthly, mobile_primary, national_id, date_of_birth, gender,
+nssf_no, marital_status, address_line1
+
+Tip: You can use Khmer, English, or Chinese column titles (e.g. "Emp Code", "ឈ្មោះពេញ", "部门"). The export will fill employee rows based on your template's header row.`;
 
 const DISCIPLINARY_SAMPLE = `Company: {{company_name}}
 Employee Code: {{employee_code}}
@@ -48,6 +59,51 @@ Resolved Date: {{resolved_date}}
 Issued By: {{issued_by}}
 Approved By: {{approved_by}}`;
 
+const CONTRACT_SAMPLE = `Company: {{company_name}}
+Employee Code: {{employee_code}}
+Employee Name: {{employee_name}}
+Department: {{department}}
+Position: {{position}}
+Production Line: {{production_line}}
+Grade: {{grade}}
+Contract Type: {{contract_type}}
+Contract No: {{contract_no}}
+Contract From: {{contract_from}}
+Contract To: {{contract_to}}
+Basic Wage: {{basic_wage}}`;
+
+const TERMINATION_LETTER_SAMPLE = `Company: {{company_name}}
+Employee Code: {{employee_code}}
+Employee Name: {{employee_name}}
+Department: {{department_line}}
+Position: {{position}}
+Termination Type: {{termination_type}}
+Termination Date: {{termination_date}}
+Notice Period: {{notice_period}}
+Last Working Day: {{last_working_day}}
+Reason: {{reason}}
+Issued By: {{issued_by}}
+Approved By: {{approved_by}}`;
+
+const CONTRACT_EVALUATION_SAMPLE = `Company: {{company_name}}
+Employee Code: {{employee_code}}
+Employee Name: {{employee_name}}
+Department: {{department_line}}
+Contract Type: {{contract_type}}
+Contract Expiry: {{contract_expiry}}
+Basic Salary: {{basic_salary}}
+Attendance Rate: {{attendance_rate}}
+Score: {{score}}
+Disciplinary Count: {{disciplinary_count}}`;
+
+const PLACEHOLDER_MAP: Record<TemplateType, string> = {
+  CONTRACT: CONTRACT_SAMPLE,
+  TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
+  DISCIPLINARY: DISCIPLINARY_SAMPLE,
+  CONTRACT_EVALUATION: CONTRACT_EVALUATION_SAMPLE,
+  EMPLOYEE_LIST: EMPLOYEE_LIST_SAMPLE,
+};
+
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {
   const [category, setCategory] = useState<TemplateType>("CONTRACT");
   const [name, setName] = useState("");
@@ -59,7 +115,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
   const uploadMutation = useUploadTemplateMutation();
   const { successMsg, errorMsg, flashSuccess, flashError, clear } = useFlashStatus();
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setCategory("CONTRACT");
     setName("");
     setOtherName("");
@@ -68,15 +124,33 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
     setFileError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
     clear();
-  };
+  }, [clear]);
+
+  // Close on Escape key (reset form state and close)
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        resetForm();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose, resetForm]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError("");
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setFileError(`Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`);
+      const allowed = category === "EMPLOYEE_LIST" ? EXCEL_EXTENSIONS : DOC_EXTENSIONS;
+      if (!allowed.includes(ext)) {
+        setFileError(
+          category === "EMPLOYEE_LIST"
+            ? `Invalid file format (${ext}). Only .xlsx, .xls, and .csv files are supported for Employee List templates.`
+            : `Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`
+        );
         setSelectedFile(null);
         return;
       }
@@ -96,7 +170,11 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
       return;
     }
     if (!selectedFile) {
-      setFileError("Please select a valid .doc, .docx, or .odt template file.");
+      setFileError(
+        category === "EMPLOYEE_LIST"
+          ? "Please select a valid .xlsx, .xls, or .csv template file."
+          : "Please select a valid .doc, .docx, or .odt template file."
+      );
       return;
     }
     if (category === "TERMINATION_LETTER" && !terminationType) {
@@ -128,7 +206,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs z-50 p-4" role="dialog" aria-modal="true">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col relative overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] flex flex-col relative overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -137,7 +215,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Upload New Document Template
+                Upload New Template
               </h3>
               <p className="text-[11px] text-slate-500">Add .doc, .docx, or .odt template with variable placeholders</p>
             </div>
@@ -169,6 +247,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TemplateType)}
+                aria-label="Template Category"
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
               >
                 {TEMPLATE_TYPES.map((t) => (
@@ -188,6 +267,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
                   required
                   value={terminationType}
                   onChange={(e) => setTerminationType(e.target.value)}
+                  aria-label="Termination Reason"
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
                 >
                   <option value="">Select reason…</option>
@@ -209,9 +289,12 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
               <input
                 type="text"
                 required
+                maxLength={80}
                 placeholder="e.g. Standard FDC 2026 / Notice of Warning"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                aria-label="Template Name"
+                aria-describedby="template-name-help"
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
               />
             </div>
@@ -225,6 +308,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
                 placeholder="e.g. លិខិតព្រមានកម្រិត ១"
                 value={otherName}
                 onChange={(e) => setOtherName(e.target.value)}
+                aria-label="Other Name"
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
               />
             </div>
@@ -232,14 +316,17 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
 
           <div>
             <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-              Template File (.odt, .doc, .docx up to 15MB) *
+              {category === "EMPLOYEE_LIST"
+                ? "Template File (.xlsx, .xls, .csv up to 15MB) *"
+                : "Template File (.odt, .doc, .docx up to 15MB) *"}
             </label>
             <div className="flex items-center gap-3">
               <input
                 type="file"
                 ref={fileInputRef}
-                accept=".doc,.docx,.odt"
+                accept={category === "EMPLOYEE_LIST" ? ".xlsx,.xls,.csv" : ".doc,.docx,.odt"}
                 onChange={handleFileChange}
+                aria-label="Template file upload"
                 className="text-xs text-slate-600 dark:text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-200 dark:file:bg-slate-800 file:text-slate-800 dark:file:text-slate-200 hover:file:bg-slate-300 dark:hover:file:bg-slate-700"
               />
               {selectedFile && (
@@ -255,14 +342,22 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
             )}
           </div>
 
-          {category === "DISCIPLINARY" && (
+          {PLACEHOLDER_MAP[category] && (
             <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
               <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                Disciplinary Merge Fields (Copy & Paste to your document):
+                {category === "EMPLOYEE_LIST"
+                  ? "Employee List Header Columns Reference:"
+                  : category === "DISCIPLINARY"
+                  ? "Disciplinary Merge Fields (Copy & Paste to your document):"
+                  : category === "TERMINATION_LETTER"
+                  ? "Termination Letter Merge Fields (Copy & Paste to your document):"
+                  : category === "CONTRACT_EVALUATION"
+                  ? "Contract Evaluation Merge Fields (Copy & Paste to your document):"
+                  : "Contract Merge Fields (Copy & Paste to your document):"}
               </span>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 bg-slate-50 dark:bg-slate-950 font-mono text-[11px] text-slate-700 dark:text-slate-300 max-h-40 overflow-y-auto whitespace-pre">
-                {DISCIPLINARY_SAMPLE}
-              </div>
+              <pre className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 bg-slate-50 dark:bg-slate-950 font-mono text-[11px] text-slate-700 dark:text-slate-300 max-h-40 overflow-y-auto whitespace-pre">
+                {PLACEHOLDER_MAP[category]}
+              </pre>
             </div>
           )}
 

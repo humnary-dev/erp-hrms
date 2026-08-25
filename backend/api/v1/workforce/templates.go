@@ -11,7 +11,7 @@ import (
 
 type TemplateListReq struct {
 	g.Meta `path:"/templates" method:"get" tags:"Templates" summary:"List this tenant's document templates"`
-	Type   string `json:"type" in:"query" v:"in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY"` // omit for all types
+	Type   string `json:"type" in:"query" v:"in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY,CONTRACT_EVALUATION,EMPLOYEE_LIST"` // omit for all types
 }
 
 type TemplateListItem struct {
@@ -44,7 +44,7 @@ type TemplateUploadReq struct {
 	g.Meta          `path:"/templates" method:"post" mime:"multipart/form-data" tags:"Templates" summary:"Upload a new document template"`
 	Name            string            `json:"name" v:"required"`
 	OtherName       string            `json:"other_name"`
-	Type            string            `json:"type" v:"required|in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY"`
+	Type            string            `json:"type" v:"required|in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY,CONTRACT_EVALUATION,EMPLOYEE_LIST"`
 	TerminationType string            `json:"termination_type" v:"in:RESIGNED,TERMINATED,ABANDONMENT,REDUNDANT"` // required when type=TERMINATION_LETTER
 	File            *ghttp.UploadFile `json:"file" v:"required"`
 }
@@ -118,7 +118,7 @@ type TemplatePdfRes struct {
 
 type AdminTemplateListReq struct {
 	g.Meta `path:"/admin/templates" method:"get" tags:"Templates" summary:"List every tenant's document templates (SYSTEM_ADMIN only)"`
-	Type   string `json:"type" in:"query" v:"in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY"`
+	Type   string `json:"type" in:"query" v:"in:CONTRACT,TERMINATION_LETTER,DISCIPLINARY,CONTRACT_EVALUATION,EMPLOYEE_LIST"`
 }
 
 type AdminTemplateListItem struct {

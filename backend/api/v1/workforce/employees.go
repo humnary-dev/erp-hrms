@@ -126,6 +126,10 @@ type EmployeeListReq struct {
 	NssfStatus      string `json:"nssf_status" in:"query" v:"in:HAS,NOT_YET"`
 	BankStatus      string `json:"bank_status" in:"query" v:"in:HAS,NOT_YET"`
 	EducationDegree string `json:"education_degree" in:"query" v:"in:BACHELOR,MASTER,PHD,DIPLOMA,CERTIFICATE,HIGH_SCHOOL,MIDDLE_SCHOOL,ELEMENTARY_SCHOOL"`
+	// JoinDateFrom/JoinDateTo bound employees.join_date (inclusive date strings, format YYYY-MM-DD);
+	// both must be present for filtering, omitted means no join-date filter.
+	JoinDateFrom string `json:"join_date_from" in:"query"`
+	JoinDateTo   string `json:"join_date_to" in:"query"`
 }
 
 type EmployeeListRes struct {
@@ -243,7 +247,7 @@ type EmployeeTerminateReq struct {
 	NoticeDate        string `json:"notice_date"`
 	TerminationDate   string `json:"termination_date" v:"required|date"`
 	TerminationType   string `json:"termination_type" v:"required|in:RESIGNED,TERMINATED,ABANDONMENT,REDUNDANT"`
-	TerminationReason string `json:"termination_reason" v:"required|min-length:20"`
+	TerminationReason string `json:"termination_reason" v:"required|min-length:10"`
 }
 
 type EmployeeTerminateRes struct {
@@ -337,11 +341,13 @@ type DuplicateResolveRes struct {
 // (one PII_ACCESS/DATA_EXPORT row per exported employee — see employee_registry_export.go) always
 // carries a documented business reason, not just "someone with the role did it".
 type EmployeeExportReq struct {
-	g.Meta         `path:"/employees/export" method:"get" tags:"Employee Registry" summary:"Bulk export employee registry as CSV (HR_ADMIN only, reason required)"`
-	ReasonCode     string `json:"reason_code" v:"required" dc:"business reason for this data export, written to the audit trail"`
-	PlantID        string `json:"plant_id" in:"query"`
-	DepartmentID   string `json:"department_id" in:"query"`
-	EmployeeStatus string `json:"employee_status" in:"query"`
+	g.Meta         `path:"/employees/export" method:"post,get" tags:"Employee Registry" summary:"Bulk export employee registry as CSV/Excel (HR_ADMIN only, reason required)"`
+	ReasonCode     string   `json:"reason_code" v:"required" dc:"business reason for this data export, written to the audit trail"`
+	EmployeeIDs    []string `json:"employee_ids" dc:"optional list of explicit employee IDs to export"`
+	PlantID        string   `json:"plant_id"`
+	DepartmentID   string   `json:"department_id"`
+	EmployeeStatus string   `json:"employee_status"`
+	Format         string   `json:"format" v:"in:xlsx,csv" dc:"export format (xlsx or csv, defaults to xlsx)"`
 }
 
 type EmployeeExportRes struct {

@@ -18,6 +18,7 @@ import {
   BankAccountItemDTO,
   BulkImportStatusDTO,
   CodeHistoryItemDTO,
+  ContractHistoryCreateRequest,
   ContractHistoryItemDTO,
   ContractPrintDTO,
   CreateBankAccountRequest,
@@ -34,6 +35,8 @@ import {
   DuplicateListItemDTO,
   EmployeeCodeConfigDTO,
   EmployeeDetailDTO,
+  EmployeeExportReq,
+  EmployeeExportRes,
   EmployeeListItemDTO,
   EmployeeListQuery,
   EmployeePatchRequest,
@@ -277,6 +280,10 @@ export async function fetchContractHistory(employeeId: string) {
   return (res.data ?? []).map(mapContractHistory);
 }
 
+export async function createContractHistory(employeeId: string, payload: ContractHistoryCreateRequest): Promise<{ id: string; contract_to?: string }> {
+  return apiFetch<{ id: string; contract_to?: string }>(`/employees/${employeeId}/contracts`, { method: "POST", body: payload });
+}
+
 export async function printContract(employeeId: string, contractId: string): Promise<ContractPrintDTO> {
   return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print`);
 }
@@ -477,3 +484,11 @@ export async function startBulkImport(file: File): Promise<{ jobId: string }> {
 export async function fetchBulkImportStatus(jobId: string): Promise<BulkImportStatusDTO> {
   return await apiFetch<BulkImportStatusDTO>(`/employees/bulk-import/${jobId}`);
 }
+
+export async function exportEmployees(payload: EmployeeExportReq): Promise<EmployeeExportRes> {
+  return await apiFetch<EmployeeExportRes>("/employees/export", {
+    method: "POST",
+    body: payload,
+  });
+}
+

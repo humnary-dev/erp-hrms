@@ -71,7 +71,7 @@ func mapTemplateListItems(ctx context.Context, rows gdb.Result) ([]v1.TemplateLi
 // via tbl_employment_contract.template_id.
 func validateSlotFields(templateType, terminationType string) error {
 	switch templateType {
-	case "CONTRACT", "DISCIPLINARY":
+	case "CONTRACT", "DISCIPLINARY", "CONTRACT_EVALUATION", "EMPLOYEE_LIST":
 		if terminationType != "" {
 			return apierr.Validation("termination_type must be empty when type=" + templateType)
 		}
@@ -104,7 +104,10 @@ func (s *templatesService) Upload(ctx context.Context, req *v1.TemplateUploadReq
 		return nil, apierr.Internal("upload failed: " + err.Error())
 	}
 
-	pdfKey := convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	var pdfKey string
+	if req.Type != "EMPLOYEE_LIST" {
+		pdfKey = convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	}
 
 	id, err := insertTemplateRow(ctx, tenantID, req.Name, req.OtherName, req.Type, req.TerminationType, objectKey, pdfKey, req.File.Header.Get("Content-Type"), reqctx.UserID(ctx), false)
 	if err != nil {
@@ -147,7 +150,7 @@ func convertAndStorePdf(ctx context.Context, tenantID, filename string, content 
 func insertTemplateRow(ctx context.Context, tenantID, name, otherName, templateType, terminationType, path, pdfPath, mimeType, uploadedBy string, overriddenByAdmin bool) (string, error) {
 	var id string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" {
+		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" || templateType == "CONTRACT_EVALUATION" || templateType == "EMPLOYEE_LIST" {
 			q := dbkit.Model(ctx, "tbl_template").
 				Where("type", templateType).
 				Where("is_current", true)
@@ -243,7 +246,10 @@ func (s *templatesService) ReplaceFile(ctx context.Context, req *v1.TemplateRepl
 	if _, err := storage.Upload(ctx, objectKey, bytes.NewReader(content), int64(len(content)), req.File.Header.Get("Content-Type")); err != nil {
 		return nil, apierr.Internal("upload failed: " + err.Error())
 	}
-	pdfKey := convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	var pdfKey string
+	if row["type"].String() != "EMPLOYEE_LIST" {
+		pdfKey = convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	}
 
 	patch := g.Map{
 		"path":       objectKey,
@@ -457,7 +463,10 @@ func (s *templatesService) AdminOverride(ctx context.Context, req *v1.AdminTempl
 	if _, err := storage.Upload(ctx, objectKey, bytes.NewReader(content), int64(len(content)), req.File.Header.Get("Content-Type")); err != nil {
 		return nil, apierr.Internal("upload failed: " + err.Error())
 	}
-	pdfKey := convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	var pdfKey string
+	if templateType != "EMPLOYEE_LIST" {
+		pdfKey = convertAndStorePdf(ctx, tenantID, req.File.Filename, content)
+	}
 
 	var newID string
 	err = dbkit.TransactionAsRole(ctx, tenantID, func(ctx context.Context) error {

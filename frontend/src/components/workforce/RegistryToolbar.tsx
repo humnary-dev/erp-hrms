@@ -1,10 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   UserPlus,
   FileSpreadsheet,
-  Download,
   X,
   History,
   DollarSign,
@@ -17,8 +16,10 @@ import { EmployeeStatus } from "@/types/workforce";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import AdvancedFilterModal from "@/components/workforce/modals/AdvancedFilterModal";
+import ExportEmployeesModal from "@/components/workforce/ExportEmployeesModal";
 
 export default function RegistryToolbar() {
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const {
     statusFilter,
     setStatusFilter,
@@ -43,6 +44,8 @@ export default function RegistryToolbar() {
     setBankStatusFilter,
     nssfStatusFilter,
     setNssfStatusFilter,
+    joinedFilter,
+    setJoinedFilter,
     selectedDeptIds,
     setSelectedDeptIds,
     selectedLineIds,
@@ -64,6 +67,7 @@ export default function RegistryToolbar() {
     (nationalityFilter !== "ALL" ? 1 : 0) +
     (bankStatusFilter !== "ALL" ? 1 : 0) +
     (nssfStatusFilter !== "ALL" ? 1 : 0) +
+    (joinedFilter !== "ALL" ? 1 : 0) +
     (selectedDeptIds.size > 0 ? 1 : 0) +
     (selectedLineIds.size > 0 ? 1 : 0);
 
@@ -76,6 +80,7 @@ export default function RegistryToolbar() {
     setNationalityFilter("ALL");
     setBankStatusFilter("ALL");
     setNssfStatusFilter("ALL");
+    setJoinedFilter("ALL");
     setSelectedDeptIds(new Set());
     setSelectedLineIds(new Set());
   };
@@ -203,9 +208,12 @@ export default function RegistryToolbar() {
             <span>{selectedRowIds.size} worker(s) selected</span>
           </div>
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-1 hover:underline text-slate-800 dark:text-slate-200 font-medium">
-              <Download className="w-3.5 h-3.5" />
-              Export Selected CSV
+            <button
+              onClick={() => setIsExportModalOpen(true)}
+              className="flex items-center gap-1.5 hover:underline text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              Export Selected
             </button>
             <button onClick={clearRowSelection} className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
               Clear Selection
@@ -216,6 +224,14 @@ export default function RegistryToolbar() {
 
       {/* Advanced Filter Modal */}
       <AdvancedFilterModal />
+
+      {/* Export Selected Modal */}
+      <ExportEmployeesModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        selectedEmployeeIds={Array.from(selectedRowIds)}
+        onExportSuccess={clearRowSelection}
+      />
     </div>
   );
 }

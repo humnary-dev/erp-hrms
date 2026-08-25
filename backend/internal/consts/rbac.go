@@ -28,6 +28,7 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/employees/duplicates":                {RoleHRAdmin},
 	"POST:/api/v1/workforce/employees/duplicates/:id/resolve":   {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/export":                    {RoleHRAdmin}, // §8: bulk export requires HR_ADMIN role + reason code
+	"POST:/api/v1/workforce/employees/export":                   {RoleHRAdmin},
 	"DELETE:/api/v1/workforce/employees/:id/pii":                {RoleHRAdmin, RoleSystemAdmin},
 	"POST:/api/v1/workforce/employees/:id/biometric-enrollment": {RoleHRAdmin, RoleHROfficer},
 	"POST:/api/v1/workforce/employees/:id/photo":                {RoleHRAdmin, RoleHROfficer},  // mirrors PATCH /employees/:id
@@ -68,6 +69,7 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/positions":                                   {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/skills":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/grades":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/nationalities":                                {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employment-contracts":                        {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager, RoleHROfficer},
 	"POST:/api/v1/workforce/employment-contracts":                       {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/employment-contracts/:id":                  {RoleHRAdmin, RoleSystemAdmin},
@@ -212,6 +214,13 @@ var RoutePermissions = map[string][]string{
 	// User Preferences — language preference (every authenticated user can read/write their own)
 	"GET:/api/v1/workforce/user-preferences/language": AllRoles,
 	"PUT:/api/v1/workforce/user-preferences/language": AllRoles,
+
+	// User Preferences — self-service profile + avatar (every authenticated user manages their own;
+	// GET/PATCH pair kept symmetric per the route-permission convention)
+	"GET:/api/v1/workforce/users/me":          AllRoles,
+	"PATCH:/api/v1/workforce/users/me":        AllRoles,
+	"POST:/api/v1/workforce/users/me/avatar":  AllRoles,
+	"GET:/api/v1/workforce/users/me/avatar":   AllRoles,
 
 	// In-App Notifications & Role Routing Rules
 	"GET:/api/v1/workforce/notifications":                AllRoles,

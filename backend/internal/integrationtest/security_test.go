@@ -239,6 +239,62 @@ func TestBulkExportAndPIIErasure(t *testing.T) {
 		}
 	})
 
+	t.Run("HR_ADMIN POST export with selected employee_ids succeeds and logs audit row", func(t *testing.T) {
+		before := countAuditRows(t, ctx, tenant.ID, emp.ID, consts.AuditActionDataExport)
+
+		env := testutil.Request(t, "POST", "/api/v1/workforce/employees/export", hrAdminToken, map[string]any{
+			"reason_code":  "selected_worker_export",
+			"employee_ids": []string{emp.ID},
+			"format":       "xlsx",
+		})
+		if env.Code != 0 {
+			t.Fatalf("export selected: code=%d message=%s", env.Code, env.Message)
+		}
+		var res struct {
+			URL       string `json:"url"`
+			ExpiresIn int    `json:"expires_in"`
+			RowCount  int    `json:"row_count"`
+		}
+		testutil.DecodeData(t, env, &res)
+		if res.URL == "" || res.ExpiresIn != 30 || res.RowCount != 1 {
+			t.Fatalf("unexpected export selected response: %+v", res)
+		}
+
+		after := countAuditRows(t, ctx, tenant.ID, emp.ID, consts.AuditActionDataExport)
+		if after != before+1 {
+			t.Errorf("expected one DATA_EXPORT audit row for the exported employee, before=%d after=%d", before, after)
+		}
+	})
+
+	t.Run("upload EMPLOYEE_LIST template and export using template", func(t *testing.T) {
+		uploadEnv := testutil.RequestMultipart(t, "/api/v1/workforce/templates", hrAdminToken,
+			map[string]string{
+				"name": "Custom Employee Excel Template",
+				"type": "EMPLOYEE_LIST",
+			},
+			"file", "template.csv", []byte("emp_code,badge_no,full_name,employee_status,department\n"))
+		if uploadEnv.Code != 0 {
+			t.Fatalf("upload EMPLOYEE_LIST template: code=%d message=%s", uploadEnv.Code, uploadEnv.Message)
+		}
+
+		env := testutil.Request(t, "POST", "/api/v1/workforce/employees/export", hrAdminToken, map[string]any{
+			"reason_code":  "template_driven_export",
+			"employee_ids": []string{emp.ID},
+		})
+		if env.Code != 0 {
+			t.Fatalf("export with template: code=%d message=%s", env.Code, env.Message)
+		}
+		var res struct {
+			URL       string `json:"url"`
+			ExpiresIn int    `json:"expires_in"`
+			RowCount  int    `json:"row_count"`
+		}
+		testutil.DecodeData(t, env, &res)
+		if res.URL == "" || res.RowCount != 1 {
+			t.Fatalf("unexpected export response: %+v", res)
+		}
+	})
+
 	t.Run("PII erasure pseudonymizes national_id and retains the employment shell", func(t *testing.T) {
 		env := testutil.Request(t, "DELETE", "/api/v1/workforce/employees/"+emp.ID+"/pii", hrAdminToken, map[string]any{
 			"reason": "DPDP erasure request — integration test",
