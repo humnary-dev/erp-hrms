@@ -29,6 +29,45 @@ import { formatCurrency } from "@/lib/utils";
 import EmploymentContractStageSettingModal from "../settings/EmploymentContractStageSettingModal";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
 
+const EVALUATION_STATUS_MAP: Record<string, { label: string; className: string }> = {
+  PENDING_EVALUATION: {
+    label: "Pending Evaluation",
+    className: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+  },
+  SUPERVISOR_EVALUATED: {
+    label: "Supervisor Evaluated",
+    className: "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800",
+  },
+  MGMT_APPROVED: {
+    label: "Management Approved",
+    className: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+  },
+  MGMT_REJECTED: {
+    label: "Management Rejected",
+    className: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+  },
+  PENDING_WORKER_ACCEPTANCE: {
+    label: "Pending Worker Acceptance",
+    className: "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+  },
+  WORKER_ACCEPTED: {
+    label: "Worker Accepted",
+    className: "bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800",
+  },
+  WORKER_DECLINED: {
+    label: "Worker Declined",
+    className: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+  },
+  COMPLETED_RENEWED: {
+    label: "Renewed",
+    className: "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800",
+  },
+  COMPLETED_ENDED: {
+    label: "Ended",
+    className: "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600",
+  },
+};
+
 export default function ContractEvaluationBoard() {
   const { themeConfig } = useThemeConfig();
 
@@ -586,9 +625,19 @@ export default function ContractEvaluationBoard() {
 
                       <td className="p-3 whitespace-nowrap">
                         {item.evaluation_status ? (
-                          <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            {item.evaluation_status}
-                          </span>
+                          (() => {
+                            const config = EVALUATION_STATUS_MAP[item.evaluation_status] || {
+                              label: item.evaluation_status.replace(/_/g, " "),
+                              className: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+                            };
+                            return (
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-semibold border ${config.className}`}
+                              >
+                                {config.label}
+                              </span>
+                            );
+                          })()
                         ) : (
                           <span className="text-[10px] text-slate-400 italic">Pending Batch Sync</span>
                         )}
