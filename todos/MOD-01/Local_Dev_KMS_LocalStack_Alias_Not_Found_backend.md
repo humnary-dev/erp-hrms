@@ -2,15 +2,22 @@
 
 > **TL;DR for future-me:** LocalStack in this repo's local dev **never persists anything** — not
 > KMS keys/aliases, not S3 objects — across *any* restart of the `localstack` container. This was
-> proven, not suspected — see "Confirmed via a live restart test, 2026-08-25" below. **KMS** has a
-> working automatic in-process fix and stays on LocalStack (no action needed — see "What actually
-> shipped"). **S3 was fixed for real on 2026-08-25** by moving object storage off LocalStack onto a
-> real MinIO container (`docker-compose.yml`'s `minio` + `minio-init` services) — MinIO has genuine
-> persistence, verified by the same restart-test method that caught LocalStack's problem in the
-> first place. See "S3 fix shipped, 2026-08-25" near the bottom for what changed and how it was
-> verified. **Production is not affected by any of this** — LocalStack is local-dev-only; a real
-> deployment points at real AWS S3 + real AWS KMS instead, which both persist normally. See
-> "Production note" at the very bottom.
+> proven, not suspected — see "Confirmed via a live restart test, 2026-08-25" below. **S3 was fixed
+> for real on 2026-08-25** by moving object storage off LocalStack onto a real MinIO container
+> (`docker-compose.yml`'s `minio` + `minio-init` services) — MinIO has genuine persistence, verified
+> by the same restart-test method that caught LocalStack's problem in the first place. See "S3 fix
+> shipped, 2026-08-25" near the bottom for what changed and how it was verified.
+> **KMS still uses LocalStack and still loses state.** It has an automatic in-process auto-heal
+> (`DataKey()` re-provisions a key rather than hard-erroring) — but **as of a same-day recurrence,
+> that auto-heal is known to be non-deterministic across processes**: every process that hits it
+> mints its OWN random key with no cross-process coordination, so it silently corrupts PII to
+> gibberish (or masks it as blank) rather than actually keeping it readable. "No action needed" was
+> wrong — see "Recurrence, 2026-08-25" near the bottom for the real fix sequence when this happens
+> again (regenerate `KMS_WRAPPED_DEK` via `hack/kms-bootstrap` against the still-live alias, update
+> `.env`, restart, and *confirm the boot log has no auto-heal warning* before trusting any PII read).
+> **Production is not affected by any of this** — LocalStack is local-dev-only; a real deployment
+> points at real AWS S3 + real AWS KMS instead, which both persist normally and don't hit this
+> failure mode. See "Production note" at the very bottom.
 
 **Source:** User, 2026-08-24: reported this exact error, recurring, on bank account and telephone
 (PII) fields:
@@ -266,3 +273,75 @@ So: yes, production needs a real object-storage service (pick any S3-compatible 
 KMS specifically — but both are cheap, standard, "just configure the env vars" requirements, not a
 major infrastructure decision, and this local-dev LocalStack data-loss issue has no bearing on
 whether production is ready.
+
+## Recurrence, 2026-08-25 — the "working auto-heal" isn't multi-process-safe
+
+**This memory's own TL;DR was wrong about KMS needing "no action needed."** The auto-heal *does*
+stop the app from hard-erroring, but it silently masks PII instead of genuinely fixing it, and it
+made a live debugging session actively worse before the real fix was found. Recorded here as a
+correction, not a new incident.
+
+**Trigger:** User reported employee EMP-00003's National ID showing blank in the Personal & PII
+tab despite having uploaded a National ID document. Investigation (`SELECT national_id FROM
+employees WHERE emp_code='EMP-00003'`) found the raw column had a real value (`KH-NID-0003`,
+plaintext — dev_seed.sql inserts national_id/mobile_primary via direct SQL, bypassing dbkit's
+encrypt-on-insert hook entirely). The running server's decrypt hook was failing on it with
+`crypto: decode base64: illegal base64 data` and silently blanking the field
+(`internal/dbkit/crypto_hook.go`'s `piiDecryptOnSelect` — "must not fail an entire list query").
+Same root cause for all 52 dev-seeded employees (`EMP-00001`..`EMP-00052`), confirmed via the API.
+
+**Made it worse before making it better:** wrote a one-off `go run ./hack/fix-plaintext-pii` tool
+to re-encrypt the known plaintext through `dbkit.Model`'s hook. It worked in isolation but broke
+things live: **`KMSDataKeyProvider.DataKey`'s dev auto-heal (`bootstrapDevDataKey`) calls KMS
+`GenerateDataKey`, which is never deterministic — every process that hits the auto-heal path gets
+its own fresh random DEK, with no cross-process coordination.** The already-running app server had
+auto-healed its own DEK at its last boot (confirmed via its boot log: `crypto: KMS alias
+alias/hrms-dev not found (LocalStack reset) — auto-provisioned a fresh dev data key`); the
+one-off tool's separate process auto-healed a *different* DEK. Data the tool wrote decrypted fine
+to itself but failed against the live server — `cipher: message authentication failed` — a
+strictly worse state than the original bug (silently-blank via an unreadable format vs.
+silently-blank via wrong-key ciphertext that looks superficially like it should work).
+
+**What actually fixed it (in order — skipping a step reintroduces the bug):**
+1. Reverted the 52 rows' `national_id`/`mobile_primary` back to dev_seed.sql's known plaintext via
+   raw SQL (restoring the original, well-understood bug state — undoing the one-off tool's damage).
+2. `AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test go run ./hack/kms-bootstrap` — LocalStack's
+   `alias/hrms-dev` key was confirmed still present (`backend-localstack-1` had been up 14h with no
+   restart), so this reused the existing key and minted a **fresh, correctly-wrapped**
+   `KMS_WRAPPED_DEK` against it — the actual bug was that `.env`'s existing `KMS_WRAPPED_DEK` was
+   stale ciphertext from a *previous* bootstrap run whose key the alias no longer points to (an
+   alias can silently get repointed to a new key on a prior bootstrap without `.env` being updated
+   to match — that's the "not found" trigger even with LocalStack never having restarted this time).
+3. Copied the new value into `.env`, restarted the app server, and **confirmed the boot log had no
+   `auto-provisioned a fresh dev data key` warning** — i.e., the primary `Decrypt` path succeeded,
+   no auto-heal needed. This is the signal that matters, not "the server started."
+4. Re-ran `go run ./hack/fix-plaintext-pii` *after* step 3 (both processes now resolve the same
+   `.env`-backed DEK deterministically via real `Decrypt`, not random auto-heal) — verified via the
+   live API that all 52 employees' `national_id`/`mobile_primary` decrypt correctly with zero
+   decrypt errors logged.
+5. `hack/fix-plaintext-pii/main.go` (new tool, kept — same spirit as `hack/backfill-mobile-hash`)
+   now carries a loud prerequisite warning about steps 2–3's ordering, since running it against an
+   auto-healed, not-yet-stabilized DEK is exactly how this went wrong the first time.
+
+**One thing left genuinely broken, on purpose:** `employees.photo_url` for at least EMP-00003 (and
+likely others) still fails to decrypt (`cipher: message authentication failed`) — this is a real
+photo uploaded through the app under some *earlier* DEK epoch that LocalStack has since lost for
+real (unlike national_id/mobile_primary, there's no known-plaintext seed source to recover it
+from). Unrecoverable short of the affected employees re-uploading their photo. Not fixed here.
+
+**Separate, smaller follow-up not done here**: `manifest/sql/seed/dev_seed.sql` inserts
+`national_id`/`mobile_primary` via a direct SQL `INSERT`, which is *why* those columns held
+plaintext in the first place (it bypasses `dbkit`'s encrypt-on-insert hook entirely — only real app
+code paths through `dbkit.Model` ever encrypt). A fresh `go run ./hack/migrate up` +
+reseed on a clean DB would reintroduce the exact same plaintext-in-encrypted-column state this
+recurrence started from. Worth fixing at the source (e.g. a small Go seeding step after the SQL
+insert, mirroring `hack/backfill-mobile-hash`'s "app-process-only can encrypt" pattern) so a fresh
+seed doesn't need this same manual recovery — left as future work, not done in this session.
+
+**Correction to this memory's TL;DR**: "KMS has a working automatic in-process fix, no action
+needed" is only true for "the app doesn't hard-crash." It is NOT true for "PII stays readable" or
+"safe to run one-off DB tools against a live server" — auto-heal is a single-process Band-Aid, and
+anything encrypted under one process's auto-healed key is unreadable garbage to every other
+process, including the very same app after its next restart. The durable fix, when this recurs, is
+the 2-step sequence above (kms-bootstrap while the alias still exists → update `.env` → restart →
+confirm no auto-heal warning), not just letting auto-heal paper over it.
