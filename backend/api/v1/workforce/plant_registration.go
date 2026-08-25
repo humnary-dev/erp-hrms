@@ -6,13 +6,14 @@ import (
 )
 
 type PlantUpdateReq struct {
-	g.Meta   `path:"/plants/:id" method:"patch" tags:"Plant Registration" summary:"Update plant operational fields"`
-	PlantID  string `json:"id" v:"required"`
-	Code     string `json:"code" v:"required"`
-	Name     string `json:"name" v:"required"`
-	Address  string `json:"address"`
-	Timezone string `json:"timezone" v:"required"`
-	IsActive bool   `json:"is_active"`
+	g.Meta              `path:"/plants/:id" method:"patch" tags:"Plant Registration" summary:"Update plant operational fields"`
+	PlantID             string `json:"id" v:"required"`
+	Code                string `json:"code" v:"required"`
+	Name                string `json:"name" v:"required"`
+	Address             string `json:"address"`
+	Timezone            string `json:"timezone" v:"required"`
+	IsActive            bool   `json:"is_active"`
+	AuthorizedHeadcount int    `json:"authorized_headcount" v:"min:0"` // plant-level target capacity (top-down), 0 = not set
 }
 
 type PlantUpdateRes struct {
@@ -50,23 +51,23 @@ type PlantRegistrationGetRes struct {
 type PlantRegistrationPutReq struct {
 	g.Meta             `path:"/plants/:id/registration" method:"put" tags:"Plant Registration" summary:"Upsert plant statutory legal registration profile"`
 	PlantID            string `json:"id" v:"required"`
-	LegalName          string `json:"legal_name" v:"required"`
-	NameKhmer          string `json:"name_khmer"`
-	NameChinese        string `json:"name_chinese"`
+	LegalName          string `json:"legal_name" v:"required|max-length:160"`
+	NameKhmer          string `json:"name_khmer" v:"max-length:160"`
+	NameChinese        string `json:"name_chinese" v:"max-length:160"`
 	Address            string `json:"address"`
 	AddressKhmer       string `json:"address_khmer"`
 	LogoUrl            string `json:"logo_url"`
-	Tin                string `json:"tin"`
-	RegistrationNo     string `json:"registration_no"`
-	EnterpriseNature   string `json:"enterprise_nature"`
-	OwnerName          string `json:"owner_name"`
+	Tin                string `json:"tin" v:"max-length:30"`
+	RegistrationNo     string `json:"registration_no" v:"max-length:30"`
+	EnterpriseNature   string `json:"enterprise_nature" v:"max-length:120"`
+	OwnerName          string `json:"owner_name" v:"max-length:120"`
 	OwnerNationalityID string `json:"owner_nationality_id"`
-	OwnerSex           string `json:"owner_sex"`
-	GeneralManagerName string `json:"general_manager_name"`
-	FactoryManagerName string `json:"factory_manager_name"`
-	AccountantName     string `json:"accountant_name"`
-	HrManagerName      string `json:"hr_manager_name"`
-	BookKeeperName     string `json:"book_keeper_name"`
+	OwnerSex           string `json:"owner_sex" v:"in:MALE,FEMALE,OTHER"`
+	GeneralManagerName string `json:"general_manager_name" v:"max-length:120"`
+	FactoryManagerName string `json:"factory_manager_name" v:"max-length:120"`
+	AccountantName     string `json:"accountant_name" v:"max-length:120"`
+	HrManagerName      string `json:"hr_manager_name" v:"max-length:120"`
+	BookKeeperName     string `json:"book_keeper_name" v:"max-length:120"`
 }
 
 type PlantRegistrationPutRes struct {

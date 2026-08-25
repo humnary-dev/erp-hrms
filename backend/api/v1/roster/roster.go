@@ -47,9 +47,9 @@ type ShiftTypeCreateReq struct {
 	NightShiftStart        string   `json:"night_shift_start"`
 	Overtime15xStart       string   `json:"overtime_1_5x_start"`
 	Overtime2xStart         string   `json:"overtime_2x_start"`
-	LateGraceMinutes       int      `json:"late_grace_minutes"`
-	EarlyLeaveGraceMinutes int      `json:"early_leave_grace_minutes"`
-	ShiftPremium           float64  `json:"shift_premium"`
+	LateGraceMinutes       int      `json:"late_grace_minutes" v:"min:0"`
+	EarlyLeaveGraceMinutes int      `json:"early_leave_grace_minutes" v:"min:0"`
+	ShiftPremium           float64  `json:"shift_premium" v:"min:0"`
 	IsOTEligible           bool     `json:"is_ot_eligible"`
 	ColorHex               string   `json:"color_hex"`
 }
@@ -68,9 +68,9 @@ type ShiftTypePatchReq struct {
 	NightShiftStart        *string  `json:"night_shift_start"`
 	Overtime15xStart       *string  `json:"overtime_1_5x_start"`
 	Overtime2xStart         *string  `json:"overtime_2x_start"`
-	LateGraceMinutes       *int     `json:"late_grace_minutes"`
-	EarlyLeaveGraceMinutes *int     `json:"early_leave_grace_minutes"`
-	ShiftPremium           *float64 `json:"shift_premium"`
+	LateGraceMinutes       *int     `json:"late_grace_minutes" v:"min:0"`
+	EarlyLeaveGraceMinutes *int     `json:"early_leave_grace_minutes" v:"min:0"`
+	ShiftPremium           *float64 `json:"shift_premium" v:"min:0"`
 	IsOTEligible           *bool    `json:"is_ot_eligible"`
 	ColorHex               *string  `json:"color_hex"`
 	IsActive               *bool    `json:"is_active"`
@@ -145,7 +145,7 @@ type RosterEntryCreateReq struct {
 	EmployeeID               string  `json:"employee_id" v:"required"`
 	ShiftDate                string  `json:"shift_date" v:"required|date-format:Y-m-d"`
 	ShiftTypeID              string  `json:"shift_type_id" v:"required"`
-	OTHours                  float64 `json:"ot_hours"`
+	OTHours                  float64 `json:"ot_hours" v:"min:0"`
 	OTReason                 string  `json:"ot_reason"`
 	AllowNightStreakOverride bool    `json:"allow_night_streak_override"`
 }
@@ -158,7 +158,7 @@ type RosterEntryPutReq struct {
 	g.Meta                   `path:"/roster/entries/:id" method:"put" tags:"Roster" summary:"Update roster entry"`
 	ID                       string  `json:"id" in:"path" v:"required"`
 	ShiftTypeID              string  `json:"shift_type_id" v:"required"`
-	OTHours                  float64 `json:"ot_hours"`
+	OTHours                  float64 `json:"ot_hours" v:"min:0"`
 	OTReason                 string  `json:"ot_reason"`
 	AllowNightStreakOverride bool    `json:"allow_night_streak_override"`
 }
@@ -261,8 +261,8 @@ type OTRequestListRes struct {
 
 type OTAuthorizeReq struct {
 	g.Meta  `path:"/ot/requests/:id/authorize" method:"post" tags:"Roster" summary:"Authorize overtime request"`
-	ID      string `json:"id" in:"path" v:"required"`
-	OTHours *float64 `json:"ot_hours"` // optional adjustment
+	ID      string   `json:"id" in:"path" v:"required"`
+	OTHours *float64 `json:"ot_hours" v:"min:0"` // optional adjustment
 	Reason  string   `json:"reason"`
 }
 

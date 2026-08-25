@@ -125,7 +125,7 @@ type ContractEvaluationListRes struct {
 
 type ContractEvaluationGenerateBatchReq struct {
 	g.Meta     `path:"/contracts/evaluations/generate-batch" method:"post" tags:"Contract Lifecycle" summary:"Generate evaluation queue records for upcoming expiries"`
-	WithinDays int `json:"within_days"` // 0 = fall back to profile_setting.contract_expiry_alert_days
+	WithinDays int `json:"within_days" v:"min:0"` // 0 = fall back to profile_setting.contract_expiry_alert_days
 }
 
 type ContractEvaluationGenerateBatchRes struct {
@@ -138,7 +138,7 @@ type ContractEvaluationSupervisorScoreReq struct {
 	SupervisorScore          float64  `json:"supervisor_score" v:"required|min:0|max:100"`
 	SupervisorRecommendation string   `json:"supervisor_recommendation" v:"required|in:RENEW,RENEW_WITH_PROMOTION,END"`
 	SupervisorNotes          string   `json:"supervisor_notes"`
-	AttendanceRate           *float64 `json:"attendance_rate"`
+	AttendanceRate           *float64 `json:"attendance_rate" v:"min:0|max:100"`
 }
 
 type ContractEvaluationSupervisorScoreRes struct {
@@ -151,8 +151,8 @@ type ContractEvaluationMgmtDecisionReq struct {
 	ID                     string  `json:"id" v:"required"`
 	MgmtDecision           string  `json:"mgmt_decision" v:"required|in:APPROVE_RENEWAL,AUTO_UDC,TERMINATE"`
 	ProposedContractTypeID string  `json:"proposed_contract_type_id"`
-	ProposedDurationMonths int     `json:"proposed_duration_months"`
-	ProposedBasicSalary    float64 `json:"proposed_basic_salary"`
+	ProposedDurationMonths int     `json:"proposed_duration_months" v:"min:0"`
+	ProposedBasicSalary    float64 `json:"proposed_basic_salary" v:"min:0"`
 	ProposedStartDate      string  `json:"proposed_start_date"`
 	ProposedEndDate        string  `json:"proposed_end_date"`
 	DirectExecute          bool    `json:"direct_execute"` // If true, executes renewal directly without waiting for worker ESS
@@ -171,9 +171,9 @@ type BatchRenewItemReq struct {
 	EmployeeID           string   `json:"employee_id" v:"required"`
 	CurrentContractID    string   `json:"current_contract_id" v:"required"`
 	TargetContractTypeID string   `json:"target_contract_type_id"`
-	DurationMonths       int      `json:"duration_months"`
-	NewBasicSalary       *float64 `json:"new_basic_salary"`
-	StartDate            string   `json:"start_date"`
+	DurationMonths       int      `json:"duration_months" v:"min:0"`
+	NewBasicSalary       *float64 `json:"new_basic_salary" v:"min:0"`
+	StartDate            string   `json:"start_date" v:"required"`
 	EndDate              string   `json:"end_date"`
 }
 

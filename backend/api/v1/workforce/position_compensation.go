@@ -46,10 +46,10 @@ type PositionHistoryCreateReq struct {
 	PositionID               string   `json:"position_id"`
 	SkillID                  string   `json:"skill_id"`
 	ReportsToID              string   `json:"reports_to_id"`
-	BasicWageMonthly         float64  `json:"basic_wage_monthly"`
-	OvertimeBasicWageMonthly float64  `json:"overtime_basic_wage_monthly"`
-	PositionBonus            *float64 `json:"position_bonus"`
-	SkillBonus               *float64 `json:"skill_bonus"`
+	BasicWageMonthly         float64  `json:"basic_wage_monthly" v:"min:0"`
+	OvertimeBasicWageMonthly float64  `json:"overtime_basic_wage_monthly" v:"min:0"`
+	PositionBonus            *float64 `json:"position_bonus" v:"min:0"`
+	SkillBonus               *float64 `json:"skill_bonus" v:"min:0"`
 	ChangeReason             string   `json:"change_reason" v:"required"`
 }
 
@@ -86,8 +86,8 @@ type ContractHistoryCreateReq struct {
 	ID                   string  `json:"id" v:"required"`
 	EmploymentContractID string  `json:"employment_contract_id" v:"required"`
 	ContractFrom         string  `json:"contract_from" v:"required|date"`
-	DurationMonths       int     `json:"duration_months"` // 0 = derive contract_to = nil (indefinite)
-	BasicSalary          float64 `json:"basic_salary"`
+	DurationMonths       int     `json:"duration_months" v:"min:0"` // 0 = derive contract_to = nil (indefinite)
+	BasicSalary          float64 `json:"basic_salary" v:"min:0"`
 	OtherName            string  `json:"other_name,omitempty"`
 }
 
@@ -255,11 +255,11 @@ type BankAccountCreateReq struct {
 	ID            string  `json:"id" v:"required"`
 	AccountHolder string  `json:"account_holder" v:"required"`
 	BankName      string  `json:"bank_name" v:"required"`
-	AccountNo     string  `json:"account_no" v:"required"`
+	AccountNo     string  `json:"account_no" v:"required|bank-account"`
 	IFSCCode      string  `json:"ifsc_code"`
-	SwiftCode     string  `json:"swift_code"`
+	SwiftCode     string  `json:"swift_code" v:"swift-code"`
 	AccountType   string  `json:"account_type"`
-	SplitPct      float64 `json:"split_pct" v:"required"`
+	SplitPct      float64 `json:"split_pct" v:"required|min:0|max:100"`
 	IsPrimary     bool    `json:"is_primary"`
 }
 
@@ -271,7 +271,7 @@ type BankAccountPatchReq struct {
 	g.Meta    `path:"/employees/:id/bank-accounts/:accId" method:"patch" tags:"Position & Compensation" summary:"Update / deactivate bank account"`
 	ID        string   `json:"id" v:"required"`
 	AccID     string   `json:"accId" v:"required"`
-	SplitPct  *float64 `json:"split_pct"`
+	SplitPct  *float64 `json:"split_pct" v:"min:0|max:100"`
 	IsPrimary *bool    `json:"is_primary"`
 	IsActive  *bool    `json:"is_active"`
 }
@@ -481,9 +481,9 @@ type PositionMasterCreateReq struct {
 	g.Meta                  `path:"/positions" method:"post" tags:"Position & Compensation" summary:"Create new job position"`
 	Name                    string  `json:"name" v:"required"`
 	OtherName               string  `json:"other_name"`
-	DefaultPositionBonus    float64 `json:"default_position_bonus"`
-	EvaluationScoreStandard float64 `json:"evaluation_score_standard"`
-	DisplayOrderNo          int     `json:"display_order_no"`
+	DefaultPositionBonus    float64 `json:"default_position_bonus" v:"min:0"`
+	EvaluationScoreStandard float64 `json:"evaluation_score_standard" v:"min:0"`
+	DisplayOrderNo          int     `json:"display_order_no" v:"min:0"`
 }
 type PositionMasterCreateRes struct {
 	ID string `json:"id"`
@@ -494,9 +494,9 @@ type PositionMasterPatchReq struct {
 	ID                      string   `json:"id" v:"required"`
 	Name                    *string  `json:"name"`
 	OtherName               *string  `json:"other_name"`
-	DefaultPositionBonus    *float64 `json:"default_position_bonus"`
-	EvaluationScoreStandard *float64 `json:"evaluation_score_standard"`
-	DisplayOrderNo          *int     `json:"display_order_no"`
+	DefaultPositionBonus    *float64 `json:"default_position_bonus" v:"min:0"`
+	EvaluationScoreStandard *float64 `json:"evaluation_score_standard" v:"min:0"`
+	DisplayOrderNo          *int     `json:"display_order_no" v:"min:0"`
 }
 type PositionMasterPatchRes struct {
 	ID string `json:"id"`
@@ -530,8 +530,8 @@ type SkillCreateReq struct {
 	g.Meta            `path:"/skills" method:"post" tags:"Position & Compensation" summary:"Create new skill"`
 	Name              string  `json:"name" v:"required"`
 	OtherName         string  `json:"other_name"`
-	DefaultSkillBonus float64 `json:"default_skill_bonus"`
-	DisplayOrderNo    int     `json:"display_order_no"`
+	DefaultSkillBonus float64 `json:"default_skill_bonus" v:"min:0"`
+	DisplayOrderNo    int     `json:"display_order_no" v:"min:0"`
 }
 type SkillCreateRes struct {
 	ID string `json:"id"`
@@ -542,8 +542,8 @@ type SkillPatchReq struct {
 	ID                string   `json:"id" v:"required"`
 	Name              *string  `json:"name"`
 	OtherName         *string  `json:"other_name"`
-	DefaultSkillBonus *float64 `json:"default_skill_bonus"`
-	DisplayOrderNo    *int     `json:"display_order_no"`
+	DefaultSkillBonus *float64 `json:"default_skill_bonus" v:"min:0"`
+	DisplayOrderNo    *int     `json:"display_order_no" v:"min:0"`
 }
 type SkillPatchRes struct {
 	ID string `json:"id"`
@@ -584,10 +584,10 @@ type GradeCreateReq struct {
 	g.Meta                     `path:"/grades" method:"post" tags:"Position & Compensation" summary:"Create new pay grade"`
 	Name                       string  `json:"name" v:"required"`
 	OtherName                  string  `json:"other_name"`
-	Point                      int     `json:"point"`
-	DefaultBasicWageMonthly    float64 `json:"default_basic_wage_monthly"`
-	DefaultOvertimeWagePerHour float64 `json:"default_overtime_wage_per_hour"`
-	DisplayOrderNo             int     `json:"display_order_no"`
+	Point                      int     `json:"point" v:"min:0"`
+	DefaultBasicWageMonthly    float64 `json:"default_basic_wage_monthly" v:"min:0"`
+	DefaultOvertimeWagePerHour float64 `json:"default_overtime_wage_per_hour" v:"min:0"`
+	DisplayOrderNo             int     `json:"display_order_no" v:"min:0"`
 }
 type GradeCreateRes struct {
 	ID string `json:"id"`
@@ -598,10 +598,10 @@ type GradePatchReq struct {
 	ID                         string   `json:"id" v:"required"`
 	Name                       *string  `json:"name"`
 	OtherName                  *string  `json:"other_name"`
-	Point                      *int     `json:"point"`
-	DefaultBasicWageMonthly    *float64 `json:"default_basic_wage_monthly"`
-	DefaultOvertimeWagePerHour *float64 `json:"default_overtime_wage_per_hour"`
-	DisplayOrderNo             *int     `json:"display_order_no"`
+	Point                      *int     `json:"point" v:"min:0"`
+	DefaultBasicWageMonthly    *float64 `json:"default_basic_wage_monthly" v:"min:0"`
+	DefaultOvertimeWagePerHour *float64 `json:"default_overtime_wage_per_hour" v:"min:0"`
+	DisplayOrderNo             *int     `json:"display_order_no" v:"min:0"`
 }
 type GradePatchRes struct {
 	ID string `json:"id"`
@@ -648,11 +648,11 @@ type EmploymentContractCreateReq struct {
 	Code                     string  `json:"code" v:"required|length:1,30"`
 	Name                     string  `json:"name" v:"required|length:1,80"`
 	OtherName                string  `json:"other_name"`
-	DefaultDurationMonths    int     `json:"default_duration_months"`
-	DefaultBasicWageMonthly  float64 `json:"default_basic_wage_monthly"`
+	DefaultDurationMonths    int     `json:"default_duration_months" v:"min:0"`
+	DefaultBasicWageMonthly  float64 `json:"default_basic_wage_monthly" v:"min:0"`
 	NextEmploymentContractID *string `json:"next_employment_contract_id"`
 	IsActive                 bool    `json:"is_active"`
-	DisplayOrder             int     `json:"display_order"`
+	DisplayOrder             int     `json:"display_order" v:"min:0"`
 	TemplateID               string  `json:"template_id"` // must be an existing CONTRACT-type tbl_template row
 }
 
@@ -666,11 +666,11 @@ type EmploymentContractPatchReq struct {
 	Code                     *string  `json:"code"`
 	Name                     *string  `json:"name"`
 	OtherName                *string  `json:"other_name"`
-	DefaultDurationMonths    *int     `json:"default_duration_months"`
-	DefaultBasicWageMonthly  *float64 `json:"default_basic_wage_monthly"`
+	DefaultDurationMonths    *int     `json:"default_duration_months" v:"min:0"`
+	DefaultBasicWageMonthly  *float64 `json:"default_basic_wage_monthly" v:"min:0"`
 	NextEmploymentContractID *string  `json:"next_employment_contract_id"`
 	IsActive                 *bool    `json:"is_active"`
-	DisplayOrder             *int     `json:"display_order"`
+	DisplayOrder             *int     `json:"display_order" v:"min:0"`
 	// TemplateID: nil = no change, "" = clear the pick, else = set (must be an existing
 	// CONTRACT-type tbl_template row) — same tri-state convention as NextEmploymentContractID.
 	TemplateID *string `json:"template_id"`

@@ -141,40 +141,40 @@ type EmployeeListRes struct {
 // --- POST /employees ---
 
 type EmployeeCreateReq struct {
-	g.Meta                      `path:"/employees" method:"post" tags:"Employee Registry" summary:"Create new employee record"`
-	BadgeNo                     string  `json:"badge_no" v:"required|length:1,8"` // physical badge card number, HR-assigned — not system-generated (see docs/DECISIONS.md-style note in employee_registry_service.go)
-	FullName                    string  `json:"full_name" v:"required"`
-	PreferredName               string  `json:"preferred_name"`
-	DateOfBirth                 string  `json:"date_of_birth" v:"required|date|min-age:join_date"`
-	Gender                      string  `json:"gender"`
-	BloodType                   string  `json:"blood_type"`
-	NationalID                  string  `json:"national_id" v:"required|national-id-length"`
-	MobilePrimary               string  `json:"mobile_primary" v:"required|phone"`
-	MobileSecondary             string  `json:"mobile_secondary" v:"phone"`
-	EmergencyContactName        string  `json:"emergency_contact_name"`
-	EmergencyContactMobile      string  `json:"emergency_contact_mobile" v:"phone"`
-	EmergencyContactRelationship string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
-	AddressLine1                string  `json:"address_line1"`
-	AddressLine2                string  `json:"address_line2"`
-	City                        string  `json:"city"`
-	State                       string  `json:"state"`
-	PostalCode                  string  `json:"postal_code"`
-	NationalityID               string  `json:"nationality_id"`
-	EmploymentContractID        string  `json:"employment_contract_id" v:"required"`
-	BasicWageMonthly            float64 `json:"basic_wage_monthly" v:"required"`
-	OvertimeBasicWageMonthly    float64 `json:"overtime_basic_wage_monthly"`
-	JoinDate                    string  `json:"join_date" v:"required|date"`
-	ProbationEndDate            string  `json:"probation_end_date"`
-	PayFrequency                string  `json:"pay_frequency"`
-	Currency                    string  `json:"currency"`
-	PlantID                     string  `json:"plant_id" v:"required"`
-	DepartmentID                string  `json:"department_id" v:"required"`
-	LineID                      string  `json:"line_id"`
-	ShiftID                     string  `json:"shift_id"`
-	GradeID                     string  `json:"grade_id"`
-	ReportsToID                 string  `json:"reports_to_id"`
-	HazardousDutyFlag           bool    `json:"hazardous_duty_flag"`
-	AcknowledgeDuplicateWarning bool    `json:"acknowledge_duplicate_warning"` // must be true if a soft (mobile) duplicate match exists — §5.2
+	g.Meta                       `path:"/employees" method:"post" tags:"Employee Registry" summary:"Create new employee record"`
+	BadgeNo                      string  `json:"badge_no" v:"required|length:1,8"` // physical badge card number, HR-assigned — not system-generated (see docs/DECISIONS.md-style note in employee_registry_service.go)
+	FullName                     string  `json:"full_name" v:"required"`
+	PreferredName                string  `json:"preferred_name"`
+	DateOfBirth                  string  `json:"date_of_birth" v:"required|date|min-age:join_date"`
+	Gender                       string  `json:"gender"`
+	BloodType                    string  `json:"blood_type"`
+	NationalID                   string  `json:"national_id" v:"required|national-id-length"`
+	MobilePrimary                string  `json:"mobile_primary" v:"required|phone"`
+	MobileSecondary              string  `json:"mobile_secondary" v:"phone"`
+	EmergencyContactName         string  `json:"emergency_contact_name"`
+	EmergencyContactMobile       string  `json:"emergency_contact_mobile" v:"phone"`
+	EmergencyContactRelationship string  `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
+	AddressLine1                 string  `json:"address_line1"`
+	AddressLine2                 string  `json:"address_line2"`
+	City                         string  `json:"city"`
+	State                        string  `json:"state"`
+	PostalCode                   string  `json:"postal_code"`
+	NationalityID                string  `json:"nationality_id"`
+	EmploymentContractID         string  `json:"employment_contract_id" v:"required"`
+	BasicWageMonthly             float64 `json:"basic_wage_monthly" v:"required|min:0"`
+	OvertimeBasicWageMonthly     float64 `json:"overtime_basic_wage_monthly" v:"min:0"`
+	JoinDate                     string  `json:"join_date" v:"required|date"`
+	ProbationEndDate             string  `json:"probation_end_date"`
+	PayFrequency                 string  `json:"pay_frequency"`
+	Currency                     string  `json:"currency"`
+	PlantID                      string  `json:"plant_id" v:"required"`
+	DepartmentID                 string  `json:"department_id" v:"required"`
+	LineID                       string  `json:"line_id"`
+	ShiftID                      string  `json:"shift_id"`
+	GradeID                      string  `json:"grade_id"`
+	ReportsToID                  string  `json:"reports_to_id"`
+	HazardousDutyFlag            bool    `json:"hazardous_duty_flag"`
+	AcknowledgeDuplicateWarning  bool    `json:"acknowledge_duplicate_warning"` // must be true if a soft (mobile) duplicate match exists — §5.2
 }
 
 type EmployeeCreateRes struct {
@@ -218,7 +218,7 @@ type EmployeePatchReq struct {
 	Currency                     *string `json:"currency" v:"length:3,3"`
 	ReportsToID                  *string `json:"reports_to_id"`
 	HazardousDutyFlag            *bool   `json:"hazardous_duty_flag"`
-	NssfNo                       *string `json:"nssf_no"`
+	NssfNo                       *string `json:"nssf_no" v:"nssf-id-length"`
 	MaritalStatus                *string `json:"marital_status" v:"in:SINGLE,MARRIED,DIVORCED,WIDOWED"`
 	EmergencyContactRelationship *string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
 	IsNonExpat                   *bool   `json:"is_non_expat"`
@@ -354,6 +354,51 @@ type EmployeeExportRes struct {
 	URL       string `json:"url"`
 	ExpiresIn int    `json:"expires_in"`
 	RowCount  int    `json:"row_count"`
+}
+
+// --- POST /employees/id-card/print ---
+
+// EmployeeIDCardPrintReq mirrors ContractEvaluationPrintPdfReq's shape (contract_evaluations.go):
+// a bulk EmployeeIDs list, since ID cards are naturally a roster document — one selected employee
+// with a tbl_template.type=EMPLOYEE_ID_CARD template uploaded mailmerges into it, otherwise (no
+// template, or more than one employee) falls back to a built-in multi-card HTML layout. See
+// EmployeeIDCardPrintPdf in employee_registry_reports.go.
+type EmployeeIDCardPrintReq struct {
+	g.Meta      `path:"/employees/id-card/print" method:"post" tags:"Employee Registry" summary:"Generate Employee ID Card report PDF for selected employees"`
+	EmployeeIDs []string `json:"employee_ids" v:"required"`
+}
+
+type EmployeeIDCardPrintRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
+
+// --- POST /employees/:id/labor-ministry-certification/print ---
+
+// LaborMinistryCertificationPrintReq is deliberately single-employee (unlike the ID card report
+// above) — a Labor Ministry certification is an individual employee's legal document, not a group
+// roster. Mirrors DisciplinaryPrintPdfReq's single-employee shape.
+type LaborMinistryCertificationPrintReq struct {
+	g.Meta `path:"/employees/:id/labor-ministry-certification/print" method:"post" tags:"Employee Registry" summary:"Generate Job Certification for Labor Ministry PDF"`
+	ID     string `json:"id" v:"required"`
+}
+
+type LaborMinistryCertificationPrintRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
+
+// --- POST /employees/:id/nssf-form/print ---
+
+// NssfFormPrintReq is single-employee for the same reason as LaborMinistryCertificationPrintReq.
+type NssfFormPrintReq struct {
+	g.Meta `path:"/employees/:id/nssf-form/print" method:"post" tags:"Employee Registry" summary:"Generate NSSF Form PDF"`
+	ID     string `json:"id" v:"required"`
+}
+
+type NssfFormPrintRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
 }
 
 // --- DELETE /employees/:id/pii ---

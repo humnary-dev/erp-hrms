@@ -34,8 +34,8 @@ type DepartmentCreateReq struct {
 	Name                string `json:"name" v:"required"`
 	PlantID             string `json:"plant_id" v:"required"`
 	ParentDepartmentID  string `json:"parent_department_id"`
-	AuthorizedHeadcount int    `json:"authorized_headcount"`
-	DisplayOrderNo      int    `json:"display_order_no"`
+	AuthorizedHeadcount int    `json:"authorized_headcount" v:"min:0"`
+	DisplayOrderNo      int    `json:"display_order_no" v:"min:0"`
 	IsActive            bool   `json:"is_active"`
 }
 
@@ -51,8 +51,8 @@ type DepartmentUpdateReq struct {
 	Name                string `json:"name" v:"required"`
 	PlantID             string `json:"plant_id" v:"required"`
 	ParentDepartmentID  string `json:"parent_department_id"`
-	AuthorizedHeadcount int    `json:"authorized_headcount"`
-	DisplayOrderNo      int    `json:"display_order_no"`
+	AuthorizedHeadcount int    `json:"authorized_headcount" v:"min:0"`
+	DisplayOrderNo      int    `json:"display_order_no" v:"min:0"`
 	IsActive            bool   `json:"is_active"`
 }
 
@@ -76,10 +76,11 @@ type PlantListReq struct {
 }
 
 type PlantListItem struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Code      string `json:"code"`
-	Headcount int    `json:"headcount"`
+	ID                   string `json:"id"`
+	Name                 string `json:"name"`
+	Code                 string `json:"code"`
+	Headcount            int    `json:"headcount"`
+	AuthorizedHeadcount  int    `json:"authorized_headcount"` // plant-level target capacity (top-down), 0 = not set
 }
 
 type PlantListRes struct {
@@ -241,7 +242,7 @@ type ProductionLineCreateReq struct {
 	PlantID        string `json:"plant_id" v:"required"`
 	DepartmentID   string `json:"department_id" v:"required"`
 	Section        string `json:"section"`
-	DisplayOrderNo int    `json:"display_order_no"`
+	DisplayOrderNo int    `json:"display_order_no" v:"min:0"`
 	IsActive       bool   `json:"is_active"`
 }
 
@@ -258,7 +259,7 @@ type ProductionLinePatchReq struct {
 	PlantID        *string `json:"plant_id"`
 	DepartmentID   *string `json:"department_id"`
 	Section        *string `json:"section"`
-	DisplayOrderNo *int    `json:"display_order_no"`
+	DisplayOrderNo *int    `json:"display_order_no" v:"min:0"`
 	IsActive       *bool   `json:"is_active"`
 }
 

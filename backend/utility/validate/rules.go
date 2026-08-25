@@ -20,12 +20,19 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/tenantsettings"
 )
 
-var phoneRegex = regexp.MustCompile(`^\+?[0-9\s\-().]{6,20}$`)
+var (
+	phoneRegex       = regexp.MustCompile(`^\+?[0-9\s\-().]{6,20}$`)
+	bankAccountRegex = regexp.MustCompile(`^[0-9A-Za-z\-]{4,34}$`)
+	swiftCodeRegex   = regexp.MustCompile(`^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$`)
+)
 
 func RegisterRules() {
 	gvalid.RegisterRule("national-id-length", nationalIDLengthRule)
+	gvalid.RegisterRule("nssf-id-length", nssfIDLengthRule)
 	gvalid.RegisterRule("min-age", minAgeRule)
 	gvalid.RegisterRule("phone", phoneRule)
+	gvalid.RegisterRule("bank-account", bankAccountRule)
+	gvalid.RegisterRule("swift-code", swiftCodeRule)
 }
 
 // nationalIDLengthRule enforces profile_setting.national_id_length_restriction (§3.16) — an exact
@@ -128,4 +135,57 @@ func phoneRule(ctx context.Context, in gvalid.RuleFuncInput) error {
 	}
 	return nil
 }
+
+// nssfIDLengthRule enforces profile_setting.nssf_id_length_restriction (§3.16) — an exact
+// length, tenant-configurable, not a fixed constant.
+func nssfIDLengthRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil // `required` (if present) owns emptiness; this rule only checks length when non-empty.
+	}
+	s := strings.TrimSpace(in.Value.String())
+	if s == "" {
+		return nil
+	}
+	settings, err := tenantsettings.Load(ctx)
+	if err != nil {
+		return fmt.Errorf("validate NSSF ID length: %w", err)
+	}
+	if settings.NssfIDLengthRestriction > 0 {
+		if got := len(s); got != settings.NssfIDLengthRestriction {
+			return fmt.Errorf("NSSF ID must be exactly %d characters, got %d", settings.NssfIDLengthRestriction, got)
+		}
+	}
+	return nil
+}
+
+// bankAccountRule validates bank account numbers (4-34 alphanumeric characters or hyphens).
+func bankAccountRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil
+	}
+	s := strings.TrimSpace(in.Value.String())
+	if s == "" {
+		return nil
+	}
+	if !bankAccountRegex.MatchString(s) {
+		return fmt.Errorf("invalid bank account format %q (must be 4-34 alphanumeric characters or hyphens)", s)
+	}
+	return nil
+}
+
+// swiftCodeRule validates standard SWIFT/BIC codes (8 or 11 alphanumeric characters).
+func swiftCodeRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil
+	}
+	s := strings.TrimSpace(in.Value.String())
+	if s == "" {
+		return nil
+	}
+	if !swiftCodeRegex.MatchString(s) {
+		return fmt.Errorf("invalid SWIFT/BIC code %q (must be 8 or 11 alphanumeric characters)", s)
+	}
+	return nil
+}
+
 
