@@ -369,7 +369,7 @@ type FamilyCreateReq struct {
 	Name             string `json:"name" v:"required"`
 	OtherName        string `json:"other_name"`
 	DateOfBirth      string `json:"date_of_birth"`
-	Telephone        string `json:"telephone"`
+	Telephone        string `json:"telephone" v:"phone"`
 	Job              string `json:"job"`
 	IsLivingTogether bool   `json:"is_living_together"`
 	IsTaxDependent   bool   `json:"is_tax_dependent"`
@@ -387,7 +387,7 @@ type FamilyPatchReq struct {
 	Name             *string `json:"name"`
 	OtherName        *string `json:"other_name"`
 	DateOfBirth      *string `json:"date_of_birth"`
-	Telephone        *string `json:"telephone"`
+	Telephone        *string `json:"telephone" v:"phone"`
 	Job              *string `json:"job"`
 	IsLivingTogether *bool   `json:"is_living_together"`
 	IsTaxDependent   *bool   `json:"is_tax_dependent"`

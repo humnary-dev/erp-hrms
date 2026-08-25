@@ -149,10 +149,10 @@ type EmployeeCreateReq struct {
 	Gender                      string  `json:"gender"`
 	BloodType                   string  `json:"blood_type"`
 	NationalID                  string  `json:"national_id" v:"required|national-id-length"`
-	MobilePrimary               string  `json:"mobile_primary" v:"required"`
-	MobileSecondary             string  `json:"mobile_secondary"`
+	MobilePrimary               string  `json:"mobile_primary" v:"required|phone"`
+	MobileSecondary             string  `json:"mobile_secondary" v:"phone"`
 	EmergencyContactName        string  `json:"emergency_contact_name"`
-	EmergencyContactMobile      string  `json:"emergency_contact_mobile"`
+	EmergencyContactMobile      string  `json:"emergency_contact_mobile" v:"phone"`
 	EmergencyContactRelationship string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
 	AddressLine1                string  `json:"address_line1"`
 	AddressLine2                string  `json:"address_line2"`
@@ -204,10 +204,10 @@ type EmployeePatchReq struct {
 	Gender                       *string `json:"gender" v:"in:MALE,FEMALE,OTHER"`
 	BloodType                    *string `json:"blood_type"`
 	NationalityID                *string `json:"nationality_id"`
-	MobilePrimary                *string `json:"mobile_primary"`
-	MobileSecondary              *string `json:"mobile_secondary"`
+	MobilePrimary                *string `json:"mobile_primary" v:"phone"`
+	MobileSecondary              *string `json:"mobile_secondary" v:"phone"`
 	EmergencyContactName         *string `json:"emergency_contact_name"`
-	EmergencyContactMobile       *string `json:"emergency_contact_mobile"`
+	EmergencyContactMobile       *string `json:"emergency_contact_mobile" v:"phone"`
 	AddressLine1                 *string `json:"address_line1"`
 	AddressLine2                 *string `json:"address_line2"`
 	City                         *string `json:"city"`

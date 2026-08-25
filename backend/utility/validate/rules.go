@@ -11,6 +11,7 @@ package validate
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,9 +20,12 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/tenantsettings"
 )
 
+var phoneRegex = regexp.MustCompile(`^\+?[0-9\s\-().]{6,20}$`)
+
 func RegisterRules() {
 	gvalid.RegisterRule("national-id-length", nationalIDLengthRule)
 	gvalid.RegisterRule("min-age", minAgeRule)
+	gvalid.RegisterRule("phone", phoneRule)
 }
 
 // nationalIDLengthRule enforces profile_setting.national_id_length_restriction (§3.16) — an exact
@@ -99,3 +103,29 @@ func yearsBetween(from, to time.Time) int {
 	}
 	return years
 }
+
+// phoneRule validates that a phone/mobile string has a valid phone format:
+// optional leading '+', digits, spaces, hyphens, dots, parentheses, with between 6 and 16 digits.
+func phoneRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil // `required` owns emptiness; `phone` only checks format if non-empty.
+	}
+	s := strings.TrimSpace(in.Value.String())
+	if s == "" {
+		return nil
+	}
+	if !phoneRegex.MatchString(s) {
+		return fmt.Errorf("invalid phone number format: %q", s)
+	}
+	digitCount := 0
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			digitCount++
+		}
+	}
+	if digitCount < 6 || digitCount > 16 {
+		return fmt.Errorf("phone number must contain between 6 and 16 digits, got %d", digitCount)
+	}
+	return nil
+}
+

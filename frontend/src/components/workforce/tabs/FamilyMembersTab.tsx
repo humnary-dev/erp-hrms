@@ -33,6 +33,8 @@ import {
 } from "@/hooks/useEmployeeMutations";
 import { EmployeeFamilyMemberDTO, CreateFamilyMemberRequest } from "@/lib/api/types";
 import Modal from "@/components/ui/Modal";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 // Family types powered by i18n — use getFamilyTypes(t, showEnglishTag)
 function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { value: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD"; label: string; icon: React.ComponentType<{ className?: string }> }[] {
@@ -130,6 +132,10 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
     e.preventDefault();
     if (!form.name.trim()) {
       setFormError("Family member name is required.");
+      return;
+    }
+    if (form.telephone && form.telephone.trim() && !isValidPhone(form.telephone, false)) {
+      setFormError("Telephone must be a valid phone number (6–16 digits).");
       return;
     }
     setFormError("");
@@ -542,11 +548,11 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
             {/* Telephone */}
             <div>
               <label className={labelCls}>{tLabels("telephone")}</label>
-              <input
+              <PhoneInput
                 className={`${inputCls} font-mono`}
                 placeholder="e.g. 012 345 678"
-                value={form.telephone}
-                onChange={(e) => setForm({ ...form, telephone: e.target.value })}
+                value={form.telephone || ""}
+                onChange={(val) => setForm({ ...form, telephone: val })}
               />
             </div>
 

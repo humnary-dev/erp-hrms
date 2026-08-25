@@ -6,6 +6,8 @@ import { useCreateEmployeeMutation } from "@/hooks/useEmployeeMutations";
 import { useEmployeeCountQuery } from "@/hooks/useEmployees";
 import { useEmployeeCodeConfigQuery, useTenantSettingsQuery } from "@/hooks/useSettings";
 import NumericInput from "@/components/ui/NumericInput";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 import { usePlantsQuery, useDepartmentTreeQuery, useGradesQuery, flattenDepartmentTree } from "@/hooks/useOrgStructure";
 import { formatEmployeeCode } from "@/lib/empcode";
 import { UserPlus, CheckCircle2, ChevronRight, ChevronLeft, Loader2, AlertTriangle, Lock, X } from "lucide-react";
@@ -51,6 +53,7 @@ export default function AddEmployeeWizard() {
   // Phase 6 Validation & Duplicate State
   const [nationalIdError, setNationalIdError] = useState("");
   const [ageError, setAgeError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [hardBlockDuplicate, setHardBlockDuplicate] = useState<string | null>(null);
   const [softDuplicateWarning, setSoftDuplicateWarning] = useState(false);
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
@@ -110,7 +113,16 @@ export default function AddEmployeeWizard() {
   };
 
   const handleMobileBlur = () => {
-    if (!mobilePhone) return;
+    if (!mobilePhone.trim()) {
+      setPhoneError("Mobile primary phone is required.");
+      setSoftDuplicateWarning(false);
+      return;
+    }
+    if (!isValidPhone(mobilePhone, true)) {
+      setPhoneError("Please enter a valid phone number (6–16 digits).");
+    } else {
+      setPhoneError("");
+    }
     if (mobilePhone.includes("090888")) {
       setSoftDuplicateWarning(true);
     } else {
@@ -125,9 +137,10 @@ export default function AddEmployeeWizard() {
     dateOfBirth &&
     calculateAge(dateOfBirth) >= MIN_AGE &&
     !hardBlockDuplicate &&
+    isValidPhone(mobilePhone, true) &&
     (!softDuplicateWarning || duplicateAcknowledged);
 
-  const canAdvanceStep2 = Boolean(effectivePlantId && effectiveDepartmentId && badgeNo.trim() && mobilePhone.trim());
+  const canAdvanceStep2 = Boolean(effectivePlantId && effectiveDepartmentId && badgeNo.trim());
 
   const previewCode =
     codeConfig && employeeCount !== undefined
@@ -243,14 +256,20 @@ export default function AddEmployeeWizard() {
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1">Mobile Primary Phone</label>
-              <input
-                type="text"
+              <PhoneInput
                 value={mobilePhone}
-                onChange={(e) => setMobilePhone(e.target.value)}
+                onChange={(val) => {
+                  setMobilePhone(val);
+                  if (phoneError && isValidPhone(val, true)) {
+                    setPhoneError("");
+                  }
+                }}
                 onBlur={handleMobileBlur}
                 className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded p-2 text-slate-900 dark:text-slate-200 font-mono"
                 placeholder="0908881234"
+                required
               />
+              {phoneError && <p className="text-xs text-rose-500 dark:text-rose-400 mt-1">{phoneError}</p>}
             </div>
 
             {softDuplicateWarning && (

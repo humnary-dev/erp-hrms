@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useLocale } from "@/i18n/provider";
 import { Employee } from "@/types/workforce";
 import { maskPii, formatDate } from "@/lib/utils";
 import {
@@ -28,6 +30,8 @@ import { usePatchEmployeeMutation } from "@/hooks/useEmployeeMutations";
 import { useEmployeesQuery, useNationalitiesQuery } from "@/hooks/useEmployees";
 import { EmployeePatchRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 const COUNTRIES = [
   { code: "KH", name: "Cambodia" },
@@ -73,30 +77,42 @@ const CAMBODIA_PROVINCES = [
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "UNKNOWN"];
 
 // 3-Language Marital Status (English, Khmer, Chinese) matching Gender pattern
-const MARITAL_STATUSES = [
-  { value: "SINGLE", label: "Single (នៅលីវ / 未婚)" },
-  { value: "MARRIED", label: "Married (រៀបការ / 已婚)" },
-  { value: "DIVORCED", label: "Divorced (លែងលះ / 离异)" },
-  { value: "WIDOWED", label: "Widowed (ពោះម៉ាយ/មេម៉ាយ / 丧偶)" },
+// Now powered by i18n — use getMaritalStatuses(t, showEnglishTag) instead
+function getMaritalStatuses(t: (key: string) => string, showEnglishTag: boolean) {
+  const tag = (en: string) => showEnglishTag ? ` (${en})` : "";
+  return [
+  { value: "SINGLE", label: t("SINGLE") + tag("Single") },
+  { value: "MARRIED", label: t("MARRIED") + tag("Married") },
+  { value: "DIVORCED", label: t("DIVORCED") + tag("Divorced") },
+  { value: "WIDOWED", label: t("WIDOWED") + tag("Widowed") },
 ];
+}
 
 // 3-Language Gender (English, Khmer, Chinese)
-const GENDERS = [
-  { value: "MALE", label: "Male (ប្រុស / 男)" },
-  { value: "FEMALE", label: "Female (ស្រី / 女)" },
-  { value: "OTHER", label: "Other (ផ្សេងៗ / 其他)" },
+// Now powered by i18n — use getGenders(t, showEnglishTag) instead
+function getGenders(t: (key: string) => string, showEnglishTag: boolean) {
+  const tag = (en: string) => showEnglishTag ? ` (${en})` : "";
+  return [
+  { value: "MALE", label: t("MALE") + tag("Male") },
+  { value: "FEMALE", label: t("FEMALE") + tag("Female") },
+  { value: "OTHER", label: t("OTHER") + tag("Other") },
 ];
+}
 
 // 3-Language Emergency Contact Relationship (English, Khmer, Chinese)
-const EMERGENCY_RELATIONSHIPS = [
-  { value: "SPOUSE", label: "Spouse (ប្តី-ប្រពន្ធ / 配偶)" },
-  { value: "PARENT", label: "Parent (ឪពុក-ម្តាយ / 父母)" },
-  { value: "CHILD", label: "Child (កូន / 子女)" },
-  { value: "SIBLING", label: "Sibling (បងប្អូន / 兄弟姐妹)" },
-  { value: "RELATIVE", label: "Relative (សាច់ញាតិ / 亲属)" },
-  { value: "FRIEND", label: "Friend (មិត្តភក្តិ / 朋友)" },
-  { value: "OTHER", label: "Other (ផ្សេងៗ / 其他)" },
+// Now powered by i18n — use getEmergencyRelationships(t, showEnglishTag) instead
+function getEmergencyRelationships(t: (key: string) => string, showEnglishTag: boolean) {
+  const tag = (en: string) => showEnglishTag ? ` (${en})` : "";
+  return [
+  { value: "SPOUSE", label: t("SPOUSE") + tag("Spouse") },
+  { value: "PARENT", label: t("PARENT") + tag("Parent") },
+  { value: "CHILD", label: t("CHILD") + tag("Child") },
+  { value: "SIBLING", label: t("SIBLING") + tag("Sibling") },
+  { value: "RELATIVE", label: t("RELATIVE") + tag("Relative") },
+  { value: "FRIEND", label: t("FRIEND") + tag("Friend") },
+  { value: "OTHER", label: t("OTHER") + tag("Other") },
 ];
+}
 
 interface EditState {
   fullName: string;
@@ -186,6 +202,13 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const [form, setForm] = useState<EditState>(() => initEditState(employee));
   const [error, setError] = useState("");
   const { themeConfig } = useThemeConfig();
+  const tMarital = useTranslations("personalPii.maritalStatuses");
+  const tGender = useTranslations("personalPii.genders");
+  const tEmergencyRel = useTranslations("personalPii.emergencyRelationships");
+  const { showEnglishTag } = useLocale();
+  const maritalStatuses = useMemo(() => getMaritalStatuses(tMarital, showEnglishTag), [tMarital, showEnglishTag]);
+  const genders = useMemo(() => getGenders(tGender, showEnglishTag), [tGender, showEnglishTag]);
+  const emergencyRelationships = useMemo(() => getEmergencyRelationships(tEmergencyRel, showEnglishTag), [tEmergencyRel, showEnglishTag]);
   const [isCodeHistoryModalOpen, setIsCodeHistoryModalOpen] = useState(false);
   useScrollLock(isCodeHistoryModalOpen);
   const { data: codeHistory } = useEmployeeCodeHistoryQuery(employee.id);
@@ -208,15 +231,15 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
     : "Khmer";
 
   // Marital Status display label helper
-  const maritalStatusObj = MARITAL_STATUSES.find((m) => m.value === employee.maritalStatus);
+  const maritalStatusObj = maritalStatuses.find((m) => m.value === employee.maritalStatus);
   const maritalStatusDisplay = maritalStatusObj ? maritalStatusObj.label : employee.maritalStatus ? formatLabel(employee.maritalStatus) : "Single (នៅលីវ / 未婚)";
 
   // Gender display label helper
-  const genderObj = GENDERS.find((g) => g.value === employee.gender);
+  const genderObj = genders.find((g) => g.value === employee.gender);
   const genderDisplay = genderObj ? genderObj.label : employee.gender || "—";
 
   // Emergency contact relationship display label helper
-  const emergencyRelObj = EMERGENCY_RELATIONSHIPS.find((r) => r.value === employee.emergencyContactRelationship);
+  const emergencyRelObj = emergencyRelationships.find((r) => r.value === employee.emergencyContactRelationship);
   const emergencyRelDisplay = emergencyRelObj ? emergencyRelObj.label : employee.emergencyContactRelationship || "";
 
   const startEdit = () => {
@@ -253,6 +276,18 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   const handleSave = () => {
     if (!form.changeReason.trim()) {
       setError("A change reason is required for the audit trail.");
+      return;
+    }
+    if (form.mobilePrimary.trim() && !isValidPhone(form.mobilePrimary, true)) {
+      setError("Primary mobile must be a valid phone number (6–16 digits).");
+      return;
+    }
+    if (form.mobileSecondary.trim() && !isValidPhone(form.mobileSecondary, false)) {
+      setError("Secondary mobile must be a valid phone number (6–16 digits).");
+      return;
+    }
+    if (form.emergencyContactMobile.trim() && !isValidPhone(form.emergencyContactMobile, false)) {
+      setError("Emergency contact mobile must be a valid phone number (6–16 digits).");
       return;
     }
     setError("");
@@ -492,7 +527,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 value={form.gender}
                 onChange={(e) => setForm({ ...form, gender: e.target.value })}
               >
-                {GENDERS.map((g) => (
+                {genders.map((g) => (
                   <option key={g.value} value={g.value}>
                     {g.label}
                   </option>
@@ -634,7 +669,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 value={form.maritalStatus}
                 onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}
               >
-                {MARITAL_STATUSES.map((ms) => (
+                {maritalStatuses.map((ms) => (
                   <option key={ms.value} value={ms.value}>
                     {ms.label}
                   </option>
@@ -704,18 +739,20 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <>
               <div>
                 <label className={labelCls}>Primary Mobile</label>
-                <input
+                <PhoneInput
                   className={`${inputCls} font-mono`}
                   value={form.mobilePrimary}
-                  onChange={(e) => setForm({ ...form, mobilePrimary: e.target.value })}
+                  onChange={(val) => setForm({ ...form, mobilePrimary: val })}
+                  placeholder="012 345 678"
                 />
               </div>
               <div>
                 <label className={labelCls}>Secondary Mobile</label>
-                <input
+                <PhoneInput
                   className={`${inputCls} font-mono`}
                   value={form.mobileSecondary}
-                  onChange={(e) => setForm({ ...form, mobileSecondary: e.target.value })}
+                  onChange={(val) => setForm({ ...form, mobileSecondary: val })}
+                  placeholder="012 345 678"
                 />
               </div>
               <div>
@@ -734,7 +771,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                   onChange={(e) => setForm({ ...form, emergencyContactRelationship: e.target.value })}
                 >
                   <option value="">— Select Relationship —</option>
-                  {EMERGENCY_RELATIONSHIPS.map((r) => (
+                  {emergencyRelationships.map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
                     </option>
@@ -743,10 +780,11 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
               </div>
               <div>
                 <label className={labelCls}>Emergency Contact Mobile</label>
-                <input
+                <PhoneInput
                   className={`${inputCls} font-mono`}
                   value={form.emergencyContactMobile}
-                  onChange={(e) => setForm({ ...form, emergencyContactMobile: e.target.value })}
+                  onChange={(val) => setForm({ ...form, emergencyContactMobile: val })}
+                  placeholder="012 345 678"
                 />
               </div>
 

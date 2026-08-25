@@ -1,8 +1,12 @@
 package validate
 
 import (
+	"context"
 	"testing"
 	"time"
+
+	"github.com/gogf/gf/v2/container/gvar"
+	"github.com/gogf/gf/v2/util/gvalid"
 )
 
 func TestYearsBetween(t *testing.T) {
@@ -42,3 +46,41 @@ func TestParseDate(t *testing.T) {
 		t.Fatal("expected an error for an invalid date")
 	}
 }
+
+func TestPhoneRule(t *testing.T) {
+	cases := []struct {
+		input string
+		valid bool
+	}{
+		{"", true},
+		{"   ", true},
+		{"0908881234", true},
+		{"012 345 678", true},
+		{"+855 12 345 678", true},
+		{"+855-12-000001", true},
+		{"(855) 12 345 678", true},
+		{"023-888-999", true},
+		{"123456", true},
+		{"word", false},
+		{"hello12345", false},
+		{"123", false},
+		{"+855+123456", false},
+		{"12345678901234567890", false},
+	}
+	ctx := context.Background()
+	for _, tc := range cases {
+		t.Run(tc.input, func(t *testing.T) {
+			in := gvalid.RuleFuncInput{
+				Value: gvar.New(tc.input),
+			}
+			err := phoneRule(ctx, in)
+			if tc.valid && err != nil {
+				t.Fatalf("expected valid for %q, got error: %v", tc.input, err)
+			}
+			if !tc.valid && err == nil {
+				t.Fatalf("expected error for invalid input %q, got nil", tc.input)
+			}
+		})
+	}
+}
+
