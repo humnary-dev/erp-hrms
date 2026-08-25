@@ -4,23 +4,21 @@ import React, { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useLocale } from "@/i18n/provider";
 import { Employee } from "@/types/workforce";
-import { formatDate } from "@/lib/utils";
+import { formatDate, maskPii } from "@/lib/utils";
 import {
   Users,
   UserPlus,
   Heart,
   Baby,
-  Home,
   CheckCircle2,
   XCircle,
   Pencil,
   Trash2,
   Loader2,
   AlertCircle,
-  Phone,
-  Briefcase,
-  Calendar,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -35,6 +33,7 @@ import { EmployeeFamilyMemberDTO, CreateFamilyMemberRequest } from "@/lib/api/ty
 import Modal from "@/components/ui/Modal";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { isValidPhone } from "@/lib/phone";
+import { EnglishTag } from "@/i18n/EnglishTag";
 
 // Family types powered by i18n — use getFamilyTypes(t, showEnglishTag)
 function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { value: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD"; label: string; icon: React.ComponentType<{ className?: string }> }[] {
@@ -83,6 +82,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<EmployeeFamilyMemberDTO | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showUnmasked, setShowUnmasked] = useState(false);
 
   const [form, setForm] = useState<CreateFamilyMemberRequest>({
     family_type: "SPOUSE",
@@ -247,16 +247,26 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
             Registered family members, living together status, and child date of birth used for statutory salary tax deduction.
           </p>
         </div>
-        {canEdit && (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+            onClick={() => setShowUnmasked(!showUnmasked)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>{tFamily("addFamilyMember")}</span>
+            {showUnmasked ? <EyeOff className="w-3.5 h-3.5 text-amber-500" /> : <Eye className={`w-3.5 h-3.5 ${themeConfig.textAccent}`} />}
+            <span>{showUnmasked ? "Mask PII" : "Unmask PII"}</span>
           </button>
-        )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{tFamily("addFamilyMember")}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Loading & Error States */}
@@ -295,153 +305,209 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
         </div>
       )}
 
-      {/* Family Members Grid */}
+      {/* Family Members Table */}
       {!isLoading && !isError && members.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {members.map((member) => {
-            const typeConfig = familyTypes.find((t) => t.value === member.family_type) || familyTypes[0];
-            const TypeIcon = typeConfig.icon;
-            const childAge = member.family_type === "CHILD" ? calculateChildAge(member.date_of_birth) : null;
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-mono font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th className="px-3 py-2.5">
+                  {tLabels("familyMemberType")}
+                  <EnglishTag text="Relationship" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tLabels("fullName")}
+                  <EnglishTag text="Name" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tLabels("dateOfBirthFamily")}
+                  <EnglishTag text="DOB & Age" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tLabels("occupationJob")}
+                  <EnglishTag text="Occupation" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tLabels("telephone")}
+                  <EnglishTag text="Telephone" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tLabels("livesTogether")}
+                  <EnglishTag text="Living Together" />
+                </th>
+                <th className="px-3 py-2.5">
+                  {tFamily("taxDependents")}
+                  <EnglishTag text="Tax Relief" />
+                </th>
+                <th className="px-3 py-2.5 text-right">
+                  {tCommon("action") || "Action"}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-950/40">
+              {members.map((member) => {
+                const typeConfig = familyTypes.find((t) => t.value === member.family_type) || familyTypes[0];
+                const TypeIcon = typeConfig.icon;
+                const childAge = member.family_type === "CHILD" ? calculateChildAge(member.date_of_birth) : null;
+                const isDeleting = deletingId === member.id;
 
-            return (
-              <div
-                key={member.id}
-                className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-              >
-                {/* Top Row: Type & Actions */}
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                      <TypeIcon className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                if (isDeleting) {
+                  return (
+                    <tr
+                      key={member.id}
+                      className="bg-rose-50/80 dark:bg-rose-950/40 border-y border-rose-200 dark:border-rose-800"
+                    >
+                      <td colSpan={8} className="px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-medium text-xs">
+                            <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                            <span>
+                              Delete family member record for <strong>{member.name}</strong>?
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDeletingId(null)}
+                              className="px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                            >
+                              {tCommon("cancel")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(member.id)}
+                              disabled={deleteMutation.isPending}
+                              className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-md transition-colors disabled:opacity-50 flex items-center gap-1.5 shadow-xs cursor-pointer"
+                            >
+                              {deleteMutation.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
+                              <span>{deleteMutation.isPending ? "Deleting..." : "Confirm Delete"}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                return (
+                  <tr
+                    key={member.id}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    {/* Relationship / Type */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                          <TypeIcon className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {typeConfig.label}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Name */}
+                    <td className="px-3 py-2.5">
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
                         {member.name}
-                        {member.other_name && (
-                          <span className="text-xs font-normal text-slate-500 ml-1.5">
-                            ({member.other_name})
+                      </div>
+                      {member.other_name && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          ({member.other_name})
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Date of Birth & Age */}
+                    <td className="px-3 py-2.5 font-mono whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-800 dark:text-slate-200">
+                          {member.date_of_birth ? formatDate(member.date_of_birth) : "—"}
+                        </span>
+                        {childAge !== null && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-medium">
+                            {childAge} yrs
                           </span>
                         )}
-                      </h4>
-                      <p className="text-[10px] text-slate-500 font-medium">{typeConfig.label}</p>
-                    </div>
-                  </div>
+                      </div>
+                    </td>
 
-                  {canEdit && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(member)}
-                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors cursor-pointer"
-                        title="Edit family member"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingId(member.id)}
-                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
-                        title="Delete family member"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                    {/* Job / Occupation */}
+                    <td className="px-3 py-2.5 text-slate-700 dark:text-slate-300">
+                      {member.job || "—"}
+                    </td>
 
-                {/* Details Grid */}
-                <div className="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                  {/* Date of Birth & Age */}
-                  <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>
-                      DOB:{" "}
-                      <strong className="text-slate-800 dark:text-slate-200">
-                        {member.date_of_birth ? formatDate(member.date_of_birth) : "—"}
-                      </strong>
-                      {childAge !== null && (
-                        <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-medium">
-                          {childAge} yrs
+                    {/* Telephone */}
+                    <td className="px-3 py-2.5 font-mono whitespace-nowrap text-slate-800 dark:text-slate-200">
+                      {member.telephone ? maskPii(member.telephone, showUnmasked) : "—"}
+                    </td>
+
+                    {/* Living Together */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          member.is_living_together
+                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {member.is_living_together ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                            <span>Yes</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-3 h-3 text-slate-400" />
+                            <span>No</span>
+                          </>
+                        )}
+                      </span>
+                    </td>
+
+                    {/* Tax Relief Status */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {member.is_tax_dependent ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>{tFamily("eligibleTaxDependent")}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
+                          <XCircle className="w-3 h-3" />
+                          <span>{tFamily("nonDependent")}</span>
                         </span>
                       )}
-                    </span>
-                  </div>
+                    </td>
 
-                  {/* Occupation / Job */}
-                  <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                    <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>
-                      Job:{" "}
-                      <strong className="text-slate-800 dark:text-slate-200">
-                        {member.job || "Dependent / None"}
-                      </strong>
-                    </span>
-                  </div>
-
-                  {/* Telephone */}
-                  <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-mono">
-                      {member.telephone || "—"}
-                    </span>
-                  </div>
-
-                  {/* Living Together */}
-                  <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                    <Home className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>
-                      Live Together:{" "}
-                      <strong className={member.is_living_together ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500"}>
-                        {member.is_living_together ? "Yes" : "No"}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Tax Relief Pill */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                  <span className="text-[10px] text-slate-500">Tax Relief Status</span>
-                  {member.is_tax_dependent ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>{tFamily("eligibleTaxDependent")}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
-                      <XCircle className="w-3 h-3" />
-                      <span>{tFamily("nonDependent")}</span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Delete Confirmation in Card */}
-                {deletingId === member.id && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg space-y-2">
-                    <p className="text-xs text-rose-600 dark:text-rose-300 font-semibold">
-                      Delete family record for {member.name}?
-                    </p>
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDeletingId(null)}
-                        className="px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 rounded bg-slate-200 dark:bg-slate-800 cursor-pointer"
-                      >
-                        {tCommon("cancel")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(member.id)}
-                        disabled={deleteMutation.isPending}
-                        className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded cursor-pointer"
-                      >
-                        {deleteMutation.isPending ? "Deleting..." : "Confirm Delete"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                    {/* Actions */}
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      {canEdit && (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(member)}
+                            className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                            title="Edit family member"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingId(member.id)}
+                            className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                            title="Delete family member"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
