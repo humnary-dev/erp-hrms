@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { Employee, DocumentRecord } from "@/types/workforce";
 import { formatDate } from "@/lib/utils";
-import { FileText, Upload, Eye, ShieldCheck, Clock, RefreshCw, Loader2 } from "lucide-react";
-import { useEmployeeDocumentsQuery } from "@/hooks/useEmployeeSubResources";
+import { FileText, Upload, Eye, ShieldCheck, Clock, RefreshCw, Loader2, Sparkles, AlertCircle } from "lucide-react";
+import { useEmployeeDocumentsQuery, useDetectDocumentMutation, useUploadDocumentMutation } from "@/hooks/useEmployeeSubResources";
 import { fetchDocumentDownloadUrl } from "@/lib/api/employees";
+import type { DocumentDetectDTO } from "@/lib/api/types";
 
 // Keyed off backend RequiredDocsByContractCode (documentchecklist.go). Backend's tbl_employment_contract
 // seed codes are PERMANENT/PROBATION/FDC/TEMP/APPRENTICE/AGENCY; PROBATION and AGENCY intentionally have
@@ -35,12 +36,47 @@ const REQUIRED_DOCS_BY_CONTRACT_CODE: Record<string, { name: string; cat: Docume
   ],
 };
 
+export const ALL_DOCUMENT_TYPES: { cat: string; name: string }[] = [
+  { cat: "NATIONAL_ID", name: "National ID Card" },
+  { cat: "DRIVER_LICENSE", name: "Driver License" },
+  { cat: "MEDICAL_CHECK", name: "Medical Check" },
+  { cat: "PASSPORT", name: "Passport" },
+  { cat: "VISA", name: "Visa" },
+  { cat: "HEALTH_CLEARANCE", name: "Medical Fitness Clearance" },
+  { cat: "WORK_PERMIT", name: "Work Permit" },
+  { cat: "NSSF_CARD", name: "NSSF Card" },
+  { cat: "EDUCATION", name: "Vocational / Degree Certificate" },
+  { cat: "CONTRACT", name: "Employment Contract" },
+  { cat: "ADDRESS_PROOF", name: "Proof of Address / Residence" },
+  { cat: "BANK_PROOF", name: "Bank Account Passbook / Statement" },
+  { cat: "RELIEVING_LETTER", name: "Relieving / Experience Letter" },
+  { cat: "AGENCY_AGREEMENT", name: "Agency Agreement" },
+  { cat: "OTHER", name: "Other Document" },
+];
+
 export default function DocumentVaultTab({ employee }: { employee: Employee }) {
   const { data: documents, isLoading: documentsLoading } = useEmployeeDocumentsQuery(employee.id);
   const [selectedDoc, setSelectedDoc] = useState<DocumentRecord | null>(null);
   const [presignedUrl, setPresignedUrl] = useState<string | null>(null);
   const [presignError, setPresignError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number>(30);
+
+  // --- Upload modal state ---
+  // Detected values are editable suggestions: detection prefills these, the uploader confirms/edits,
+  // and Upload stores whatever is here. `detection` is kept only to render per-field confidence
+  // chips; the field values themselves live in the three string states below.
+  const detectMutation = useDetectDocumentMutation(employee.id);
+  const uploadMutation = useUploadDocumentMutation(employee.id);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadDocType, setUploadDocType] = useState("NATIONAL_ID");
+  const [uploadDocLabel, setUploadDocLabel] = useState("");
+  const [uploadDocNo, setUploadDocNo] = useState("");
+  const [uploadIssuedDate, setUploadIssuedDate] = useState("");
+  const [uploadExpiryDate, setUploadExpiryDate] = useState("");
+  const [detection, setDetection] = useState<DocumentDetectDTO | null>(null);
+  const [detectUnavailable, setDetectUnavailable] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // employeeType now IS the tbl_employment_contract.code value directly (employment_contract.code
   // off the real EmployeeListItem/EmployeeDetail DTO) — no legacy CONTRACT->FDC translation needed
@@ -76,6 +112,71 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
     }
   };
 
+  // --- Upload modal handlers ---
+
+  const openUploadModal = () => {
+    // Default the doc-type select to the first required ID-type category for this contract, or
+    // NATIONAL_ID when the contract defines no required docs (e.g. PROBATION/AGENCY).
+    const firstCat = requiredDocs[0]?.cat ?? "NATIONAL_ID";
+    setUploadFile(null);
+    setUploadDocType(firstCat);
+    setUploadDocLabel("");
+    setUploadDocNo("");
+    setUploadIssuedDate("");
+    setUploadExpiryDate("");
+    setDetection(null);
+    setDetectUnavailable(false);
+    setUploadError(null);
+    setUploadOpen(true);
+  };
+
+  const runDetect = async (file: File, docType: string) => {
+    setDetection(null);
+    setDetectUnavailable(false);
+    try {
+      const res = await detectMutation.mutateAsync({ file, docType });
+      setDetection(res);
+      // Prefill the editable fields from the detection — the uploader can fix anything that's wrong.
+      setUploadDocNo(res.doc_no ?? "");
+      setUploadIssuedDate(res.issued_date ?? "");
+      setUploadExpiryDate(res.expiry_date ?? "");
+    } catch {
+      // Tesseract missing / unsupported file / network — non-blocking. The uploader types manually.
+      setDetectUnavailable(true);
+    }
+  };
+
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadFile(file);
+    setUploadDocLabel(file.name);
+    void runDetect(file, uploadDocType);
+  };
+
+  const onDocTypeChange = (value: string) => {
+    setUploadDocType(value);
+    if (uploadFile) void runDetect(uploadFile, value);
+  };
+
+  const handleUpload = async () => {
+    if (!uploadFile) return;
+    setUploadError(null);
+    try {
+      await uploadMutation.mutateAsync({
+        docType: uploadDocType,
+        docLabel: uploadDocLabel || uploadFile.name,
+        docNo: uploadDocNo,
+        issuedDate: uploadIssuedDate,
+        expiryDate: uploadExpiryDate,
+        file: uploadFile,
+      });
+      setUploadOpen(false);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed.");
+    }
+  };
+
   return (
     <div className="space-y-6 text-xs text-slate-600 dark:text-slate-300">
       {/* Required Document Checklist Status Grid */}
@@ -95,7 +196,12 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {requiredDocs.map((req) => {
-            const uploaded = docs.find((d) => d.category === req.cat);
+            const uploaded = docs.find(
+              (d) =>
+                d.category === req.cat ||
+                (req.cat === "HEALTH_CLEARANCE" && (d.category === "MEDICAL_CHECK" || d.category === "MEDICAL_FIT")) ||
+                (req.cat === "NATIONAL_ID" && (d.category === "ID_PROOF" || d.category === "PASSPORT" || d.category === "DRIVER_LICENSE"))
+            );
             return (
               <div key={req.cat} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -118,7 +224,10 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Document Repository</h3>
-          <button className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium">
+          <button
+            onClick={openUploadModal}
+            className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium"
+          >
             <Upload className="w-3.5 h-3.5" /> Upload Document
           </button>
         </div>
@@ -131,25 +240,36 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
           ) : docs.length === 0 ? (
             <div className="p-3 text-slate-500 text-center">No documents uploaded yet.</div>
           ) : (
-            docs.map((doc) => (
-              <div key={doc.id} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded p-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-blue-400 font-mono text-xs">
-                    PDF
+            docs.map((doc) => {
+              const docTypeInfo = ALL_DOCUMENT_TYPES.find((t) => t.cat === doc.category);
+              const typeLabel = docTypeInfo?.name || doc.category.replace(/_/g, " ");
+              return (
+                <div key={doc.id} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-blue-400 font-mono text-xs">
+                      PDF
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-slate-900 dark:text-slate-200">{doc.fileName}</p>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          {typeLabel}
+                        </span>
+                      </div>
+                      <p className="text-[10px] font-mono text-slate-500">
+                        {doc.docNo ? `No: ${doc.docNo} · ` : ""}{doc.expiryDate ? `Expires: ${formatDate(doc.expiryDate)} · ` : ""}Hash: {doc.fileHash ? doc.fileHash.slice(0, 16) + "..." : "—"}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold text-slate-900 dark:text-slate-200">{doc.fileName}</p>
-                    <p className="text-[10px] font-mono text-slate-500">Hash: {doc.fileHash ? doc.fileHash.slice(0, 16) + "..." : "—"}</p>
-                  </div>
+                  <button
+                    onClick={() => openPreview(doc)}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-medium"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-blue-400" /> Preview (30s Pre-Signed)
+                  </button>
                 </div>
-                <button
-                  onClick={() => openPreview(doc)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-medium"
-                >
-                  <Eye className="w-3.5 h-3.5 text-blue-400" /> Preview (30s Pre-Signed)
-                </button>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -242,6 +362,170 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
           </div>
         </div>
       )}
+
+      {/* Upload Document Modal — OCR auto-detect prefills doc no / issued / expiry as editable
+          suggestions; the uploader confirms before anything is stored. */}
+      {uploadOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg max-w-lg w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Upload className="w-4 h-4 text-blue-400" />
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">Upload Document</h3>
+              </div>
+              <button onClick={() => setUploadOpen(false)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">✕</button>
+            </div>
+
+            <div className="space-y-3">
+              {/* File picker */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">File</label>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={onFileChange}
+                  className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-blue-600 file:text-white file:font-medium file:cursor-pointer hover:file:bg-blue-500"
+                />
+              </div>
+
+              {/* Doc type + label */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Type</label>
+                  <select
+                    value={uploadDocType}
+                    onChange={(e) => onDocTypeChange(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 px-2 py-1.5"
+                  >
+                    {requiredDocs.length > 0 ? (
+                      <>
+                        <optgroup label="Required for this Contract">
+                          {requiredDocs.map((opt) => (
+                            <option key={`req-${opt.cat}`} value={opt.cat}>{opt.name}</option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="All Document Types">
+                          {ALL_DOCUMENT_TYPES.map((opt) => (
+                            <option key={`all-${opt.cat}`} value={opt.cat}>{opt.name}</option>
+                          ))}
+                        </optgroup>
+                      </>
+                    ) : (
+                      ALL_DOCUMENT_TYPES.map((opt) => (
+                        <option key={opt.cat} value={opt.cat}>{opt.name}</option>
+                      ))
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Label</label>
+                  <input
+                    type="text"
+                    value={uploadDocLabel}
+                    onChange={(e) => setUploadDocLabel(e.target.value)}
+                    placeholder="Document label"
+                    className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 px-2 py-1.5"
+                  />
+                </div>
+              </div>
+
+              {/* Detection status */}
+              {detectMutation.isPending && (
+                <div className="flex items-center gap-2 text-[11px] text-blue-400">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Reading document — detecting fields…</span>
+                </div>
+              )}
+              {detectUnavailable && !detectMutation.isPending && (
+                <div className="flex items-center gap-2 text-[11px] text-amber-400">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>Auto-detect unavailable — enter the values manually below.</span>
+                </div>
+              )}
+              {detection && !detectMutation.isPending && (
+                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Fields prefilled from OCR — please verify before uploading.</span>
+                  <button
+                    type="button"
+                    onClick={() => uploadFile && runDetect(uploadFile, uploadDocType)}
+                    className="ml-auto inline-flex items-center gap-1 text-blue-400 hover:text-blue-300"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Re-detect
+                  </button>
+                </div>
+              )}
+
+              {/* Detected / editable fields with confidence chips */}
+              {renderField("Document No.", uploadDocNo, setUploadDocNo, detection?.doc_no_confidence, "text", "Auto-detected doc number")}
+              {renderField("Issued Date", uploadIssuedDate, setUploadIssuedDate, detection?.issued_date_confidence, "date", "")}
+              {renderField("Expiry Date", uploadExpiryDate, setUploadExpiryDate, detection?.expiry_date_confidence, "date", "")}
+
+              {uploadError && (
+                <div className="flex items-center gap-2 text-[11px] text-rose-400">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                onClick={() => setUploadOpen(false)}
+                className="px-4 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleUpload}
+                disabled={!uploadFile || uploadMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors"
+              >
+                {uploadMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                <span>Upload</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// renderField renders one editable detected field with its confidence chip. Defined at module scope
+// so it isn't recreated each render (avoids input remounts that would lose focus while typing).
+function renderField(
+  label: string,
+  value: string,
+  onChange: (v: string) => void,
+  conf: number | undefined,
+  type: "text" | "date",
+  placeholder: string,
+) {
+  const chip = value || (conf ?? 0) > 0
+    ? (() => {
+        const c = conf ?? 0;
+        if (c >= 0.7) return { dot: "bg-emerald-500", text: "text-emerald-400", label: "High" };
+        if (c >= 0.1) return { dot: "bg-amber-500", text: "text-amber-400", label: "Low" };
+        return { dot: "bg-slate-500", text: "text-slate-500", label: "Detected" };
+      })()
+    : { dot: "bg-slate-600", text: "text-slate-500", label: "Not detected" };
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{label}</label>
+        <span className={`inline-flex items-center gap-1 text-[10px] ${chip.text}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${chip.dot}`} />
+          {chip.label}
+        </span>
+      </div>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 px-2 py-1.5"
+      />
     </div>
   );
 }

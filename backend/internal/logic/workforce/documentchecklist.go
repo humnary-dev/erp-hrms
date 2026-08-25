@@ -67,7 +67,14 @@ func ValidateDocumentChecklist(ctx context.Context, employeeID string) (Document
 
 	have := make(map[string]bool, len(rows))
 	for _, row := range rows {
-		have[row["doc_type"].String()] = true
+		dt := row["doc_type"].String()
+		have[dt] = true
+		if dt == "NATIONAL_ID" || dt == "PASSPORT" || dt == "DRIVER_LICENSE" {
+			have["ID_PROOF"] = true
+		}
+		if dt == "MEDICAL_CHECK" || dt == "HEALTH_CLEARANCE" {
+			have["MEDICAL_FIT"] = true
+		}
 	}
 
 	for _, docType := range required {
