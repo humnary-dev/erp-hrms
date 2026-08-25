@@ -31,7 +31,9 @@ import {
   DisciplinaryDetailDTO,
   DisciplinaryListItemDTO,
   DisciplinaryPatchReq,
+  DocumentDetectDTO,
   DocumentItemDTO,
+  DocumentUploadDTO,
   DuplicateListItemDTO,
   EmployeeCodeConfigDTO,
   EmployeeDetailDTO,
@@ -59,6 +61,7 @@ import {
   PlantListItemDTO,
   PositionHistoryItemDTO,
   ReinstateEmployeeRequest,
+  ReportPrintDTO,
   RefDTO,
   TenantSettingsDTO,
   TerminateEmployeeRequest,
@@ -284,8 +287,27 @@ export async function createContractHistory(employeeId: string, payload: Contrac
   return apiFetch<{ id: string; contract_to?: string }>(`/employees/${employeeId}/contracts`, { method: "POST", body: payload });
 }
 
-export async function printContract(employeeId: string, contractId: string): Promise<ContractPrintDTO> {
-  return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print`);
+// When regenerate is true the backend re-runs the mailmerge/PDF conversion and overwrites the
+// report attached to this contract (the Actions dropdown's "Last Contract Report" uses this so the
+// report always reflects current data). When false/omitted and a report is already attached, the
+// stored file is re-served from storage instead of regenerating — fast repeat previews.
+export async function printContract(employeeId: string, contractId: string, regenerate = false): Promise<ContractPrintDTO> {
+  const qs = regenerate ? "?regenerate=true" : "";
+  return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print${qs}`);
+}
+
+// --- Employee List Actions dropdown report generation (SelectedActionsDropdown.tsx) ---
+
+export async function printEmployeeIdCards(employeeIds: string[]): Promise<ReportPrintDTO> {
+  return apiFetch<ReportPrintDTO>("/employees/id-card/print", { method: "POST", body: { employee_ids: employeeIds } });
+}
+
+export async function printLaborMinistryCertification(employeeId: string): Promise<ReportPrintDTO> {
+  return apiFetch<ReportPrintDTO>(`/employees/${employeeId}/labor-ministry-certification/print`, { method: "POST" });
+}
+
+export async function printNssfForm(employeeId: string): Promise<ReportPrintDTO> {
+  return apiFetch<ReportPrintDTO>(`/employees/${employeeId}/nssf-form/print`, { method: "POST" });
 }
 
 export async function printDisciplinaryRecord(
@@ -329,6 +351,47 @@ export async function fetchDocuments(employeeId: string) {
 
 export async function fetchDocumentDownloadUrl(employeeId: string, docId: string) {
   return await apiFetch<{ url: string; expires_in_seconds: number }>(`/employees/${employeeId}/documents/${docId}/download`);
+}
+
+// Run OCR field detection on an uploaded file WITHOUT storing it — returns editable suggestions
+// (doc no / issued / expiry) plus a 0..1 confidence per field. rawBody:true sends the FormData
+// straight to fetch so the browser sets the multipart boundary (see client.ts apiFetch doc).
+export async function detectDocument(employeeId: string, file: File, docType: string): Promise<DocumentDetectDTO> {
+  const form = new FormData();
+  form.append("file", file);
+  if (docType) form.append("doc_type", docType);
+  return await apiFetch<DocumentDetectDTO>(`/employees/${employeeId}/documents/detect`, {
+    method: "POST",
+    rawBody: true,
+    body: form,
+    // OCR can take several seconds on a large scan — give it headroom past the default 10s.
+    timeoutMs: 30000,
+  });
+}
+
+export interface UploadDocumentPayload {
+  docType: string;
+  docLabel: string;
+  docNo?: string;
+  issuedDate?: string;
+  expiryDate?: string;
+  file: File;
+}
+
+export async function uploadDocument(employeeId: string, payload: UploadDocumentPayload): Promise<DocumentUploadDTO> {
+  const form = new FormData();
+  form.append("doc_type", payload.docType || "NATIONAL_ID");
+  form.append("doc_label", (payload.docLabel || payload.file.name).trim() || payload.file.name);
+  if (payload.docNo) form.append("doc_no", payload.docNo);
+  if (payload.issuedDate) form.append("issued_date", payload.issuedDate);
+  if (payload.expiryDate) form.append("expiry_date", payload.expiryDate);
+  form.append("file", payload.file);
+  return await apiFetch<DocumentUploadDTO>(`/employees/${employeeId}/documents`, {
+    method: "POST",
+    rawBody: true,
+    body: form,
+    timeoutMs: 30000,
+  });
 }
 
 export async function fetchCodeHistory(employeeId: string) {

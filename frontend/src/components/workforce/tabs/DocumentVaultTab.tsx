@@ -114,10 +114,10 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
 
   // --- Upload modal handlers ---
 
-  const openUploadModal = () => {
-    // Default the doc-type select to the first required ID-type category for this contract, or
+  const openUploadModal = (initialDocType?: string) => {
+    // Default the doc-type select to the requested category, or the first required ID-type category for this contract, or
     // NATIONAL_ID when the contract defines no required docs (e.g. PROBATION/AGENCY).
-    const firstCat = requiredDocs[0]?.cat ?? "NATIONAL_ID";
+    const firstCat = initialDocType || requiredDocs[0]?.cat || "NATIONAL_ID";
     setUploadFile(null);
     setUploadDocType(firstCat);
     setUploadDocLabel("");
@@ -161,14 +161,16 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
 
   const handleUpload = async () => {
     if (!uploadFile) return;
+    const docTypeToUpload = uploadDocType || requiredDocs[0]?.cat || "NATIONAL_ID";
+    const docLabelToUpload = (uploadDocLabel || uploadFile.name).trim() || uploadFile.name;
     setUploadError(null);
     try {
       await uploadMutation.mutateAsync({
-        docType: uploadDocType,
-        docLabel: uploadDocLabel || uploadFile.name,
-        docNo: uploadDocNo,
-        issuedDate: uploadIssuedDate,
-        expiryDate: uploadExpiryDate,
+        docType: docTypeToUpload,
+        docLabel: docLabelToUpload,
+        docNo: uploadDocNo.trim() || undefined,
+        issuedDate: uploadIssuedDate.trim() || undefined,
+        expiryDate: uploadExpiryDate.trim() || undefined,
         file: uploadFile,
       });
       setUploadOpen(false);
@@ -211,9 +213,19 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
                     <p className="text-[10px] text-slate-500">{uploaded ? `Uploaded on ${formatDate(uploaded.uploadedAt)}` : "Not uploaded"}</p>
                   </div>
                 </div>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${uploaded ? "bg-blue-500/20 text-blue-300 border border-blue-500/30" : "bg-rose-500/20 text-rose-300 border border-rose-500/30"}`}>
-                  {uploaded ? "UPLOADED" : "MISSING"}
-                </span>
+                {uploaded ? (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                    UPLOADED
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openUploadModal(req.cat)}
+                    className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition-colors"
+                  >
+                    MISSING (Upload)
+                  </button>
+                )}
               </div>
             );
           })}
@@ -225,7 +237,7 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Document Repository</h3>
           <button
-            onClick={openUploadModal}
+            onClick={() => openUploadModal()}
             className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium"
           >
             <Upload className="w-3.5 h-3.5" /> Upload Document
