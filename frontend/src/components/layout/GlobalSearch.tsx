@@ -400,10 +400,14 @@ export default function GlobalSearch() {
     setPolicySettingsOpen,
   ]);
 
-  const handleSelectResult = useCallback((item: SearchResultItem) => {
-    item.action();
-    setIsOpen(false);
-  }, []);
+  const handleSelectResult = useCallback(
+    (item: SearchResultItem) => {
+      setSearchQuery("");
+      setIsOpen(false);
+      item.action();
+    },
+    [setSearchQuery]
+  );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isOpen || results.length === 0) return;

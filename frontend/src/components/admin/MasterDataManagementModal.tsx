@@ -30,10 +30,17 @@ interface MasterDataModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialCategory?: "positions" | "grades" | "skills";
+  initialRecordId?: string | null;
   onSaved: (message: string) => void;
 }
 
-export default function MasterDataManagementModal({ isOpen, onClose, initialCategory = "positions", onSaved }: MasterDataModalProps) {
+export default function MasterDataManagementModal({
+  isOpen,
+  onClose,
+  initialCategory = "positions",
+  initialRecordId,
+  onSaved,
+}: MasterDataModalProps) {
   const { themeConfig } = useThemeConfig();
 
   const [activeTab, setActiveTab] = useState<"positions" | "grades" | "skills">(initialCategory);
@@ -82,15 +89,32 @@ export default function MasterDataManagementModal({ isOpen, onClose, initialCate
         ]),
       ]);
 
-      setPositions(Array.isArray(posData) ? posData : []);
-      setGrades(Array.isArray(grData) ? grData : []);
-      setSkills(Array.isArray(skData) ? skData : []);
+      const loadedPositions = Array.isArray(posData) ? posData : [];
+      const loadedGrades = Array.isArray(grData) ? grData : [];
+      const loadedSkills = Array.isArray(skData) ? skData : [];
+
+      setPositions(loadedPositions);
+      setGrades(loadedGrades);
+      setSkills(loadedSkills);
+
+      if (initialRecordId) {
+        if (initialCategory === "positions") {
+          const item = loadedPositions.find((p) => p.id === initialRecordId);
+          if (item) handleStartEdit(item);
+        } else if (initialCategory === "grades") {
+          const item = loadedGrades.find((g) => g.id === initialRecordId);
+          if (item) handleStartEdit(item);
+        } else if (initialCategory === "skills") {
+          const item = loadedSkills.find((s) => s.id === initialRecordId);
+          if (item) handleStartEdit(item);
+        }
+      }
     } catch {
       flashError("Failed to load master data list");
     } finally {
       setLoading(false);
     }
-  }, [flashError]);
+  }, [flashError, initialCategory, initialRecordId]);
 
   useEffect(() => {
     if (isOpen) {

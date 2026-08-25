@@ -426,12 +426,14 @@ export default function CoreSharedPage() {
   const [activeModalEntity, setActiveModalEntity] = useState<CoreEntity | null>(null);
   const [isMasterDataModalOpen, setIsMasterDataModalOpen] = useState(false);
   const [masterDataCategory, setMasterDataCategory] = useState<"positions" | "grades" | "skills">("positions");
+  const [masterDataRecordId, setMasterDataRecordId] = useState<string | null>(null);
   const [isModalColumnCustomizerOpen, setIsModalColumnCustomizerOpen] = useState(false);
   const [modalColumnVisibility, setModalColumnVisibility] = useState<Record<string, Record<string, boolean>>>({});
 
   // Deep-link integration from URL query parameters (e.g. ?entity=departments&recordId=xxx)
   useEffect(() => {
     const entityParam = searchParams.get("entity");
+    const recordId = searchParams.get("recordId");
     if (!entityParam) return;
 
     if (entityParam === "templates") {
@@ -440,14 +442,19 @@ export default function CoreSharedPage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMasterDataCategory(entityParam as "positions" | "grades" | "skills");
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMasterDataRecordId(recordId || null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsMasterDataModalOpen(true);
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveModalEntity(null);
     } else {
       const matched = CORE_ENTITIES.find((e) => e.id === entityParam);
       if (matched) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setActiveModalEntity(matched);
+        // If recordId is provided, we avoid popping the generic list modal first
+        if (!recordId) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setActiveModalEntity(matched);
+        }
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsMasterDataModalOpen(false);
       }
@@ -616,7 +623,7 @@ export default function CoreSharedPage() {
 
 
 
-  // Once entity=lines/departments&recordId=xxx has real data to match against, open that record's
+  // Once entity=lines/departments/contracts/etc.&recordId=xxx has real data to match against, open that record's
   // own edit/detail view instead of leaving the user looking at the generic list modal opened by
   // the deep-link effect above.
   useEffect(() => {
@@ -644,8 +651,31 @@ export default function CoreSharedPage() {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setActiveModalEntity(null);
       }
+    } else if (entityParam === "contracts" && contractsQuery.data && contractsQuery.data.length > 0) {
+      const raw = contractsQuery.data.find((c) => c.id === recordId || c.code === recordId);
+      if (raw) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setEditingContractItem(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsContractFormOpen(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setActiveModalEntity(null);
+      }
+    } else if (entityParam && tableData[entityParam] && tableData[entityParam].length > 0) {
+      const matchedEntity = CORE_ENTITIES.find((e) => e.id === entityParam);
+      const record = tableData[entityParam].find((r) => r.id === recordId || r.code === recordId);
+      if (matchedEntity && record) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setFormEntity(matchedEntity);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setEditingRecord(record);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsFormOpen(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setActiveModalEntity(null);
+      }
     }
-  }, [searchParams, productionLines, departmentRows, canEditDepartment]);
+  }, [searchParams, productionLines, departmentRows, canEditDepartment, contractsQuery.data, tableData]);
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -1363,11 +1393,15 @@ export default function CoreSharedPage() {
         />
       )}
 
-      {/* Master Data Management Modal (Positions, Grades, Skills) */}
+      {/* Master Data Management Modal */}
       <MasterDataManagementModal
         isOpen={isMasterDataModalOpen}
-        onClose={() => setIsMasterDataModalOpen(false)}
+        onClose={() => {
+          setIsMasterDataModalOpen(false);
+          setMasterDataRecordId(null);
+        }}
         initialCategory={masterDataCategory}
+        initialRecordId={masterDataRecordId}
         onSaved={triggerToast}
       />
 
