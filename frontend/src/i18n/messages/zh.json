@@ -29,7 +29,26 @@
     "mintTokenInstruction": "为 {role} 生成令牌（来自 backend/）：",
     "switchRbacDevRole": "切换RBAC开发角色",
     "devJwtStatus": "开发JWT令牌状态 — 点击粘贴新令牌",
-    "globalSystemAuditTrail": "全局系统审计日志（仅SYSTEM_ADMIN）"
+    "globalSystemAuditTrail": "全局系统审计日志（仅SYSTEM_ADMIN）",
+    "preferences": "首选项",
+    "pasteTokenPlaceholder": "在此粘贴生成的 JWT"
+  },
+  "sidebar": {
+    "coreModules": "核心模块",
+    "expand": "展开侧边栏",
+    "collapse": "收起侧边栏",
+    "activeTenant": "当前租户",
+    "nav": {
+      "coreShared": "共享主数据",
+      "workforce": "员工主数据",
+      "contracts": "合同评估与续签",
+      "roster": "排班与轮班",
+      "timeAttendance": "时间与考勤",
+      "payroll": "薪资引擎",
+      "compliance": "合规与安全",
+      "analytics": "劳动分析",
+      "essKiosk": "ESS 移动端"
+    }
   },
   "workforce": {
     "columns": {

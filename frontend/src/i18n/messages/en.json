@@ -29,7 +29,26 @@
     "mintTokenInstruction": "Mint a token for {role} (from backend/):",
     "switchRbacDevRole": "Switch RBAC Dev Role",
     "devJwtStatus": "Dev JWT bearer token status — click to paste a freshly-minted one",
-    "globalSystemAuditTrail": "Global System Audit Trail (SYSTEM_ADMIN only)"
+    "globalSystemAuditTrail": "Global System Audit Trail (SYSTEM_ADMIN only)",
+    "preferences": "Preferences",
+    "pasteTokenPlaceholder": "Paste the minted JWT here"
+  },
+  "sidebar": {
+    "coreModules": "Core Modules",
+    "expand": "Expand sidebar",
+    "collapse": "Collapse to Mini Sidebar",
+    "activeTenant": "Active Tenant",
+    "nav": {
+      "coreShared": "Core-Shared Master",
+      "workforce": "Workforce Master",
+      "contracts": "Contract Evaluation & Renewal",
+      "roster": "Roster & Shift",
+      "timeAttendance": "Time & Attendance",
+      "payroll": "Payroll Engine",
+      "compliance": "Compliance & Safety",
+      "analytics": "Labor Analytics",
+      "essKiosk": "ESS Mobile Kiosk"
+    }
   },
   "workforce": {
     "columns": {

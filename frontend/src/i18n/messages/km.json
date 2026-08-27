@@ -29,7 +29,26 @@
     "mintTokenInstruction": "បង្កើតថូខេនសម្រាប់ {role} (ពី backend/):",
     "switchRbacDevRole": "ប្តូរតួនាទី RBAC សម័យអភិវឌ្ឍន៍",
     "devJwtStatus": "ស្ថានភាពថូខេន JWT អភិវឌ្ឍន៍ — ចុចដើម្បីបិទភ្ជាប់ថូខេនថ្មី",
-    "globalSystemAuditTrail": "កំណត់ហេតុប្រព័ន្ធជុំវិញ (SYSTEM_ADMIN តែប៉ុណ្ណោះ)"
+    "globalSystemAuditTrail": "កំណត់ហេតុប្រព័ន្ធជុំវិញ (SYSTEM_ADMIN តែប៉ុណ្ណោះ)",
+    "preferences": "ការកំណត់",
+    "pasteTokenPlaceholder": "បិទភ្ជាប់ JWT ដែលបង្កើតនៅទីនេះ"
+  },
+  "sidebar": {
+    "coreModules": "ម៉ូឌុលស្នូល",
+    "expand": "ពង្រីករបារចំហៀង",
+    "collapse": "បង្រួមរបារចំហៀង",
+    "activeTenant": "អ្នកជួលសកម្ម",
+    "nav": {
+      "coreShared": "ម៉ាស្ទឺររួមគ្នា",
+      "workforce": "ម៉ាស្ទឺរបុគ្គលិក",
+      "contracts": "ការវាយតម្លៃ និងបន្តកិច្ចសន្យា",
+      "roster": "តារាង និងវេន",
+      "timeAttendance": "ពេលវេលា និងការចូលធ្វើការ",
+      "payroll": "ម៉ាស៊ីនប្រាក់ខែ",
+      "compliance": "ការអនុលោម និងសុវត្ថិភាព",
+      "analytics": "ការវិភាគពលកម្ម",
+      "essKiosk": "ESS ស្ថានីយ៍ទូរស័ព្ទ"
+    }
   },
   "workforce": {
     "columns": {

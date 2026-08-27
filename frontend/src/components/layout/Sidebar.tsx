@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Users,
   CalendarDays,
@@ -23,19 +24,20 @@ import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 
 const NAV_ITEMS = [
-  { name: "Core-Shared Master", href: "/core-shared", icon: Boxes, badge: "12 items" },
-  { name: "Workforce Master", href: "/workforce", icon: Users, badge: "2,412" },
-  { name: "Contract Evaluation & Renewal", href: "/workforce/contracts", icon: FileText, badge: "Renew" },
-  { name: "Roster & Shift", href: "/roster", icon: CalendarDays, badge: "MOD-02" },
-  { name: "Time & Attendance", href: "#", icon: Clock, badge: "5 Anom" },
-  { name: "Payroll Engine", href: "#", icon: CircleDollarSign },
-  { name: "Compliance & Safety", href: "#", icon: ShieldCheck, badge: "2 Expiring" },
-  { name: "Labor Analytics", href: "#", icon: BarChart3 },
-  { name: "ESS Mobile Kiosk", href: "#", icon: Smartphone },
+  { navKey: "coreShared", href: "/core-shared", icon: Boxes, badge: "12 items" },
+  { navKey: "workforce", href: "/workforce", icon: Users, badge: "2,412" },
+  { navKey: "contracts", href: "/workforce/contracts", icon: FileText, badge: "Renew" },
+  { navKey: "roster", href: "/roster", icon: CalendarDays, badge: "MOD-02" },
+  { navKey: "timeAttendance", href: "#", icon: Clock, badge: "5 Anom" },
+  { navKey: "payroll", href: "#", icon: CircleDollarSign },
+  { navKey: "compliance", href: "#", icon: ShieldCheck, badge: "2 Expiring" },
+  { navKey: "analytics", href: "#", icon: BarChart3 },
+  { navKey: "essKiosk", href: "#", icon: Smartphone },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const t = useTranslations("sidebar");
   const { isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
 
@@ -52,8 +54,8 @@ export default function Sidebar() {
           <div className="w-full flex items-center justify-center">
             <button
               onClick={toggleSidebarCollapsed}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
+              title={t("expand")}
+              aria-label={t("expand")}
               className={cn(
                 "w-9 h-9 rounded-xl flex items-center justify-center transition-all group relative",
                 themeConfig.bgSoft,
@@ -85,8 +87,8 @@ export default function Sidebar() {
             {/* Collapse Icon Button */}
             <button
               onClick={toggleSidebarCollapsed}
-              title="Collapse to Mini Sidebar"
-              aria-label="Collapse to Mini Sidebar"
+              title={t("collapse")}
+              aria-label={t("collapse")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors"
             >
               <PanelLeftClose className="w-4 h-4" />
@@ -99,17 +101,18 @@ export default function Sidebar() {
       <nav className={cn("flex-1 py-3 space-y-1 overflow-y-auto", isSidebarCollapsed ? "px-2" : "px-3")}>
         {!isSidebarCollapsed && (
           <div className="px-2 pb-1.5 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Core Modules
+            {t("coreModules")}
           </div>
         )}
 
         {NAV_ITEMS.map((item) => {
           const isActive = pathname.startsWith(item.href) && item.href !== "#";
           const Icon = item.icon;
+          const label = t(`nav.${item.navKey}`);
 
           if (isSidebarCollapsed) {
             return (
-              <div key={item.name} className="relative group flex justify-center">
+              <div key={item.navKey} className="relative group flex justify-center">
                 <Link
                   href={item.href}
                   className={cn(
@@ -124,7 +127,7 @@ export default function Sidebar() {
 
                 {/* Floating Tooltip in Mini Mode */}
                 <div className="fixed left-16 ml-2 z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 py-1.5 px-3 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap flex items-center gap-2">
-                  <span>{item.name}</span>
+                  <span>{label}</span>
                   {item.badge && (
                     <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-700 dark:bg-slate-700 text-slate-200">
                       {item.badge}
@@ -137,7 +140,7 @@ export default function Sidebar() {
 
           return (
             <Link
-              key={item.name}
+              key={item.navKey}
               href={item.href}
               className={cn(
                 "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors group",
@@ -153,7 +156,7 @@ export default function Sidebar() {
                     isActive ? themeConfig.textAccent : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300"
                   )}
                 />
-                <span className="truncate">{item.name}</span>
+                <span className="truncate">{label}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {item.badge && (
@@ -187,7 +190,7 @@ export default function Sidebar() {
           <div className="bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg p-2 flex items-center justify-between">
             <div className="space-y-0.5 min-w-0">
               <p className="text-[9px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Active Tenant
+                {t("activeTenant")}
               </p>
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
                 VN-Factory-Plant-01
