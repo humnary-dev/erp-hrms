@@ -274,10 +274,6 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
   };
 
   const handleSave = () => {
-    if (!form.changeReason.trim()) {
-      setError("A change reason is required for the audit trail.");
-      return;
-    }
     if (form.mobilePrimary.trim() && !isValidPhone(form.mobilePrimary, true)) {
       setError("Primary mobile must be a valid phone number (6–16 digits).");
       return;
@@ -315,7 +311,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
       pay_frequency: form.payFrequency,
       reports_to_id: form.reportsToId || undefined,
       hazardous_duty_flag: form.hazardousDutyFlag,
-      change_reason: form.changeReason,
+      change_reason: form.changeReason.trim() || undefined,
     };
 
     patchMutation.mutate(
@@ -1008,10 +1004,10 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
         <div className="bg-blue-50/50 dark:bg-slate-900 border border-blue-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 text-xs font-semibold text-blue-900 dark:text-blue-300">
             <AlertTriangle className="w-4 h-4 text-amber-500" />
-            <span>Audit Trail Verification</span>
+            <span>Audit Trail</span>
           </div>
           <div>
-            <label className={labelCls}>Change Reason (Mandatory for Compliance Audit)</label>
+            <label className={labelCls}>Change Reason (Optional)</label>
             <input
               className={inputCls}
               placeholder="e.g. Updated employee address, nationality, and marital status per official registration card"
@@ -1031,7 +1027,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
             <button
               type="button"
               onClick={handleSave}
-              disabled={patchMutation.isPending || !form.changeReason.trim()}
+              disabled={patchMutation.isPending}
               className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded text-xs font-semibold transition-colors shadow-xs"
             >
               {patchMutation.isPending ? "Saving..." : "Save Profile Changes"}

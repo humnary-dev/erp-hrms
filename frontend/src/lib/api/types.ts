@@ -639,8 +639,8 @@ export interface ReinstateEmployeeRequest {
   reason: string;
 }
 
-/** PATCH /employees/:id — api/v1/workforce/employees.go's EmployeePatchReq. Every field but
- *  change_reason is optional; only fields present in the payload get updated (setIfPresent). */
+/** PATCH /employees/:id — api/v1/workforce/employees.go's EmployeePatchReq. All fields, including
+ *  change_reason, are optional; only fields present in the payload get updated (setIfPresent). */
 export interface EmployeePatchRequest {
   full_name?: string;
   preferred_name?: string;
@@ -665,7 +665,7 @@ export interface EmployeePatchRequest {
   currency?: string;
   reports_to_id?: string;
   hazardous_duty_flag?: boolean;
-  change_reason: string;
+  change_reason?: string;
 }
 
 export interface NationalityItem {
