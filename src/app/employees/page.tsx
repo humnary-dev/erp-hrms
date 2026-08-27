@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { listEmployees } from "@/lib/store";
 
+export const dynamic = "force-dynamic";
+
 export default async function EmployeesPage() {
   const employees = await listEmployees();
 

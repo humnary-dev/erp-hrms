@@ -2,6 +2,8 @@ import Link from "next/link";
 import { TerminationBoard } from "@/components/TerminationBoard";
 import { listTerminationBoard } from "@/lib/terminations";
 
+export const dynamic = "force-dynamic";
+
 export default async function TerminationsPage() {
   const items = await listTerminationBoard();
 
