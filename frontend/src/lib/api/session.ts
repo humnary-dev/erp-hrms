@@ -1,6 +1,8 @@
 import { UserRole } from "@/lib/rbac";
 import { LoginResponse } from "./types";
 
+const LOCALE_STORAGE_KEY = "hrms-locale-storage";
+
 /**
  * Two ways to get a session, both real against the live backend now:
  *
@@ -140,6 +142,27 @@ export function applyLoginSession(res: LoginResponse): void {
   window.localStorage.setItem(TENANT_ID_KEY, res.user.tenant_id);
   window.localStorage.setItem(USER_DISPLAY_KEY, JSON.stringify({ email: res.user.email, fullName: res.user.full_name }));
   window.localStorage.setItem(DEV_ROLE_KEY, res.user.role);
+  // Sync the server-side preferred_language into the Zustand persist store so the locale
+  // is immediately correct on first paint after login (no separate API call needed).
+  // Must happen before any component reads locale from the store.
+  if (res.user.preferred_language) {
+    const locale = res.user.preferred_language;
+    if (locale === "en" || locale === "km" || locale === "zh") {
+      try {
+        const raw = window.localStorage.getItem("hrms-theme-storage");
+        const parsed = raw ? JSON.parse(raw) : { state: {} };
+        parsed.state = parsed.state || {};
+        parsed.state.locale = locale;
+        window.localStorage.setItem("hrms-theme-storage", JSON.stringify(parsed));
+        // Also set the cookie for server-side next-intl
+        document.cookie = `NEXT_LOCALE=${locale};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
+        // Update html lang attribute immediately
+        document.documentElement.lang = locale;
+      } catch {
+        // Best-effort — the store will re-hydrate on next render anyway
+      }
+    }
+  }
   // A real login must always win over a previously pasted dev-token: getAccessToken() checks
   // per-role overrides *before* the token set above, so a stale override left from earlier
   // Header "Dev JWT" use (e.g. testing this same role before real accounts existed) would
@@ -173,6 +196,23 @@ export function getSessionUserDisplay(): { email: string; fullName: string } | n
     }
   }
   return cachedUserParsed;
+}
+
+/** Update the cached display-name portion of the session without a full re-login. Used after a
+ *  successful PATCH /users/me display-name change so the Header reflects the new name on the
+ *  next getSessionUserDisplay() read (the cache check is by raw-string identity, so writing a new
+ *  raw value forces a re-parse). Email is preserved if not provided. */
+export function updateSessionUserDisplay(patch: { fullName?: string; email?: string }): void {
+  if (typeof window === "undefined") return;
+  const current = getSessionUserDisplay();
+  const next = {
+    email: patch.email ?? current?.email ?? "",
+    fullName: patch.fullName ?? current?.fullName ?? "",
+  };
+  const raw = JSON.stringify(next);
+  window.localStorage.setItem(USER_DISPLAY_KEY, raw);
+  cachedUserRaw = raw;
+  cachedUserParsed = next;
 }
 
 export function isAuthenticated(): boolean {

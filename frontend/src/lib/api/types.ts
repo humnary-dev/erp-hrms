@@ -141,6 +141,10 @@ export interface ContractHistoryItemDTO {
   status: string;
   basic_salary?: number;
   created_at: string;
+  // True when a generated contract-report PDF has been persisted against this contract row, so the
+  // Contract History tab can re-serve it as the contract's preview instead of regenerating.
+  report_attached?: boolean;
+  report_generated_at?: string;
 }
 
 /** POST /employees/:id/contracts — records a new contract row (initial or renewal); the backend
@@ -157,8 +161,28 @@ export interface ContractPrintDTO {
   url: string;
   expires_in_seconds: number;
   // false when the source template's format (.doc) can't be merged into — the boilerplate PDF is
-  // returned as-is, with no per-employee data filled in.
+  // returned as-is, with no per-employee data filled in. Also false when `stored` is true (a stored
+  // report is re-served as-is, no merge runs on this call).
   merged: boolean;
+  // true when the response re-serves a previously attached report from storage instead of
+  // generating fresh on this call (regenerate=false and a report was already attached).
+  stored?: boolean;
+}
+
+export interface ContractsPrintMergedDTO {
+  url: string;
+  expires_in_seconds: number;
+  total_employees: number;
+  merged_employees: number;
+  skipped_count: number;
+}
+
+/** Shared response shape for the three Employee List Actions dropdown report endpoints below —
+ * none of them report a `merged` flag (unlike ContractPrintDTO) since each always falls back to a
+ * built-in HTML layout rather than an unmerged boilerplate when no tenant template is uploaded. */
+export interface ReportPrintDTO {
+  url: string;
+  expires_in_seconds: number;
 }
 
 export interface EmployeeFamilyMemberDTO {
@@ -193,6 +217,33 @@ export interface PatchFamilyMemberRequest {
   job?: string;
   is_living_together?: boolean;
   is_tax_dependent?: boolean;
+}
+
+/** GET /employees/:id/job-history — real backend endpoint for prior work experience
+ *  (backend/api/v1/workforce/position_compensation.go's JobHistoryItem), backing the Experience
+ *  History tab. position/skill are looked up refs, present only when the entry was created with a
+ *  position_id/skill_id. */
+export interface EmployeeJobHistoryDTO {
+  id: string;
+  company_name: string;
+  employment_year?: string;
+  position?: RefDTO;
+  skill?: RefDTO;
+}
+
+export interface CreateJobHistoryRequest {
+  company_name: string;
+  employment_year?: string;
+  position_id?: string;
+  skill_id?: string;
+}
+
+/** Backend's JobHistoryPatchReq only accepts company_name/employment_year — position_id/skill_id
+ *  are set once at creation and not patchable (backend/internal/logic/workforce/
+ *  position_compensation_jobhistory.go's JobHistoryPatch). */
+export interface PatchJobHistoryRequest {
+  company_name?: string;
+  employment_year?: string;
 }
 
 export interface EmploymentContractItemDTO {
@@ -260,6 +311,7 @@ export interface DocumentItemDTO {
   id: string;
   doc_type: string;
   doc_label: string;
+  doc_no?: string;
   file_hash?: string;
   mime_type?: string;
   expiry_date?: string;
@@ -267,6 +319,27 @@ export interface DocumentItemDTO {
   verified_at?: string;
   uploaded_at: string;
   is_current: boolean;
+}
+
+// --- Document OCR detect (POST /employees/:id/documents/detect) ---
+// Confidence is 0..1; 0 means the field was not detected. The uploader always confirms before
+// upload — these are editable suggestions, never authoritative.
+
+export interface DocumentDetectDTO {
+  doc_no: string;
+  issued_date: string;
+  expiry_date: string;
+  doc_no_confidence: number;
+  issued_date_confidence: number;
+  expiry_date_confidence: number;
+}
+
+// --- Document upload (POST /employees/:id/documents) ---
+
+export interface DocumentUploadDTO {
+  id: string;
+  doc_no: string;
+  file_hash: string;
 }
 
 // --- Disciplinary records (GET/POST /employees/:id/disciplinary-records) ---
@@ -430,6 +503,7 @@ export interface PlantListItemDTO {
   name: string;
   code: string;
   headcount: number;
+  authorized_headcount: number; // plant-level target capacity (top-down), 0 = not set
 }
 
 export interface DepartmentTreeNodeDTO {

@@ -43,12 +43,13 @@ type LoginRes struct {
 }
 
 type LoginResUser struct {
-	ID         string `json:"id"`
-	Email      string `json:"email"`
-	FullName   string `json:"full_name"`
-	Role       string `json:"role"`
-	TenantID   string `json:"tenant_id"`
-	EmployeeID string `json:"employee_id,omitempty"`
+	ID                string `json:"id"`
+	Email             string `json:"email"`
+	FullName          string `json:"full_name"`
+	Role              string `json:"role"`
+	TenantID          string `json:"tenant_id"`
+	EmployeeID        string `json:"employee_id,omitempty"`
+	PreferredLanguage  string `json:"preferred_language,omitempty"`
 }
 
 type RefreshReq struct {

@@ -12,6 +12,7 @@ import {
   Upload,
   Globe,
   UserCheck,
+  Users,
   MapPin,
   Clock,
   Edit2,
@@ -24,8 +25,10 @@ import {
   DollarSign,
   Download,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { workforceKeys } from "@/lib/api/queryKeys";
 import PolicySettingsModal from "@/components/workforce/settings/PolicySettingsModal";
 import ProfileSettingsModal from "@/components/workforce/settings/ProfileSettingsModal";
 import AttendanceSettingsModal from "@/components/workforce/settings/AttendanceSettingsModal";
@@ -64,6 +67,7 @@ const IANA_TIMEZONES = [
 
 export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { setPolicySettingsOpen } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
 
@@ -81,6 +85,12 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
   const [plantAddress, setPlantAddress] = useState("Phnom Penh Special Economic Zone, National Road 4");
   const [plantTimezone, setPlantTimezone] = useState("Asia/Phnom_Penh");
   const [isActive, setIsActive] = useState(true);
+  // Target Total Employee — plant-level authorized headcount target (top-down capacity figure),
+  // editable in the Operational Parameters section and saved via PATCH /plants/:id. Distinct from
+  // the bottom-up sum of department authorized_headcount and from the plant's actual current
+  // headcount (`actualTotalEmployee` below, read-only from GET /org/plants).
+  const [targetTotalEmployee, setTargetTotalEmployee] = useState(0);
+  const [actualTotalEmployee, setActualTotalEmployee] = useState(0);
 
   // Backup state for cancel revert
   const [initialRegData, setInitialRegData] = useState<PlantRegistrationDTO | null>(null);
@@ -142,6 +152,8 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
           if (pData.address) setPlantAddress(pData.address);
           if (pData.timezone) setPlantTimezone(pData.timezone);
           if (pData.is_active !== undefined) setIsActive(pData.is_active);
+          setTargetTotalEmployee(pData.authorized_headcount ?? 0);
+          setActualTotalEmployee(pData.headcount ?? 0);
         }
 
         if (rData) {
@@ -225,6 +237,7 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
           address: regData.address || plantAddress,
           timezone: plantTimezone,
           is_active: isActive,
+          authorized_headcount: targetTotalEmployee,
         }),
         updatePlantRegistration(plantId, {
           legal_name: regData.legal_name || plantName,
@@ -248,6 +261,10 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
 
       setPlantName(regData.legal_name || plantName);
       setInitialRegData(regData);
+      // Invalidate the plants list so the Employee List KPI card's "Total Active Headcount"
+      // target (summed from each plant's authorized_headcount) reflects the just-saved target
+      // immediately, instead of waiting out usePlantsQuery's 5-min staleTime.
+      queryClient.invalidateQueries({ queryKey: workforceKeys.plants() });
       flashSuccess("Plant profile and registration saved successfully!");
       setIsEditMode(false);
     } catch (err: unknown) {
@@ -697,7 +714,7 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
               <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Operational Parameters & Timezone</h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Plant Code</label>
                 {isEditMode ? (
@@ -760,6 +777,42 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
                     {isActive ? "ACTIVE OPERATIONAL" : "INACTIVE / ARCHIVED"}
                   </span>
                 )}
+              </div>
+
+              {/* Target Total Employee — plant-level authorized headcount target (top-down capacity),
+                  editable and saved via PATCH /plants/:id (plants.authorized_headcount). The "actual"
+                  is the plant's current employee count (GET /org/plants headcount), shown read-only as
+                  "actual / target · % Authorized Capacity" mirroring the Workforce Master Registry KPI
+                  card's format. Distinct from the bottom-up sum of department authorized_headcount. */}
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                  Target Total Employee
+                </label>
+                {isEditMode ? (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <input
+                      type="number"
+                      min={0}
+                      value={targetTotalEmployee}
+                      onChange={(e) => setTargetTotalEmployee(Math.max(0, Number(e.target.value)))}
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <p className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      {actualTotalEmployee.toLocaleString()} /{" "}
+                      {targetTotalEmployee > 0 ? targetTotalEmployee.toLocaleString() : "—"}
+                    </p>
+                  </div>
+                )}
+                <p className={`text-[10px] mt-1 ${themeConfig.textAccent}`}>
+                  {targetTotalEmployee > 0
+                    ? `${((actualTotalEmployee / targetTotalEmployee) * 100).toFixed(1)}% Authorized Capacity`
+                    : "No target set"}
+                </p>
               </div>
             </div>
 

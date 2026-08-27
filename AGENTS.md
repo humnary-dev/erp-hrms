@@ -38,10 +38,12 @@ The agent operates in **Full Autonomous Execution Mode** for all tasks in this r
 6. **Automatic Git Commit & Service Refresh**: once review and empirical tests pass with 0 errors:
    - Stage changes and create a clear conventional commit message (`git commit -m "..."`).
    - If the task touched backend or frontend code, always run `bash restart.sh` (or restart backend / frontend as required) to ensure running services are kept fresh.
-7. **Exception for Task Creation Requests**: if the user's prompt is explicitly to "create task" and
-   store it in a folder (such as the `todos/` folder), the agent must ONLY create and write the
-   task's markdown specification file to the target folder. The agent MUST NOT proceed to execute or
-   implement the task until a subsequent prompt explicitly instructs the agent to do so.
+7. **Exception for Task Creation Requests**: if the user's prompt is explicitly to "create task",
+   the agent must ONLY create and write the task's markdown specification file into the root
+   `todos/` folder (e.g. `todos/Some_Feature_backend_frontend.md`). Do not place new/open task
+   files under `todos/MOD-0N/` — that path is for completed tasks only (see item 5). The agent
+   MUST NOT proceed to execute or implement the task until a subsequent prompt explicitly
+   instructs the agent to do so.
 
 ---
 

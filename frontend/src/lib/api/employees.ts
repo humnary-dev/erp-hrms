@@ -21,6 +21,7 @@ import {
   ContractHistoryCreateRequest,
   ContractHistoryItemDTO,
   ContractPrintDTO,
+  ContractsPrintMergedDTO,
   CreateBankAccountRequest,
   CreateDisciplinaryRecordRequest,
   CreateEmployeeRequest,
@@ -46,6 +47,9 @@ import {
   EmployeeFamilyMemberDTO,
   CreateFamilyMemberRequest,
   PatchFamilyMemberRequest,
+  EmployeeJobHistoryDTO,
+  CreateJobHistoryRequest,
+  PatchJobHistoryRequest,
   EmploymentContractItemDTO,
   EmploymentContractCreateReq,
   EmployeePhotoResponse,
@@ -131,6 +135,15 @@ export async function reinstateEmployee(employeeId: string, payload: ReinstateEm
 
 export async function patchEmployee(employeeId: string, payload: EmployeePatchRequest): Promise<{ id: string }> {
   return await apiFetch<{ id: string }>(`/employees/${employeeId}`, { method: "PATCH", body: payload });
+}
+
+// Backfill the employee's national_id from a confirmed NATIONAL_ID document upload. The backend
+// refuses to overwrite an existing national_id (blank-only), so this only fills a missing PII value.
+export async function patchEmployeeNationalId(employeeId: string, nationalId: string, changeReason?: string): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/national-id`, {
+    method: "PATCH",
+    body: { national_id: nationalId, change_reason: changeReason },
+  });
 }
 
 export async function patchDisciplinaryRecord(employeeId: string, recordId: string, payload: DisciplinaryPatchReq): Promise<{ id: string }> {
@@ -255,6 +268,41 @@ export async function deleteEmployeeFamilyMember(
   });
 }
 
+export async function fetchEmployeeJobHistory(employeeId: string): Promise<EmployeeJobHistoryDTO[]> {
+  const res = await apiFetch<{ data: EmployeeJobHistoryDTO[] }>(`/employees/${employeeId}/job-history`);
+  return res.data;
+}
+
+export async function createEmployeeJobHistory(
+  employeeId: string,
+  payload: CreateJobHistoryRequest
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/job-history`, {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function patchEmployeeJobHistory(
+  employeeId: string,
+  jobHistoryId: string,
+  payload: PatchJobHistoryRequest
+): Promise<{ id: string }> {
+  return await apiFetch<{ id: string }>(`/employees/${employeeId}/job-history/${jobHistoryId}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function deleteEmployeeJobHistory(
+  employeeId: string,
+  jobHistoryId: string
+): Promise<void> {
+  await apiFetch(`/employees/${employeeId}/job-history/${jobHistoryId}`, {
+    method: "DELETE",
+  });
+}
+
 /**
  * §4.2 has no `POST /employees/:id/erase-pii` route (backend/internal/consts/rbac.go's
  * RoutePermissions has no entry for it either) — this was built in Phase 6 against a mock with no
@@ -294,6 +342,13 @@ export async function createContractHistory(employeeId: string, payload: Contrac
 export async function printContract(employeeId: string, contractId: string, regenerate = false): Promise<ContractPrintDTO> {
   const qs = regenerate ? "?regenerate=true" : "";
   return apiFetch<ContractPrintDTO>(`/employees/${employeeId}/contracts/${contractId}/print${qs}`);
+}
+
+export async function printContractsMerged(employeeIds: string[]): Promise<ContractsPrintMergedDTO> {
+  return apiFetch<ContractsPrintMergedDTO>("/employees/contracts/print-merged", {
+    method: "POST",
+    body: { employee_ids: employeeIds },
+  });
 }
 
 // --- Employee List Actions dropdown report generation (SelectedActionsDropdown.tsx) ---

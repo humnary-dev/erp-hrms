@@ -4,6 +4,7 @@ import { EmployeeStatus } from "@/types/workforce";
 import { ThemeColor } from "@/lib/theme";
 
 export type ThemeMode = "dark" | "light";
+export type Locale = "en" | "km" | "zh";
 
 // Must match the `name` passed to `persist()` below, and the key the pre-hydration script in
 // src/app/layout.tsx reads. Read synchronously here (not just via zustand's `persist` rehydration,
@@ -14,6 +15,13 @@ export type ThemeMode = "dark" | "light";
 const THEME_STORAGE_KEY = "hrms-theme-storage";
 
 const DEFAULT_THEME_STATE: { theme: ThemeColor; mode: ThemeMode } = { theme: "blue", mode: "dark" };
+
+// Locale storage lives in its own key so it can be read by the pre-hydration script in
+// layout.tsx and by the NEXT_LOCALE cookie sync in LocaleProvider, independently of theme state.
+// Locale is persisted alongside theme in the same zustand persist key (hrms-theme-storage),
+// so the pre-hydration script in layout.tsx can read it synchronously. readPersistedLocale()
+// reads from that same key to avoid a separate storage key going out of sync.
+const DEFAULT_LOCALE: Locale = "en";
 
 // DO NOT stub this out to DEFAULT_THEME_STATE — it must actually read localStorage. A prior
 // "fix" replaced this with a hardcoded return, which silently forced dark mode for every user
@@ -34,15 +42,31 @@ function readPersistedThemeState(): { theme: ThemeColor; mode: ThemeMode } {
   }
 }
 
+function readPersistedLocale(): Locale {
+  if (typeof window === "undefined") return DEFAULT_LOCALE;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (!raw) return DEFAULT_LOCALE;
+    const { state } = JSON.parse(raw);
+    const locale = state?.locale;
+    if (locale === "en" || locale === "km" || locale === "zh") return locale;
+    return DEFAULT_LOCALE;
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+}
+
 interface WorkforceState {
   selectedRowIds: Set<string>;
 
   // Theme & Layout state
   theme: ThemeColor;
   mode: ThemeMode;
+  locale: Locale;
   isSidebarCollapsed: boolean;
   setTheme: (theme: ThemeColor) => void;
   setMode: (mode: ThemeMode) => void;
+  setLocale: (locale: Locale) => void;
   toggleMode: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarCollapsed: () => void;
@@ -71,6 +95,9 @@ interface WorkforceState {
 
   nssfStatusFilter: "ALL" | "HAS" | "NOT_YET";
   setNssfStatusFilter: (status: "ALL" | "HAS" | "NOT_YET") => void;
+
+  joinedFilter: "ALL" | "this_month" | "last_month" | "last_5_days" | "last_10_days";
+  setJoinedFilter: (bucket: "ALL" | "this_month" | "last_month" | "last_5_days" | "last_10_days") => void;
 
   // Treeview multi-select (empty Set = show all)
   selectedDeptIds: Set<string>;
@@ -126,9 +153,11 @@ export const useWorkforceStore = create<WorkforceState>()(
       selectedRowIds: new Set<string>(),
 
       ...readPersistedThemeState(),
+      locale: readPersistedLocale(),
       isSidebarCollapsed: false,
       setTheme: (theme) => set({ theme }),
       setMode: (mode) => set({ mode }),
+      setLocale: (locale) => set({ locale }),
       toggleMode: () => set((state) => ({ mode: state.mode === "dark" ? "light" : "dark" })),
       setSidebarCollapsed: (collapsed) => set({ isSidebarCollapsed: collapsed }),
       toggleSidebarCollapsed: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
@@ -143,6 +172,7 @@ export const useWorkforceStore = create<WorkforceState>()(
       nationalityFilter: "ALL",
       bankStatusFilter: "ALL",
       nssfStatusFilter: "ALL",
+      joinedFilter: "ALL",
       selectedDeptIds: new Set<string>(),
       selectedLineIds: new Set<string>(),
 
@@ -180,6 +210,7 @@ export const useWorkforceStore = create<WorkforceState>()(
       setNationalityFilter: (id) => set({ nationalityFilter: id }),
       setBankStatusFilter: (status) => set({ bankStatusFilter: status }),
       setNssfStatusFilter: (status) => set({ nssfStatusFilter: status }),
+      setJoinedFilter: (bucket) => set({ joinedFilter: bucket }),
       setSelectedDeptIds: (ids) => set({ selectedDeptIds: ids }),
       toggleSelectedDeptId: (id) =>
         set((state) => {
@@ -212,7 +243,12 @@ export const useWorkforceStore = create<WorkforceState>()(
     }),
     {
       name: THEME_STORAGE_KEY,
-      partialize: (state) => ({ theme: state.theme, mode: state.mode, isSidebarCollapsed: state.isSidebarCollapsed }),
+      partialize: (state) => ({
+        theme: state.theme,
+        mode: state.mode,
+        locale: state.locale,
+        isSidebarCollapsed: state.isSidebarCollapsed,
+      }),
     }
   )
 );

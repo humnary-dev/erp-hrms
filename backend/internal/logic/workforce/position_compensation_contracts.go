@@ -55,6 +55,8 @@ func (s *positionCompensationService) ContractList(ctx context.Context, req *v1.
 				BasicSalary:        row["basic_salary"].Float64(),
 				OtherName:          otherName,
 				CreatedAt:          row["created_at"].String(),
+				ReportAttached:     row["report_file_url"].String() != "",
+				ReportGeneratedAt:  row["report_generated_at"].String(),
 			})
 		}
 		return nil

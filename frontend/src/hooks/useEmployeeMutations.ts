@@ -4,13 +4,17 @@ import {
   createDisciplinaryRecord,
   createEmployee,
   createEmployeeFamilyMember,
+  createEmployeeJobHistory,
   createPositionChange,
   deleteEmployeeFamilyMember,
+  deleteEmployeeJobHistory,
   eraseEmployeePii,
   exportEmployees,
   patchBankAccount,
   patchEmployee,
   patchEmployeeFamilyMember,
+  patchEmployeeJobHistory,
+  patchEmployeeNationalId,
   reinstateEmployee,
   terminateEmployee,
   patchDisciplinaryRecord,
@@ -24,11 +28,13 @@ import {
   CreateDisciplinaryRecordRequest,
   CreateEmployeeRequest,
   CreateFamilyMemberRequest,
+  CreateJobHistoryRequest,
   CreatePositionChangeRequest,
   EmployeeExportReq,
   EmployeePatchRequest,
   PatchBankAccountRequest,
   PatchFamilyMemberRequest,
+  PatchJobHistoryRequest,
   ReinstateEmployeeRequest,
   TerminateEmployeeRequest,
   DisciplinaryPatchReq,
@@ -150,6 +156,22 @@ export function usePatchEmployeeMutation() {
   });
 }
 
+// Backfills the employee's national_id from a confirmed NATIONAL_ID document upload. Backend is
+// blank-only (never overwrites), so onSuccess just refreshes the detail/list caches so the Personal
+// & PII tab reflects the now-populated field.
+export function usePatchEmployeeNationalIdMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ employeeId, nationalId, changeReason }: { employeeId: string; nationalId: string; changeReason?: string }) =>
+      patchEmployeeNationalId(employeeId, nationalId, changeReason),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employeeDetail(employeeId) });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employeeLists() });
+    },
+  });
+}
+
 export function useCreatePositionChangeMutation() {
   const queryClient = useQueryClient();
 
@@ -238,6 +260,49 @@ export function useDeleteFamilyMemberMutation() {
       deleteEmployeeFamilyMember(employeeId, familyId),
     onSuccess: (_result, { employeeId }) => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.family(employeeId) });
+    },
+  });
+}
+
+export function useCreateJobHistoryMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ employeeId, payload }: { employeeId: string; payload: CreateJobHistoryRequest }) =>
+      createEmployeeJobHistory(employeeId, payload),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.jobHistory(employeeId) });
+    },
+  });
+}
+
+export function usePatchJobHistoryMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      employeeId,
+      jobHistoryId,
+      payload,
+    }: {
+      employeeId: string;
+      jobHistoryId: string;
+      payload: PatchJobHistoryRequest;
+    }) => patchEmployeeJobHistory(employeeId, jobHistoryId, payload),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.jobHistory(employeeId) });
+    },
+  });
+}
+
+export function useDeleteJobHistoryMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ employeeId, jobHistoryId }: { employeeId: string; jobHistoryId: string }) =>
+      deleteEmployeeJobHistory(employeeId, jobHistoryId),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.jobHistory(employeeId) });
     },
   });
 }

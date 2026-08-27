@@ -74,6 +74,11 @@ type ContractHistoryItem struct {
 	BasicSalary        float64   `json:"basic_salary,omitempty"`
 	OtherName          string    `json:"other_name,omitempty"`
 	CreatedAt          string    `json:"created_at"`
+	// ReportAttached is true when a generated contract-report PDF has been persisted against this
+	// contract row (report_file_url is set). The Contract History tab shows this as the contract's
+	// preview and re-serves the stored file instead of regenerating on each Preview click.
+	ReportAttached    bool   `json:"report_attached"`
+	ReportGeneratedAt string `json:"report_generated_at,omitempty"`
 }
 
 type ContractHistoryListRes struct {
@@ -100,12 +105,21 @@ type ContractHistoryCreateRes struct {
 // actual data (name, position, wage, dates) merged into the employment contract type's document
 // template (utility/mailmerge's placeholder tokens), then converted to PDF — replaces
 // ContractHistoryTab.tsx's old hardcoded-JSX preview stub (Document_Template_System's Task 4).
-// Nothing is persisted; every call generates a fresh short-lived presigned URL, same 30s-expiry
-// convention as TemplatePdfReq/TemplateDownloadReq.
+//
+// By default the generated report is persisted against the contract row (report_file_url/hash/
+// generated_at/by on tbl_employee_contract) and re-served from storage on later calls: if a report
+// is already attached and Regenerate is false, the stored file is presigned and returned without
+// re-running the mailmerge/PDF conversion. Pass Regenerate=true to force a fresh generate + overwrite
+// (the Actions dropdown's "Last Contract Report" does this so the report always reflects current
+// data). Same 30s presigned-URL expiry convention as TemplatePdfReq/TemplateDownloadReq.
 type ContractPrintReq struct {
-	g.Meta     `path:"/employees/:id/contracts/:contractId/print" method:"get" tags:"Position & Compensation" summary:"Generate a merged print-ready PDF for a contract history record"`
+	g.Meta     `path:"/employees/:id/contracts/:contractId/print" method:"get" tags:"Position & Compensation" summary:"Generate (or re-serve) a merged print-ready PDF for a contract history record"`
 	ID         string `json:"id" v:"required"`
 	ContractID string `json:"contractId" v:"required"`
+	// Regenerate forces a fresh mailmerge+PDF generation and overwrites any previously attached
+	// report for this contract. When false (default) and a report is already attached, the stored
+	// file is re-served instead.
+	Regenerate bool `json:"regenerate,omitempty"`
 }
 
 type ContractPrintRes struct {
@@ -113,8 +127,28 @@ type ContractPrintRes struct {
 	ExpiresInSeconds int    `json:"expires_in_seconds"`
 	// Merged is false when the source template's format can't be merged into (legacy .doc's
 	// binary OLE format has no practical string-substitution point) — the boilerplate PDF is
-	// returned as-is in that case, with no per-employee data filled in.
+	// returned as-is in that case, with no per-employee data filled in. Also false when Stored is
+	// true (a stored report is re-served as-is, no merge runs on this call).
 	Merged bool `json:"merged"`
+	// Stored is true when the response re-serves a previously attached report from storage instead
+	// of generating fresh on this call (Regenerate=false and a report was already attached).
+	Stored bool `json:"stored"`
+}
+
+// ContractsPrintMergedReq generates a single merged PDF containing the latest contract for each
+// specified employee. Used by Employee List's Actions dropdown -> "Last Contract Report" when
+// multiple employees are selected.
+type ContractsPrintMergedReq struct {
+	g.Meta      `path:"/employees/contracts/print-merged" method:"post" tags:"Position & Compensation" summary:"Generate a merged print-ready PDF containing latest contracts for multiple employees"`
+	EmployeeIDs []string `json:"employee_ids" v:"required|min-length:1#employee_ids is required"`
+}
+
+type ContractsPrintMergedRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+	TotalEmployees   int    `json:"total_employees"`
+	MergedEmployees  int    `json:"merged_employees"`
+	SkippedCount     int    `json:"skipped_count"`
 }
 
 // --- Employee Payment Settings ---

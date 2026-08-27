@@ -31,6 +31,10 @@ func (c *EmployeeRegistryController) Patch(ctx context.Context, req *v1.Employee
 	return service.EmployeeRegistry().Patch(ctx, req)
 }
 
+func (c *EmployeeRegistryController) PatchNationalID(ctx context.Context, req *v1.EmployeeNationalIDPatchReq) (*v1.EmployeeNationalIDPatchRes, error) {
+	return service.EmployeeRegistry().PatchNationalID(ctx, req)
+}
+
 func (c *EmployeeRegistryController) Terminate(ctx context.Context, req *v1.EmployeeTerminateReq) (*v1.EmployeeTerminateRes, error) {
 	return service.EmployeeRegistry().Terminate(ctx, req)
 }
@@ -57,6 +61,18 @@ func (c *EmployeeRegistryController) DuplicateResolve(ctx context.Context, req *
 
 func (c *EmployeeRegistryController) Export(ctx context.Context, req *v1.EmployeeExportReq) (*v1.EmployeeExportRes, error) {
 	return service.EmployeeRegistry().Export(ctx, req)
+}
+
+func (c *EmployeeRegistryController) IDCardPrint(ctx context.Context, req *v1.EmployeeIDCardPrintReq) (*v1.EmployeeIDCardPrintRes, error) {
+	return service.EmployeeRegistry().IDCardPrint(ctx, req)
+}
+
+func (c *EmployeeRegistryController) LaborMinistryCertificationPrint(ctx context.Context, req *v1.LaborMinistryCertificationPrintReq) (*v1.LaborMinistryCertificationPrintRes, error) {
+	return service.EmployeeRegistry().LaborMinistryCertificationPrint(ctx, req)
+}
+
+func (c *EmployeeRegistryController) NssfFormPrint(ctx context.Context, req *v1.NssfFormPrintReq) (*v1.NssfFormPrintRes, error) {
+	return service.EmployeeRegistry().NssfFormPrint(ctx, req)
 }
 
 func (c *EmployeeRegistryController) PIIErase(ctx context.Context, req *v1.EmployeePIIEraseReq) (*v1.EmployeePIIEraseRes, error) {

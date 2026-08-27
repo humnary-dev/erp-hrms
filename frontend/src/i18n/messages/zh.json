@@ -15,7 +15,8 @@
     "selectAll": "全选",
     "deselectAll": "取消全选",
     "apply": "应用",
-    "saving": "保存中..."
+    "saving": "保存中...",
+    "action": "操作"
   },
   "header": {
     "globalAudit": "全局审计",

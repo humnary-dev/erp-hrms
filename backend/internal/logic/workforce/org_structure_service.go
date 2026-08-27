@@ -253,6 +253,7 @@ func (s *orgStructureService) PlantList(ctx context.Context, req *v1.PlantListRe
 			}
 			items = append(items, v1.PlantListItem{
 				ID: row["id"].String(), Name: row["name"].String(), Code: row["code"].String(), Headcount: count,
+				AuthorizedHeadcount: row["authorized_headcount"].Int(),
 			})
 		}
 		return nil

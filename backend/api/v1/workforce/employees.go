@@ -239,6 +239,26 @@ type EmployeePatchRes struct {
 	ID string `json:"id"`
 }
 
+// --- PATCH /employees/:id/national-id ---
+
+// EmployeeNationalIDPatchReq backfills the employee's national_id from a confirmed document upload
+// (e.g. the OCR-detected NATIONAL_ID document number the uploader confirmed in the Document Vault).
+// It is the ONLY way to set national_id after creation: the field is deliberately excluded from
+// EmployeePatchReq (create-once-then-immutable PII, see that struct's exclusion comment). The
+// endpoint refuses to overwrite an existing non-empty national_id — it only fills a blank one — so a
+// re-upload of a NATIONAL_ID doc can never silently clobber a value set at onboarding. Validation
+// reuses the same tenant-configured national-id-length rule as creation.
+type EmployeeNationalIDPatchReq struct {
+	g.Meta       `path:"/employees/:id/national-id" method:"patch" tags:"Employee Registry" summary:"Backfill national_id from a confirmed document upload (blank-only, never overwrites)"`
+	ID           string `json:"id" v:"required"`
+	NationalID   string `json:"national_id" v:"required|national-id-length"`
+	ChangeReason string `json:"change_reason"`
+}
+
+type EmployeeNationalIDPatchRes struct {
+	ID string `json:"id"`
+}
+
 // --- POST /employees/:id/terminate ---
 
 type EmployeeTerminateReq struct {

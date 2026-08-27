@@ -60,6 +60,16 @@ just assume ordinary CSS applies:
   the new sizing/padding values (it shares `buildIDCard`/`idCardCSS`, so most of it will by
   default) or keeps its own fixed width now that the bulk-sheet math is changing.
 
-## Not done yet
-Nothing implemented — this file only records the ask and the considerations above for whoever
-picks it up next.
+## Verification (2026-08-25)
+Re-verified independently: `idCardCSS` in `employee_registry_reports.go` has `@page { size: A4
+landscape; margin: 10mm; }`, `.sheet-table td { width: 32%; ... }` (3-per-row), `cellpadding="15"`
+on the outer `<table>` for card padding, `.photo-img { width: 200px; height: 300px; ... border ... }`
+with `.photo-cell { padding: 15px !important; }`, and all other card elements at `padding: 10px`.
+Ran `TestIDCardRender` (`go test -tags render_idcard -run TestIDCardRender ./internal/logic/workforce/ -v`
+with `PDFCONVERT_LIBREOFFICE_BIN`/`OCR_PDFTOPPM_BIN` set) — passed, and the rasterized PNG was
+visually inspected: landscape 3-per-row layout, bordered 200x300 photo, correct padding throughout.
+`go build ./...` is clean.
+
+Note: `employee_registry_reports.go` and `employee_registry_reports_render_test.go` were still
+untracked in git as of this verification (never `git add`ed in the prior session's archive commit)
+— flagged to the user rather than committed unilaterally.

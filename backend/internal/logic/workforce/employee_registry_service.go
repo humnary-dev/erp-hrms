@@ -52,7 +52,7 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 		SearchColumns:     []string{"full_name", "emp_code", "badge_no", "nssf_no", "preferred_name"},
 		ExactMatchColumns: []string{"national_id_hash", "mobile_primary_hash", "mobile_secondary_hash"},
 		SortWhitelist:     []string{"full_name", "join_date", "created_at", "emp_code", "badge_no"},
-		DefaultSort:       "created_at desc",
+		DefaultSort:       "emp_code asc",
 		AllowedFields:     employeeListFields,
 		MaxPageSize:       200,
 	}
@@ -145,6 +145,13 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 		}
 		if req.EducationDegree != "" {
 			base = base.Where("education_degree", req.EducationDegree)
+		}
+		if req.JoinDateFrom != "" && req.JoinDateTo != "" {
+			base = base.Where("join_date >= ? AND join_date <= ?", req.JoinDateFrom, req.JoinDateTo)
+		} else if req.JoinDateFrom != "" {
+			base = base.Where("join_date >= ?", req.JoinDateFrom)
+		} else if req.JoinDateTo != "" {
+			base = base.Where("join_date <= ?", req.JoinDateTo)
 		}
 
 		cnt, err := lister.Count(base).Count()
@@ -455,6 +462,75 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 		return nil, err
 	}
 	return &v1.EmployeePatchRes{ID: req.ID}, nil
+}
+
+// PatchNationalID backfills an employee's national_id from a confirmed document upload (the
+// NATIONAL_ID doc number the uploader confirmed in the Document Vault). It is the only post-creation
+// writer for national_id — the field is deliberately excluded from EmployeePatchReq (create-once-
+// then-immutable PII). Backfill-only: if national_id is already set the call is refused, so a
+// re-upload can never silently clobber a value set at onboarding. Mirrors Create's hard-duplicate
+// guard (national_id_hash), Patch's audit + outbox event, and writes through dbkit.Model so the
+// crypto hook encrypts national_id at rest (same as Create).
+func (s *employeeRegistryService) PatchNationalID(ctx context.Context, req *v1.EmployeeNationalIDPatchReq) (*v1.EmployeeNationalIDPatchRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		if err := EnsureNotTerminated(ctx, req.ID); err != nil {
+			return apierr.Conflict(err.Error())
+		}
+
+		before, err := dbkit.Model(ctx, "employees").Where("id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("patch national_id: load current: %w", err)
+		}
+		if before.IsEmpty() {
+			return apierr.NotFound("employee not found")
+		}
+		// Backfill-only: refuse to overwrite an existing national_id. Keeps the create-once-then-
+		// immutable guarantee intact even through this dedicated path.
+		if before["national_id"].String() != "" {
+			return apierr.Conflict("national ID is already set for this employee and can only be set once")
+		}
+		// Same hard-duplicate guard as Create: a national_id matching another employee is a real
+		// duplicate, not a backfill to allow. Empty mobile skips the mobile scan in CheckDuplicate.
+		dup, err := CheckDuplicate(ctx, req.NationalID, "")
+		if err != nil {
+			return err
+		}
+		if dup.NationalIDMatch {
+			return apierr.Conflict("national ID matches an existing employee record (" + dup.NationalIDMatchEmployee + ")")
+		}
+
+		if _, err := dbkit.Model(ctx, "employees").Where("id", req.ID).Data(g.Map{
+			"national_id":      req.NationalID,
+			"national_id_hash": crypto.HashForLookup(req.NationalID),
+			"updated_by":       reqctx.UserID(ctx),
+		}).Update(); err != nil {
+			return fmt.Errorf("patch national_id: %w", err)
+		}
+
+		if err := audit.DiffAndLog(ctx, req.ID,
+			map[string]any{"national_id": ""},
+			map[string]any{"national_id": req.NationalID},
+			defaultString(req.ChangeReason, "Backfilled from NATIONAL_ID document upload"),
+		); err != nil {
+			return err
+		}
+
+		if err := outbox.Publish(ctx, consts.EventEmployeeUpdated, req.ID, g.Map{
+			"employee_id": req.ID,
+			"changed_fields": []map[string]string{
+				{"field": "national_id", "old_value": "", "new_value": req.NationalID},
+			},
+			"effective_date": time.Now().Format("2006-01-02"),
+		}); err != nil {
+			return err
+		}
+		return notify.Dispatch(ctx, consts.EventEmployeeUpdated, "National ID backfilled",
+			"national_id set from document upload", req.ID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeeNationalIDPatchRes{ID: req.ID}, nil
 }
 
 func setIfPresent(patch g.Map, newValues map[string]any, field string, v *string) {

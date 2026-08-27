@@ -15,7 +15,8 @@
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
     "apply": "Apply",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "action": "Action"
   },
   "header": {
     "globalAudit": "Global Audit",

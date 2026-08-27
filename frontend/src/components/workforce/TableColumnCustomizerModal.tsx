@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   X,
   Columns,
@@ -41,13 +42,15 @@ interface TableColumnCustomizerModalProps {
   onSavedToast?: (msg: string) => void;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  core: "Identity & Demographics (ព័ត៌មានផ្ទាល់ខ្លួន)",
-  org: "Organization & Placement (អង្គការលេខ និងទីតាំង)",
-  employment: "Compensation & Contract (ប្រាក់ឈ្នួល និងកិច្ចសន្យា)",
-  allowance: "Plant Allowances & Bonuses (ប្រាក់ឧបត្ថម្ភ និងរង្វាន់)",
-  contact: "Contact & Extra (ទំនាក់ទំនង)",
-};
+function getCategoryLabels(t: (key: string) => string): Record<string, string> {
+  return {
+    core: t("core"),
+    org: t("org"),
+    employment: t("employment"),
+    allowance: t("allowance"),
+    contact: t("contact"),
+  };
+}
 
 export default function TableColumnCustomizerModal({
   isOpen,
@@ -58,6 +61,8 @@ export default function TableColumnCustomizerModal({
   onVisibilityChange,
   onSavedToast,
 }: TableColumnCustomizerModalProps) {
+  const tCategories = useTranslations("workforce.categories");
+  const categoryLabels = useMemo(() => getCategoryLabels(tCategories), [tCategories]);
   const { themeConfig } = useThemeConfig();
 
   const saveMutation = useSaveUserTableSettingMutation();
@@ -287,7 +292,7 @@ export default function TableColumnCustomizerModal({
                         )}
                         {col.category && (
                           <span className="text-[9px] font-mono text-slate-400">
-                            ({CATEGORY_LABELS[col.category] || col.category})
+                            ({categoryLabels[col.category] || col.category})
                           </span>
                         )}
                       </div>

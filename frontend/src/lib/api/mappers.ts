@@ -202,11 +202,14 @@ export function mapContractHistory(dto: ContractHistoryItemDTO): ContractRecord 
     id: dto.id,
     contractNo: `${dto.employment_contract?.code ?? "CTR"}-${dto.id.slice(0, 8)}`,
     contractType: dto.employment_contract?.name ?? dto.employment_contract?.code ?? "",
+    employmentContractId: dto.employment_contract?.id,
     fromDate: dto.contract_from ?? "",
     toDate: dto.contract_to ?? "",
     basicSalary: dto.basic_salary ?? 0,
     status: dto.status,
     documentUrl: undefined,
+    reportAttached: dto.report_attached ?? false,
+    reportGeneratedAt: dto.report_generated_at,
   };
 }
 
@@ -230,6 +233,8 @@ export function mapPositionHistory(dto: PositionHistoryItemDTO): PositionHistory
     currency: dto.currency,
     changeReason: dto.change_reason,
     approvedBy: "",
+    reportsToId: dto.reports_to?.id,
+    reportsToName: dto.reports_to?.name,
   };
 }
 
@@ -251,6 +256,7 @@ export function mapDocument(dto: DocumentItemDTO): DocumentRecord {
     id: dto.id,
     category: dto.doc_type,
     fileName: dto.doc_label,
+    docNo: dto.doc_no ?? "",
     fileSize: "",
     uploadedAt: dto.uploaded_at,
     expiryDate: dto.expiry_date,
@@ -283,6 +289,12 @@ export function mapDisciplinaryDetail(dto: DisciplinaryDetailDTO): DisciplinaryR
     issuedBy: dto.issued_by ?? "",
     status: dto.status as DisciplinaryRecord["status"],
     hasScan: dto.scans.length > 0,
+    approvedBy: dto.approved_by,
+    approvedAt: dto.approved_at,
+    resolvedBy: dto.resolved_by,
+    resolvedAt: dto.resolved_at,
+    resolutionNotes: dto.resolution_notes ?? "",
+    scans: dto.scans.map((s) => ({ docId: s.doc_id, docLabel: s.doc_label, uploadedAt: s.uploaded_at })),
   };
 }
 

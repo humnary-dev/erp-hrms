@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, FileSpreadsheet, AlertCircle, ShieldAlert } from "lucide-react";
 import { useExportEmployeesMutation } from "@/hooks/useEmployeeMutations";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
@@ -33,17 +33,6 @@ export default function ExportEmployeesModal({
   const [exportFormat, setExportFormat] = useState<"xlsx" | "csv">("xlsx");
   const exportMutation = useExportEmployeesMutation();
   const { errorMsg, flashError, clear } = useFlashStatus();
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

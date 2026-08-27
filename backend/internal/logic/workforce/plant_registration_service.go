@@ -63,11 +63,12 @@ func (s *plantRegistrationService) UpdatePlant(ctx context.Context, req *v1.Plan
 	realPlantID := plant["id"].String()
 
 	_, err = dbkit.Model(ctx, "plants").Where("id", realPlantID).Where("tenant_id", tenantID).Data(g.Map{
-		"code":      req.Code,
-		"name":      req.Name,
-		"address":   nullableString(req.Address),
-		"timezone":  req.Timezone,
-		"is_active": req.IsActive,
+		"code":                 req.Code,
+		"name":                 req.Name,
+		"address":              nullableString(req.Address),
+		"timezone":             req.Timezone,
+		"is_active":            req.IsActive,
+		"authorized_headcount": req.AuthorizedHeadcount,
 	}).Update()
 	if err != nil {
 		return nil, fmt.Errorf("update plant: %w", err)

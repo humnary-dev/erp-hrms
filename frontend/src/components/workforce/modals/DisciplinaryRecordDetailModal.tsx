@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Modal from "@/components/ui/Modal";
+import PdfViewerModal from "@/components/ui/PdfViewerModal";
 import { DisciplinaryRecord, Employee } from "@/types/workforce";
 import {
   ShieldAlert,
@@ -88,18 +89,47 @@ export default function DisciplinaryRecordDetailModal({
 
   const printMutation = usePrintDisciplinaryRecordMutation();
 
+  // In-app PDF preview modal state — lets HR review the report before deciding to print/download,
+  // instead of dropping the generated PDF straight into a new browser tab.
+  const [pdfModalState, setPdfModalState] = useState<{
+    isOpen: boolean;
+    url: string | null;
+    title: string;
+    subtitle: string;
+    filename: string;
+    isLoading: boolean;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    url: null,
+    title: "Disciplinary Record Report",
+    subtitle: "",
+    filename: "disciplinary-record.pdf",
+    isLoading: false,
+  });
+
   const handlePrint = () => {
-    const w = window.open("", "_blank");
-    if (!w) return;
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: "Disciplinary Record Report",
+      subtitle: `${employee.firstName} ${employee.lastName} (${employee.empCode}) • ${record.referenceNo}`,
+      filename: `Disciplinary_${employee.empCode}_${record.referenceNo}.pdf`,
+      isLoading: true,
+      errorMessage: null,
+    });
     printMutation.mutate(
       { employeeId, recordId: record.id },
       {
         onSuccess: (data) => {
-          w.location.href = data.url;
+          setPdfModalState((prev) => ({ ...prev, url: data.url, isLoading: false }));
         },
         onError: (err) => {
-          w.close();
-          alert(err instanceof Error ? err.message : "Failed to generate report PDF.");
+          setPdfModalState((prev) => ({
+            ...prev,
+            isLoading: false,
+            errorMessage: err instanceof Error ? err.message : "Failed to generate report PDF.",
+          }));
         },
       }
     );
@@ -112,6 +142,7 @@ export default function DisciplinaryRecordDetailModal({
   const referenceScans = scans.filter((s) => categoriseScan(s) === "reference");
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -359,5 +390,16 @@ export default function DisciplinaryRecordDetailModal({
         </div>
       </div>
     </Modal>
+    <PdfViewerModal
+      isOpen={pdfModalState.isOpen}
+      onClose={() => setPdfModalState((prev) => ({ ...prev, isOpen: false }))}
+      url={pdfModalState.url}
+      title={pdfModalState.title}
+      subtitle={pdfModalState.subtitle}
+      filename={pdfModalState.filename}
+      isLoading={pdfModalState.isLoading}
+      errorMessage={pdfModalState.errorMessage}
+    />
+    </>
   );
 }

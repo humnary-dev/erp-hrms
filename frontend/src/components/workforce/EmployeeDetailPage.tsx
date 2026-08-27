@@ -22,7 +22,6 @@ import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
-import { formatCurrency } from "@/lib/utils";
 import EmployeePhotoAvatar from "./EmployeePhotoAvatar";
 import PersonalPiiTab from "./tabs/PersonalPiiTab";
 import FamilyMembersTab from "./tabs/FamilyMembersTab";
@@ -32,7 +31,7 @@ import BankAccountsTab from "./tabs/BankAccountsTab";
 import OrgChartTab from "./tabs/OrgChartTab";
 import DisciplinaryRecordsTab from "./tabs/DisciplinaryRecordsTab";
 import DocumentVaultTab from "./tabs/DocumentVaultTab";
-import EducationLicenseTab from "./tabs/EducationLicenseTab";
+import ExperienceHistoryTab from "./tabs/ExperienceHistoryTab";
 import TerminateModal from "./modals/TerminateModal";
 import ReinstateModal from "./modals/ReinstateModal";
 import PiiErasureModal from "./modals/PiiErasureModal";
@@ -46,7 +45,7 @@ const TABS = [
   { id: "disc", label: "6. Disciplinary Records" },
   { id: "family", label: "7. Family Members" },
   { id: "docs", label: "8. Document Vault" },
-  { id: "education", label: "9. Education & License" },
+  { id: "experience", label: "9. Experience History" },
 ];
 
 function calculateAge(dobStr?: string): { age: string; rawDob: string } {
@@ -312,12 +311,6 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
                 {employee.grade || "Standard"}
               </span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>Basic: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.basicWageMonthly, employee.currency || "USD")}</strong></span>
-              <span>OT: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.overtimeBasicWageMonthly, employee.currency || "USD")}</strong></span>
-              <span>PB: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.positionBonus || 0, employee.currency || "USD")}</strong></span>
-              <span>SB: <strong className="text-slate-600 dark:text-slate-300">{formatCurrency(employee.skillBonus || 0, employee.currency || "USD")}</strong></span>
-            </div>
           </div>
 
           {/* Card 2: Department & Production Line */}
@@ -433,7 +426,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
           {activeTab === "disc" && <DisciplinaryRecordsTab employee={employee} />}
           {activeTab === "family" && <FamilyMembersTab employee={employee} />}
           {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
-          {activeTab === "education" && <EducationLicenseTab employee={employee} />}
+          {activeTab === "experience" && <ExperienceHistoryTab employee={employee} />}
         </div>
       </div>
 

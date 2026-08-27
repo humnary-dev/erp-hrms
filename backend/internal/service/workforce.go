@@ -14,6 +14,7 @@ type IEmployeeRegistry interface {
 	Create(ctx context.Context, req *v1.EmployeeCreateReq) (*v1.EmployeeCreateRes, error)
 	Get(ctx context.Context, req *v1.EmployeeGetReq) (*v1.EmployeeGetRes, error)
 	Patch(ctx context.Context, req *v1.EmployeePatchReq) (*v1.EmployeePatchRes, error)
+	PatchNationalID(ctx context.Context, req *v1.EmployeeNationalIDPatchReq) (*v1.EmployeeNationalIDPatchRes, error)
 	Terminate(ctx context.Context, req *v1.EmployeeTerminateReq) (*v1.EmployeeTerminateRes, error)
 	Reinstate(ctx context.Context, req *v1.EmployeeReinstateReq) (*v1.EmployeeReinstateRes, error)
 	BulkImportCreate(ctx context.Context, req *v1.BulkImportCreateReq) (*v1.BulkImportCreateRes, error)
@@ -21,6 +22,9 @@ type IEmployeeRegistry interface {
 	DuplicateList(ctx context.Context, req *v1.DuplicateListReq) (*v1.DuplicateListRes, error)
 	DuplicateResolve(ctx context.Context, req *v1.DuplicateResolveReq) (*v1.DuplicateResolveRes, error)
 	Export(ctx context.Context, req *v1.EmployeeExportReq) (*v1.EmployeeExportRes, error)
+	IDCardPrint(ctx context.Context, req *v1.EmployeeIDCardPrintReq) (*v1.EmployeeIDCardPrintRes, error)
+	LaborMinistryCertificationPrint(ctx context.Context, req *v1.LaborMinistryCertificationPrintReq) (*v1.LaborMinistryCertificationPrintRes, error)
+	NssfFormPrint(ctx context.Context, req *v1.NssfFormPrintReq) (*v1.NssfFormPrintRes, error)
 	PIIErase(ctx context.Context, req *v1.EmployeePIIEraseReq) (*v1.EmployeePIIEraseRes, error)
 	BiometricEnroll(ctx context.Context, req *v1.BiometricEnrollmentReq) (*v1.BiometricEnrollmentRes, error)
 	UploadPhoto(ctx context.Context, req *v1.EmployeePhotoUploadReq) (*v1.EmployeePhotoUploadRes, error)
@@ -54,6 +58,7 @@ type IPositionCompensation interface {
 	ContractList(ctx context.Context, req *v1.ContractHistoryListReq) (*v1.ContractHistoryListRes, error)
 	ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error)
 	ContractPrint(ctx context.Context, req *v1.ContractPrintReq) (*v1.ContractPrintRes, error)
+	ContractsPrintMerged(ctx context.Context, req *v1.ContractsPrintMergedReq) (*v1.ContractsPrintMergedRes, error)
 	EmployeePaymentSettingList(ctx context.Context, req *v1.EmployeePaymentSettingListReq) (*v1.EmployeePaymentSettingListRes, error)
 	EmployeePaymentSettingCreate(ctx context.Context, req *v1.EmployeePaymentSettingCreateReq) (*v1.EmployeePaymentSettingCreateRes, error)
 	EmployeePaymentSettingEnd(ctx context.Context, req *v1.EmployeePaymentSettingEndReq) (*v1.EmployeePaymentSettingEndRes, error)
@@ -120,6 +125,7 @@ func RegisterPositionCompensation(i IPositionCompensation) {
 type IDocuments interface {
 	List(ctx context.Context, req *v1.DocumentListReq) (*v1.DocumentListRes, error)
 	Upload(ctx context.Context, req *v1.DocumentUploadReq) (*v1.DocumentUploadRes, error)
+	Detect(ctx context.Context, req *v1.DocumentDetectReq) (*v1.DocumentDetectRes, error)
 	Verify(ctx context.Context, req *v1.DocumentVerifyReq) (*v1.DocumentVerifyRes, error)
 	Download(ctx context.Context, req *v1.DocumentDownloadReq) (*v1.DocumentDownloadRes, error)
 }
@@ -355,6 +361,10 @@ func RegisterNotifications(i INotifications) {
 type IUserPreferences interface {
 	LanguagePrefGet(ctx context.Context, req *v1.UserLanguagePrefGetReq) (*v1.UserLanguagePrefGetRes, error)
 	LanguagePrefPut(ctx context.Context, req *v1.UserLanguagePrefPutReq) (*v1.UserLanguagePrefPutRes, error)
+	MeGet(ctx context.Context, req *v1.UserMeGetReq) (*v1.UserMeGetRes, error)
+	MePatch(ctx context.Context, req *v1.UserMePatchReq) (*v1.UserMePatchRes, error)
+	AvatarUpload(ctx context.Context, req *v1.UserAvatarUploadReq) (*v1.UserAvatarUploadRes, error)
+	AvatarGet(ctx context.Context, req *v1.UserAvatarGetReq) (*v1.UserAvatarGetRes, error)
 }
 
 var localUserPreferences IUserPreferences

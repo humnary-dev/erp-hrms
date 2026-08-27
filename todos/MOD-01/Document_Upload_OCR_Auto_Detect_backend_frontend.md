@@ -3,12 +3,26 @@
 **Source:** User, 2026-08-25: "create task to upload document and detect document no, issued date,
 and expired." Task file only — no code changed yet.
 
-**Status:** Implemented — 2026-08-25. Backend + frontend built and statically verified; migration
-000088 applied against the dev DB and the `doc_no` column confirmed. **Not** live-HTTP-verified this
-session: Tesseract isn't installed on this dev box (so OCR degrades to the designed graceful empty
-path), and the running app binary predates these changes — a rebuild + restart and
-`brew install tesseract` are needed to exercise the endpoint for real. See "What shipped" and
-"Verification actually performed" below.
+**Status:** Done — reviewed and independently re-verified 2026-08-25. `go build`/`go vet`/`gofmt`
+clean, `tsc --noEmit` clean, `go test ./utility/ocr/...` passes (now 6 cases, one added this pass).
+Tesseract 5.5.3 + poppler `pdftoppm` are installed on this box (`eng` only, no Khmer pack — known
+gap, unchanged). Migration 000088 confirmed applied (`schema_migrations` head=88) and
+`employee_documents.doc_no varchar(80)` confirmed via `\d`. Backend + frontend restarted via
+`./restart.sh`, `/healthz` returned 200.
+
+**Live HTTP smoke test performed** against a synthetic ID-card PNG (generated with Pillow, text
+"ID No: 123456789 / Issued Date: 15 Mar 2022 / Expiry Date: 15 Mar 2032", confirmed via raw
+`tesseract` CLI that OCR read the text correctly): `POST .../documents/detect` with an HR_OFFICER
+dev token → 200 with all three fields detected at 0.8 confidence; RBAC confirmed 403 for SUPERVISOR
+and EMPLOYEE roles; one `DOCUMENT_ACCESS` row landed in `employee_audit_log` per detect call.
+Followed up with `POST .../documents` (upload with the confirmed values) → 200, `doc_no` stored, and
+`GET .../documents` (list) → returns `doc_no`/`issued_date`/`expiry_date` correctly. Test document
+row deleted from the dev DB afterward (synthetic data, not left in place).
+
+**Bug found and fixed during this verification pass** (not present in the original "what shipped" —
+see "Fixed during verification" below): the label-proximity date detector never actually detected
+textual-month dates ("15 Mar 2022" style) end-to-end, only numeric dates (DD/MM/YYYY etc.) worked.
+Two separate defects in `utility/ocr/detect.go`, both fixed and covered by new tests.
 
 ---
 
@@ -155,22 +169,39 @@ is a **net-new capability**, not a wire-up of something half-built.
 - `hack/migrate up` (against dev Postgres on localhost:5433) — applied 000088; `information_schema`
   confirms `employee_documents.doc_no` is `character varying(80)`, `schema_migrations` head = 88.
 
+## Fixed during verification (2026-08-25)
+
+`utility/ocr/detect.go` — the label-proximity date detector matched numeric dates fine but silently
+dropped every textual-month date ("15 Mar 2022" style), which is a common real-world ID-document
+format. Two separate bugs, both hit by the same live smoke test:
+
+1. **Case-sensitivity bug**: `dateRegex` requires uppercase month abbreviations (`JAN|FEB|...`), but
+   the code matched it against `text` (OCR's original mixed case) instead of the already-computed
+   `upper`. A title-case date like "15 Mar 2022" never matched the regex at all. Fixed by matching
+   against `upper` (byte offsets are unaffected since ASCII `ToUpper` is length-preserving).
+2. **Missing parse branch**: even for an all-uppercase textual-month date, `normalizeDate` had no
+   branch to parse the `D MON YYYY` shape — `dateRegex`'s third alternation matched it, but
+   `normalizeDate` only handled `YYYY-MM-DD` / `DD/MM/YYYY` / `DD/MM/YY`, so the matched token was
+   always rejected (`ok=false`) and silently dropped. Added a `textualMonthRegex` + `monthNumber`
+   map branch to parse it. This means textual-month dates never worked in the original "what
+   shipped" implementation, regardless of case.
+
+Added `TestDetect_LabelProximity_TitleCaseTextualMonth` (end-to-end through `Detect`) and two new
+`normalizeDate` cases in `TestDetect_DateNormalizationFormats` covering title-case and no-separator
+textual-month input. All 6 `utility/ocr` tests pass; confirmed against the live endpoint too (see
+above) — before the fix the detect response returned `doc_no` correctly but empty
+`issued_date`/`expiry_date`; after, all three fields populate at 0.8 confidence.
+
 ## Not done / known remaining gaps
 
-- **Tesseract not installed in this dev environment**, so the live OCR path wasn't exercised end-to-
-  end this session. `brew install tesseract` (and optionally `tesseract-lang` for Khmer) makes the
-  detect endpoint return real detected values; until then it returns the graceful empty result by
-  design (verified by code path + unit tests, not by a live 200 this session).
-- **Live HTTP smoke test pending**: the running app binary predates these changes. Rebuild +
-  restart, then `curl -F file=@id.jpg -F doc_type=NATIONAL_ID …/documents/detect` with a
-  `hack/dev-token` HR_OFFICER JWT to confirm 200 + detected fields (or 200 + empty when Tesseract is
-  absent), RBAC (403 outside `{HR_ADMIN, HR_OFFICER}`), and an `employee_audit_log` row per detect.
-- **Heuristics are a first draft** — refine against real Cambodian national-ID / passport / NSSF
-  samples (layouts, Khmer labels, MRZ variants). MRZ check-digit validation intentionally omitted
-  (Tesseract OCR errors often break check digits; the uploader confirms the value anyway).
+- **Heuristics are still a first draft** beyond the fix above — refine against real Cambodian
+  national-ID / passport / NSSF samples (layouts, Khmer labels, MRZ variants). MRZ check-digit
+  validation intentionally omitted (Tesseract OCR errors often break check digits; the uploader
+  confirms the value anyway).
 - **No Dockerfile change** — matches `pdfconvert`'s existing external-binary convention (the
   distroless runtime image already lacks LibreOffice too); Tesseract is expected on PATH in the
   runtime env, like `soffice` already is. Fixing the distroless-image gap is out of scope here.
 - **Detection language**: `-l eng` only by default (base Tesseract always ships English; `+khm`
-  requires `tesseract-ocr-khm`, which may be absent). Khmer-script ID docs may need the Khmer pack
-  installed to detect Khmer-labeled fields.
+  requires `tesseract-ocr-khm`, which may be absent — confirmed absent on this dev box,
+  `tesseract --list-langs` shows only `eng`/`osd`/`snum`). Khmer-script ID docs may need the Khmer
+  pack installed to detect Khmer-labeled fields.

@@ -1,0 +1,2 @@
+ALTER TABLE users DROP COLUMN IF EXISTS rows_per_page;
+ALTER TABLE users DROP COLUMN IF EXISTS avatar_url;

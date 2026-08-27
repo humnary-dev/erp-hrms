@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { X, Upload, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useUploadTemplateMutation } from "@/hooks/useTemplates";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
@@ -183,19 +183,6 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
     if (fileInputRef.current) fileInputRef.current.value = "";
     clear();
   }, [clear]);
-
-  // Close on Escape key (reset form state and close)
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        resetForm();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose, resetForm]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError("");

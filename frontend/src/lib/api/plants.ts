@@ -14,6 +14,7 @@ export interface PlantDTO {
   timezone?: string;
   is_active: boolean;
   headcount?: number;
+  authorized_headcount?: number; // plant-level target capacity (top-down), 0/undefined = not set
 }
 
 export interface PlantRegistrationDTO {
@@ -96,6 +97,7 @@ export interface PlantUpdatePayload {
   address?: string;
   timezone: string;
   is_active: boolean;
+  authorized_headcount: number; // plant-level target capacity (top-down), 0 = not set
 }
 
 export async function updatePlant(plantId: string, payload: PlantUpdatePayload): Promise<{ id: string }> {

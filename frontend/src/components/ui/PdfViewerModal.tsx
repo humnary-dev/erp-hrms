@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import {
   FileText,
   X,
@@ -45,17 +45,6 @@ export default function PdfViewerModal({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useScrollLock(isOpen);
-
-  // Handle escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -187,7 +176,7 @@ export default function PdfViewerModal({
               type="button"
               onClick={onClose}
               className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors ml-1"
-              title="Close preview (Esc)"
+              title="Close preview"
             >
               <X className="w-5 h-5" />
             </button>

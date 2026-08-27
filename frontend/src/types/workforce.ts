@@ -8,11 +8,17 @@ export interface ContractRecord {
   /** Not a real backend field (no contract_no column) — synthesized from employment_contract.code + id for display. */
   contractNo: string;
   contractType: string;
+  /** tbl_employment_contract.id this record uses — needed to renew with the same contract type via POST /employees/:id/contracts. */
+  employmentContractId?: string;
   fromDate: string;
   toDate: string;
   basicSalary: number;
   status: string;
   documentUrl?: string;
+  /** True when a generated contract-report PDF has been persisted against this contract row. */
+  reportAttached?: boolean;
+  /** ISO timestamp of when the attached report was last (re)generated. */
+  reportGeneratedAt?: string;
 }
 
 export interface PositionHistoryRecord {
@@ -34,6 +40,8 @@ export interface PositionHistoryRecord {
   currency?: string;
   changeReason: string;
   approvedBy: string;
+  reportsToId?: string;
+  reportsToName?: string;
 }
 
 export interface BankAccountRecord {
@@ -52,11 +60,18 @@ export interface DocumentRecord {
   /** Real backend keys this off doc_type (e.g. NATIONAL_ID/HEALTH_CLEARANCE/CONTRACT/EDUCATION), not a fixed union. */
   category: string;
   fileName: string;
+  docNo?: string;
   fileSize: string;
   uploadedAt: string;
   expiryDate?: string;
   status: "UPLOADED" | "MISSING" | "EXPIRED";
   fileHash: string;
+}
+
+export interface DisciplinaryScanRecord {
+  docId: string;
+  docLabel: string;
+  uploadedAt: string;
 }
 
 export interface DisciplinaryRecord {
@@ -71,6 +86,13 @@ export interface DisciplinaryRecord {
   attachmentUrl?: string;
   /** Server-generated <TYPE_CODE>/<YEAR>/<DEPT>/<SEQ> reference, present once created. */
   hasScan?: boolean;
+  /** Only populated on the detail fetch (GET .../disciplinary-records/:recordId), same as scans. */
+  approvedBy?: string;
+  approvedAt?: string;
+  resolvedBy?: string;
+  resolvedAt?: string;
+  resolutionNotes?: string;
+  scans?: DisciplinaryScanRecord[];
 }
 
 export interface AuditLogRecord {

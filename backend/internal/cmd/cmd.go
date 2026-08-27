@@ -81,6 +81,7 @@ func BuildServer() *ghttp.Server {
 			workforceCtrl.NewUserSettingsController(),
 			workforceCtrl.NewNotificationsController(),
 			workforceCtrl.NewTemplatesController(),
+			workforceCtrl.NewUserPreferencesController(),
 			settingsCtrl.NewSettingsPolicyController(),
 		)
 	})

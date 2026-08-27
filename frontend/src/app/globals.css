@@ -49,6 +49,34 @@ body {
   }
 }
 
+/* Hide scrollbar by default, reveal on hover — used for tables and scrollable panels
+   where the scrollbar is visually intrusive when not actively scrolling.
+   Firefox uses scrollbar-width; WebKit browsers use ::-webkit-scrollbar pseudo-elements. */
+.scroll-fade {
+  scrollbar-width: none;
+}
+.scroll-fade:hover {
+  scrollbar-width: thin;
+}
+.scroll-fade::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.scroll-fade::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-fade::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+}
+.scroll-fade:hover::-webkit-scrollbar-thumb {
+  background: #cbd5e1; /* slate-300 — light mode */
+}
+.dark .scroll-fade:hover::-webkit-scrollbar-thumb,
+.scroll-fade:is(.dark *)::-webkit-scrollbar-thumb:hover {
+  background: #475569; /* slate-600 — dark mode */
+}
+
 /* Fix Safari's native height control by resetting appearance on select elements */
 select {
   appearance: none;

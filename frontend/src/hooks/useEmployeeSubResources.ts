@@ -3,11 +3,13 @@ import {
   fetchBankAccounts,
   fetchCodeHistory,
   fetchContractHistory,
+  createContractHistory,
   fetchDisciplinaryRecordDetail,
   fetchDisciplinaryRecords,
   fetchDocuments,
   fetchEmployeeAuditLog,
   fetchEmployeeFamily,
+  fetchEmployeeJobHistory,
   fetchEmployeePaymentSettings,
   fetchEmploymentContracts,
   createEmploymentContract,
@@ -15,8 +17,15 @@ import {
   deleteEmploymentContract,
   fetchPositionHistory,
   printContract,
+  printContractsMerged,
+  printEmployeeIdCards,
+  printLaborMinistryCertification,
+  printNssfForm,
+  detectDocument,
+  uploadDocument,
+  type UploadDocumentPayload,
 } from "@/lib/api/employees";
-import { EmploymentContractCreateReq } from "@/lib/api/types";
+import { ContractHistoryCreateRequest, EmploymentContractCreateReq } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 
 /**
@@ -45,12 +54,56 @@ export function useEmployeeContractsQuery(employeeId: string | null) {
   });
 }
 
-// Not a useQuery: every print must hit the server fresh (nothing is cached/persisted — see
-// printContract's doc comment), so this is a mutation the caller triggers on each Print click.
+// Records a new contract row (initial or renewal) — POST /employees/:id/contracts. The backend
+// supersedes whatever was previously ACTIVE for this employee (ContractCreate), so both the
+// contract history list and the employee detail header (which surfaces latest_contract) need
+// invalidating on success.
+export function useCreateContractHistoryMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ employeeId, payload }: { employeeId: string; payload: ContractHistoryCreateRequest }) =>
+      createContractHistory(employeeId, payload),
+    onSuccess: (_data, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.contracts(employeeId) });
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employeeDetail(employeeId) });
+    },
+  });
+}
+
+// Not a useQuery: every print must hit the server fresh (the URL is a short-lived presign even
+// when a stored report is re-served), so this is a mutation the caller triggers on each click.
+// Pass regenerate:true to force a fresh generate + overwrite the attached report (used by the
+// Actions dropdown's "Last Contract Report"); default re-serves a stored report if one is attached.
 export function useContractPrintMutation() {
   return useMutation({
-    mutationFn: ({ employeeId, contractId }: { employeeId: string; contractId: string }) =>
-      printContract(employeeId, contractId),
+    mutationFn: ({ employeeId, contractId, regenerate }: { employeeId: string; contractId: string; regenerate?: boolean }) =>
+      printContract(employeeId, contractId, regenerate ?? false),
+  });
+}
+
+export function useContractsPrintMergedMutation() {
+  return useMutation({
+    mutationFn: (employeeIds: string[]) => printContractsMerged(employeeIds),
+  });
+}
+
+// SelectedActionsDropdown.tsx's report menu — same "hit the server fresh on each click" shape as
+// useContractPrintMutation above, nothing cached.
+export function useEmployeeIdCardPrintMutation() {
+  return useMutation({
+    mutationFn: (employeeIds: string[]) => printEmployeeIdCards(employeeIds),
+  });
+}
+
+export function useLaborMinistryCertificationPrintMutation() {
+  return useMutation({
+    mutationFn: (employeeId: string) => printLaborMinistryCertification(employeeId),
+  });
+}
+
+export function useNssfFormPrintMutation() {
+  return useMutation({
+    mutationFn: (employeeId: string) => printNssfForm(employeeId),
   });
 }
 
@@ -69,6 +122,26 @@ export function useEmployeeDocumentsQuery(employeeId: string | null) {
     queryFn: () => fetchDocuments(employeeId as string),
     enabled: employeeId !== null,
     staleTime: 30 * 1000,
+  });
+}
+
+// OCR field detection — runs on file selection to prefill the upload form. No invalidation: it
+// stores nothing, so the documents list is unaffected.
+export function useDetectDocumentMutation(employeeId: string) {
+  return useMutation({
+    mutationFn: ({ file, docType }: { file: File; docType: string }) => detectDocument(employeeId, file, docType),
+  });
+}
+
+// Upload a document with the uploader-confirmed values; on success refresh the documents list so the
+// vault shows the new row immediately.
+export function useUploadDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UploadDocumentPayload) => uploadDocument(employeeId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.documents(employeeId) });
+    },
   });
 }
 
@@ -121,6 +194,15 @@ export function useEmployeeFamilyQuery(employeeId: string | null) {
   return useQuery({
     queryKey: workforceKeys.family(employeeId ?? ""),
     queryFn: () => fetchEmployeeFamily(employeeId as string),
+    enabled: employeeId !== null,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useEmployeeJobHistoryQuery(employeeId: string | null) {
+  return useQuery({
+    queryKey: workforceKeys.jobHistory(employeeId ?? ""),
+    queryFn: () => fetchEmployeeJobHistory(employeeId as string),
     enabled: employeeId !== null,
     staleTime: 30 * 1000,
   });

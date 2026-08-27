@@ -16,11 +16,11 @@ VALUES
   ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000001', 'sysadmin@dev-factory.test', 'Dev System Admin', 'SYSTEM_ADMIN', TRUE, '$2a$12$GyAAOnPJn0mbzU5rBUd.2ONyH9UZeMR3p4JXkDy9rRiEgkHilmQYO')
 ON CONFLICT (id) DO UPDATE SET password_hash = excluded.password_hash;
 
-INSERT INTO plants (id, tenant_id, code, name, address, timezone, is_active)
-VALUES 
-  ('00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-000000000001', 'PP1', 'Phnom Penh SEZ Plant 1', 'Phnom Penh Special Economic Zone (PPSEZ), National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE),
-  ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-000000000001', 'PP2', 'Phnom Penh SEZ Plant 2 (Textile)', 'Phnom Penh Special Economic Zone (PPSEZ) Phase 2, National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO plants (id, tenant_id, code, name, address, timezone, is_active, authorized_headcount)
+VALUES
+  ('00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-000000000001', 'PP1', 'Phnom Penh SEZ Plant 1', 'Phnom Penh Special Economic Zone (PPSEZ), National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE, 180),
+  ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-000000000001', 'PP2', 'Phnom Penh SEZ Plant 2 (Textile)', 'Phnom Penh Special Economic Zone (PPSEZ) Phase 2, National Road 4, Pou Senchey, Phnom Penh, Cambodia', 'Asia/Phnom_Penh', TRUE, 150)
+ON CONFLICT (id) DO UPDATE SET authorized_headcount = excluded.authorized_headcount;
 
 INSERT INTO plant_registration (id, tenant_id, plant_id, legal_name, name_khmer, name_chinese, address, address_khmer, tin, registration_no, enterprise_nature, owner_name, owner_sex, general_manager_name, factory_manager_name, accountant_name, hr_manager_name, book_keeper_name)
 VALUES

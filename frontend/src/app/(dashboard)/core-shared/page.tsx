@@ -49,7 +49,7 @@ import { fetchProductionLines, updateProductionLine, deleteProductionLine, Produ
 import ProductionLineFormModal from "@/components/admin/ProductionLineFormModal";
 import ContractFormModal from "@/components/admin/ContractFormModal";
 import { fetchPlants } from "@/lib/api/plants";
-import { updateDepartment, deleteDepartment, deleteEmploymentContract } from "@/lib/api/employees";
+import { updateDepartment, deleteDepartment, deleteEmploymentContract, fetchNationalities } from "@/lib/api/employees";
 import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { EmploymentContractItemDTO } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -450,8 +450,14 @@ export default function CoreSharedPage() {
     } else {
       const matched = CORE_ENTITIES.find((e) => e.id === entityParam);
       if (matched) {
-        // If recordId is provided, we avoid popping the generic list modal first
-        if (!recordId) {
+        // If recordId is provided, we avoid popping the generic list modal first — the second
+        // deep-link effect below opens the record's own edit form instead, once its data loads.
+        // Exception: a "departments" recordId for a role without departments:edit falls straight
+        // through to the fallback list here, since the edit-form effect below requires
+        // canEditDepartment to fire at all — without this, that role would get a dead click
+        // (nothing opens) instead of at least the generic read-only list.
+        const editEffectWontFire = entityParam === "departments" && !canEditDepartment;
+        if (!recordId || editEffectWontFire) {
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setActiveModalEntity(matched);
         }
@@ -459,7 +465,7 @@ export default function CoreSharedPage() {
         setIsMasterDataModalOpen(false);
       }
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, canEditDepartment]);
 
   const contractsQuery = useEmploymentContractsQuery();
 
@@ -612,6 +618,24 @@ export default function CoreSharedPage() {
             name: p.name,
             timezone: p.timezone || "Asia/Phnom_Penh",
             headcount: p.headcount !== undefined ? `${p.headcount} workers` : "—",
+          })),
+        }));
+      })
+      .catch(() => {});
+
+    // Nationalities' mock tableData row ids ("nat_1", etc.) never matched the real UUIDs
+    // GlobalSearch links to (it reads from the real /nationalities endpoint via
+    // useNationalitiesQuery) — replacing them with real data here so recordId deep-links resolve.
+    fetchNationalities()
+      .then((data) => {
+        if (!data || data.length === 0) return;
+        setTableData((prev) => ({
+          ...prev,
+          nationalities: data.map((n) => ({
+            id: n.id,
+            name: n.name,
+            iso_code: n.iso_code,
+            is_non_expat: n.is_non_expat ? "Yes" : "No",
           })),
         }));
       })

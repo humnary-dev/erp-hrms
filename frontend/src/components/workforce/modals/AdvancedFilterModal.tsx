@@ -61,6 +61,8 @@ export default function AdvancedFilterModal() {
     setBankStatusFilter,
     nssfStatusFilter,
     setNssfStatusFilter,
+    joinedFilter,
+    setJoinedFilter,
   } = useWorkforceStore();
 
   const { themeConfig } = useThemeConfig();
@@ -72,6 +74,7 @@ export default function AdvancedFilterModal() {
     setNationalityFilter("ALL");
     setBankStatusFilter("ALL");
     setNssfStatusFilter("ALL");
+    setJoinedFilter("ALL");
   };
 
   const handleApply = () => {
@@ -97,6 +100,14 @@ export default function AdvancedFilterModal() {
     { label: "All", value: "ALL" },
     { label: "Has", value: "HAS" },
     { label: "Not Yet", value: "NOT_YET" },
+  ];
+
+  const joinedFilterOptions: { label: string; value: "ALL" | "this_month" | "last_month" | "last_5_days" | "last_10_days" }[] = [
+    { label: "All", value: "ALL" },
+    { label: "This Month", value: "this_month" },
+    { label: "Last Month", value: "last_month" },
+    { label: "Last 10 Days", value: "last_10_days" },
+    { label: "Last 5 Days", value: "last_5_days" },
   ];
 
   useScrollLock(isFilterModalOpen);
@@ -194,6 +205,19 @@ export default function AdvancedFilterModal() {
               options={triStatusOptions}
               value={nssfStatusFilter}
               onChange={setNssfStatusFilter}
+              themeConfig={themeConfig}
+            />
+          </div>
+
+          {/* Joined Date */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+              Joined Date
+            </label>
+            <SegmentedRadio
+              options={joinedFilterOptions}
+              value={joinedFilter}
+              onChange={setJoinedFilter}
               themeConfig={themeConfig}
             />
           </div>

@@ -126,17 +126,23 @@ func (s *sAuth) Login(ctx context.Context, req *v1.LoginReq) (res *v1.LoginRes, 
 			return updErr
 		}
 
+		prefLang := row["preferred_language"].String()
+		if prefLang == "" {
+			prefLang = "en"
+		}
+
 		res = &v1.LoginRes{
 			AccessToken:  accessToken,
 			RefreshToken: refreshToken,
 			ExpiresIn:    int(middleware.AccessTokenTTL(ctx).Seconds()),
 			User: v1.LoginResUser{
-				ID:         userID,
-				Email:      req.Email,
-				FullName:   row["full_name"].String(),
-				Role:       role,
-				TenantID:   tenantID,
-				EmployeeID: employeeID,
+				ID:                userID,
+				Email:             req.Email,
+				FullName:          row["full_name"].String(),
+				Role:              role,
+				TenantID:          tenantID,
+				EmployeeID:        employeeID,
+				PreferredLanguage: prefLang,
 			},
 		}
 		return nil

@@ -5,6 +5,7 @@ import { Employee, DocumentRecord } from "@/types/workforce";
 import { formatDate } from "@/lib/utils";
 import { FileText, Upload, Eye, ShieldCheck, Clock, RefreshCw, Loader2, Sparkles, AlertCircle } from "lucide-react";
 import { useEmployeeDocumentsQuery, useDetectDocumentMutation, useUploadDocumentMutation } from "@/hooks/useEmployeeSubResources";
+import { usePatchEmployeeNationalIdMutation } from "@/hooks/useEmployeeMutations";
 import { fetchDocumentDownloadUrl } from "@/lib/api/employees";
 import type { DocumentDetectDTO } from "@/lib/api/types";
 
@@ -78,6 +79,16 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
   const [detectUnavailable, setDetectUnavailable] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // --- National ID backfill (post-upload confirm) ---
+  // After a NATIONAL_ID upload, if the employee's PII national_id is blank and a doc number was
+  // confirmed, offer a one-time backfill: the uploader explicitly confirms writing the detected
+  // number into the (otherwise create-once-immutable) National ID PII field. `backfillNationalId`
+  // non-null opens the confirm modal below. The backend re-checks blank-only, so this is a UX nudge,
+  // not the enforcement.
+  const patchNationalIdMutation = usePatchEmployeeNationalIdMutation();
+  const [backfillNationalId, setBackfillNationalId] = useState<string | null>(null);
+  const [backfillError, setBackfillError] = useState<string | null>(null);
+
   // employeeType now IS the tbl_employment_contract.code value directly (employment_contract.code
   // off the real EmployeeListItem/EmployeeDetail DTO) — no legacy CONTRACT->FDC translation needed
   // anymore, that was only ever a client-side label mismatch.
@@ -127,6 +138,8 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
     setDetection(null);
     setDetectUnavailable(false);
     setUploadError(null);
+    setBackfillNationalId(null);
+    setBackfillError(null);
     setUploadOpen(true);
   };
 
@@ -173,10 +186,42 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
         expiryDate: uploadExpiryDate.trim() || undefined,
         file: uploadFile,
       });
-      setUploadOpen(false);
+      // Offer to backfill the PII National ID when a NATIONAL_ID doc was just uploaded, the
+      // employee's national_id is still blank, and a doc number was confirmed. Closes the upload
+      // modal and opens the backfill confirm modal; otherwise just closes.
+      const confirmedDocNo = uploadDocNo.trim();
+      if (docTypeToUpload === "NATIONAL_ID" && confirmedDocNo && !employee.nationalId) {
+        setUploadOpen(false);
+        setBackfillError(null);
+        setBackfillNationalId(confirmedDocNo);
+      } else {
+        setUploadOpen(false);
+      }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed.");
     }
+  };
+
+  const handleConfirmBackfill = async () => {
+    const value = (backfillNationalId ?? "").trim();
+    if (!value) return;
+    setBackfillError(null);
+    try {
+      await patchNationalIdMutation.mutateAsync({
+        employeeId: employee.id,
+        nationalId: value,
+        changeReason: "Backfilled from NATIONAL_ID document upload",
+      });
+      setBackfillNationalId(null);
+      setBackfillError(null);
+    } catch (err) {
+      setBackfillError(err instanceof Error ? err.message : "Failed to set National ID.");
+    }
+  };
+
+  const handleSkipBackfill = () => {
+    setBackfillNationalId(null);
+    setBackfillError(null);
   };
 
   return (
@@ -495,6 +540,68 @@ export default function DocumentVaultTab({ employee }: { employee: Employee }) {
               >
                 {uploadMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                 <span>Upload</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* National ID backfill confirm — opens after a NATIONAL_ID upload when the employee's PII
+          national_id is blank and a doc number was confirmed. One-time write to an immutable PII
+          field, so it requires an explicit confirm (mirrors the OCR "confirm-before-trust" pattern). */}
+      {backfillNationalId !== null && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg max-w-lg w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-blue-400" />
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">Set National ID from Document</h3>
+              </div>
+              <button onClick={handleSkipBackfill} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">✕</button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-slate-700 dark:text-slate-200">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-blue-500" />
+                <div className="text-[11px] leading-relaxed">
+                  The employee&apos;s <strong>National ID</strong> (AES-256) is currently blank. Use the
+                  number from the uploaded National ID document as the employee&apos;s National ID? This
+                  writes the encrypted PII field once — it can&apos;t be changed afterward.
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">National ID</label>
+                <input
+                  type="text"
+                  value={backfillNationalId}
+                  onChange={(e) => setBackfillNationalId(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 px-2 py-1.5 font-mono"
+                />
+                <p className="text-[10px] text-slate-500 mt-1">Verify the number before confirming — this is a one-time write to an immutable PII field.</p>
+              </div>
+              {backfillError && (
+                <div className="flex items-center gap-2 text-[11px] text-rose-400">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>{backfillError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                onClick={handleSkipBackfill}
+                disabled={patchNationalIdMutation.isPending}
+                className="px-4 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs disabled:opacity-40 transition-colors"
+              >
+                Skip
+              </button>
+              <button
+                onClick={handleConfirmBackfill}
+                disabled={!backfillNationalId.trim() || patchNationalIdMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors"
+              >
+                {patchNationalIdMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                <span>Set as National ID</span>
               </button>
             </div>
           </div>

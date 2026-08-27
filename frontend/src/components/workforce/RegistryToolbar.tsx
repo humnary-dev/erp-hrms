@@ -17,6 +17,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import AdvancedFilterModal from "@/components/workforce/modals/AdvancedFilterModal";
 import ExportEmployeesModal from "@/components/workforce/ExportEmployeesModal";
+import SelectedActionsDropdown from "@/components/workforce/SelectedActionsDropdown";
 
 export default function RegistryToolbar() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -140,62 +141,68 @@ export default function RegistryToolbar() {
           )}
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons — replaced by the Actions dropdown while a selection is active */}
         <div className="flex items-center gap-2">
-          {canViewPaymentSettings && (
-            <button
-              onClick={() => setPaymentSettingsOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
-              title="Payment Settings & Formulas"
-            >
-              <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Payment Rules</span>
-            </button>
-          )}
+          {selectedRowIds.size > 0 ? (
+            <SelectedActionsDropdown selectedEmployeeIds={Array.from(selectedRowIds)} />
+          ) : (
+            <>
+              {canViewPaymentSettings && (
+                <button
+                  onClick={() => setPaymentSettingsOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+                  title="Payment Settings & Formulas"
+                >
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Payment Rules</span>
+                </button>
+              )}
 
-          {canViewDuplicateQueue && (
-            <button
-              onClick={() => setDuplicateQueueOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
-              title="Duplicate Detection Queue"
-            >
-              <Copy className="w-3.5 h-3.5 text-amber-400" />
-              <span>Duplicate Queue</span>
-            </button>
-          )}
+              {canViewDuplicateQueue && (
+                <button
+                  onClick={() => setDuplicateQueueOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+                  title="Duplicate Detection Queue"
+                >
+                  <Copy className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Duplicate Queue</span>
+                </button>
+              )}
 
-          <button
-            onClick={() => setIsAuditDrawerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
-          >
-            <History className="w-3.5 h-3.5 text-slate-400" />
-            <span>Audit Log</span>
-          </button>
+              <button
+                onClick={() => setIsAuditDrawerOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+              >
+                <History className="w-3.5 h-3.5 text-slate-400" />
+                <span>Audit Log</span>
+              </button>
 
-          <button
-            onClick={() => setColumnCustomizerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
-            title="Customize table column visibility & save preferences"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
-          </button>
+              <button
+                onClick={() => setColumnCustomizerOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                title="Customize table column visibility & save preferences"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+              </button>
 
-          <button
-            onClick={() => setIsBulkImportOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
-          >
-            <FileSpreadsheet className={`w-3.5 h-3.5 ${themeConfig.textAccent}`} />
-            <span>Bulk Import</span>
-          </button>
+              <button
+                onClick={() => setIsBulkImportOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+              >
+                <FileSpreadsheet className={`w-3.5 h-3.5 ${themeConfig.textAccent}`} />
+                <span>Bulk Import</span>
+              </button>
 
-          {canAddEmployee && (
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-white ${themeConfig.bgButton} ${themeConfig.bgButtonHover} shadow-md transition-colors`}
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Add Employee</span>
-            </button>
+              {canAddEmployee && (
+                <button
+                  onClick={() => setIsAddModalOpen(true)}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-white ${themeConfig.bgButton} ${themeConfig.bgButtonHover} shadow-md transition-colors`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>+ Add Employee</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>

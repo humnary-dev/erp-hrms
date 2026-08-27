@@ -15,21 +15,71 @@ services:
       timeout: 5s
       retries: 10
 
-  # KMS (PII envelope encryption) + S3-compatible object storage (documents/scans), both emulated
-  # for local dev — see hack/kms-bootstrap for the one-time data-key generation step this unlocks,
-  # and utility/crypto/kms_provider.go's doc comment for why the app never holds a raw master key.
+  # KMS (PII envelope encryption) only — see hack/kms-bootstrap for the one-time data-key
+  # generation step this unlocks, and utility/crypto/kms_provider.go's doc comment for why the app
+  # never holds a raw master key. S3-compatible object storage moved to the real-persistence minio
+  # service below (see todos/MOD-01/Local_Dev_KMS_LocalStack_Alias_Not_Found_backend.md for why:
+  # this LocalStack Community build's S3 emulation is hardcoded-ephemeral and permanently loses
+  # every uploaded file on any container restart, with no possible fix on the LocalStack side).
+  # KMS itself has the same underlying persistence gap, but a working in-process auto-heal already
+  # covers it (DataKey() in kms_provider.go), so it stays on LocalStack rather than needing a real
+  # KMS-compatible emulator.
   localstack:
     image: localstack/localstack:3
     environment:
-      SERVICES: kms,s3
+      SERVICES: kms
       DEFAULT_REGION: us-east-1
+      PERSISTENCE: 1
     ports:
       - "${LOCALSTACK_HOST_PORT:-4566}:4566"
+    volumes:
+      - hrms_localstack_data:/var/lib/localstack
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # S3-compatible object storage for documents/scans/templates — real, working persistence (unlike
+  # LocalStack's S3 emulation above), backed by a normal named volume. The app's storage client
+  # (utility/storage/s3.go) talks generic S3 API via minio-go, so this is a transparent swap: same
+  # client code, just a different endpoint/credentials.
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-dev}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-dev_minio_secret}
+      # utility/storage/s3.go's Upload always requests SSE-S3 (encrypt.NewSSE()) — LocalStack
+      # silently no-op'd that header, but a real MinIO server rejects it without a configured KMS
+      # backend. This enables MinIO's own built-in single-key KMS so SSE-S3 uploads work exactly
+      # as the app expects (<key-id>:<base64 32-byte key> format, MinIO's simplest KMS option —
+      # fine for local dev; a real deployment's AWS S3 needs no equivalent config, AWS supports
+      # SSE-S3 natively).
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-hrms-dev-minio-kms:9ZbDthMidGtsc+4/pDPv6RuZIhvxk4cvlekohaCdp9s=}
+    ports:
+      - "${MINIO_HOST_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
+    volumes:
+      - hrms_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: create the app's bucket if it doesn't already exist. Same "run once, exit" pattern
+  # as the migrate service below — not a long-running service.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${S3_ACCESS_KEY_ID:-dev} ${S3_SECRET_ACCESS_KEY:-dev_minio_secret} &&
+      mc mb --ignore-existing local/${S3_BUCKET:-hrms-dev-documents}
+      "
 
   nats:
     image: nats:2-alpine
@@ -79,11 +129,11 @@ services:
       KMS_REGION: ${KMS_REGION:-us-east-1}
       KMS_KEY_ALIAS: ${KMS_KEY_ALIAS:-alias/hrms-dev}
       KMS_WRAPPED_DEK: ${KMS_WRAPPED_DEK:?run hack/kms-bootstrap once and set this in .env}
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://localstack:4566}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-hrms-dev-documents}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dev}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dev}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dev_minio_secret}
       S3_USE_SSL: ${S3_USE_SSL:-false}
       NATS_URL: ${NATS_URL:-nats://nats:4222}
       REDIS_ADDR: ${REDIS_ADDR:-redis:6379}
@@ -94,6 +144,8 @@ services:
         condition: service_completed_successfully
       localstack:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
       nats:
         condition: service_started
       redis:
@@ -123,3 +175,5 @@ services:
 
 volumes:
   hrms_postgres_data:
+  hrms_localstack_data:
+  hrms_minio_data:

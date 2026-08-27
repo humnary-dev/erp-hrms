@@ -10,8 +10,10 @@ import {
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table";
+import { useTranslations } from "next-intl";
 import { Employee } from "@/types/workforce";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
+import { useLocale } from "@/i18n/provider";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useEmployeesQuery } from "@/hooks/useEmployees";
 import {
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 import TableColumnCustomizerModal, { ColumnOption } from "./TableColumnCustomizerModal";
 import { useUserTableSettingQuery } from "@/hooks/useUserSettings";
+import { useMeQuery, useUpdateMeMutation } from "@/hooks/usePreferences";
 import { getStoredTableColumnVisibility, setStoredTableColumnVisibility } from "@/lib/api/userSettings";
 import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
@@ -48,6 +51,34 @@ function ageBucketToRange(bucket: "ALL" | "20-30" | "31-40" | "41-50" | "51+"): 
   }
 }
 
+/** Converts the "Joined" date preset bucket into join_date_from/join_date_to (YYYY-MM-DD) that the
+ * backend's EmployeeListReq expects — inclusive date range, computed relative to today. */
+function joinedFilterToRange(bucket: "ALL" | "this_month" | "last_month" | "last_5_days" | "last_10_days"): { join_date_from?: string; join_date_to?: string } {
+  const today = new Date();
+  const yyyy = (d: Date) => d.toISOString().slice(0, 10);
+  switch (bucket) {
+    case "this_month":
+      return { join_date_from: yyyy(new Date(today.getFullYear(), today.getMonth(), 1)), join_date_to: yyyy(today) };
+    case "last_month": {
+      const from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const to = new Date(today.getFullYear(), today.getMonth(), 0); // last day of previous month
+      return { join_date_from: yyyy(from), join_date_to: yyyy(to) };
+    }
+    case "last_5_days": {
+      const from = new Date(today);
+      from.setDate(from.getDate() - 4); // inclusive: today and 4 days back = 5 days
+      return { join_date_from: yyyy(from), join_date_to: yyyy(today) };
+    }
+    case "last_10_days": {
+      const from = new Date(today);
+      from.setDate(from.getDate() - 9); // inclusive: today and 9 days back = 10 days
+      return { join_date_from: yyyy(from), join_date_to: yyyy(today) };
+    }
+    default:
+      return {};
+  }
+}
+
 /** Only these map onto a sort field the mocked/backend list endpoint understands (see src/mocks/handlers.ts). */
 const SORTABLE_COLUMNS: Record<string, string> = {
   empCode: "emp_code",
@@ -56,41 +87,47 @@ const SORTABLE_COLUMNS: Record<string, string> = {
   joinDate: "join_date",
 };
 
-const WORKFORCE_COLUMN_OPTIONS: ColumnOption[] = [
+function getWorkforceColumnOptions(t: (key: string) => string, showEnglishTag: boolean): ColumnOption[] {
+  const tag = (en: string) => showEnglishTag ? ` (${en})` : "";
+  return [
   // --- Identity & Demographics ---
-  { id: "empCode", label: "Employee ID (ID បុគ្គលិក)", category: "core", description: "Unique employee identification code / Smartcard", isMandatory: false },
-  { id: "badgeNo", label: "Badge No (លេខកាតសម្គាល់)", category: "core", description: "Physical HR factory badge card number", isMandatory: false },
-  { id: "lastName", label: "Full Name [EN] (ឈ្មោះបុគ្គលិក)", category: "core", description: "Full legal name in Latin alphabet & contract type", isMandatory: false },
-  { id: "preferredName", label: "Other / Khmer Name (ឈ្មោះខ្មែរ)", category: "core", description: "Native Khmer language name", isMandatory: false },
-  { id: "gender", label: "Gender (ភេទ)", category: "core", description: "Male, Female, or Other", isMandatory: false },
-  { id: "age", label: "Age (អាយុ)", category: "core", description: "Age calculated from date of birth", isMandatory: false },
-  { id: "province", label: "Province / City (ខេត្ត/រាជធានី)", category: "core", description: "Birthplace or residential province/state", isMandatory: false },
-  { id: "joinDate", label: "Date of Joined (ថ្ងៃចូលបម្រើការងារ)", category: "core", description: "Official company onboarding / join date", isMandatory: false },
-  { id: "hrUser", label: "HR User / Created By (អ្នកបង្កើត)", category: "core", description: "Admin user who registered the employee", isMandatory: false },
+  { id: "empCode", label: t("empCode") + tag("Employee ID"), category: "core", description: "Unique employee identification code / Smartcard", isMandatory: false },
+  { id: "badgeNo", label: t("badgeNo") + tag("Badge No"), category: "core", description: "Physical HR factory badge card number", isMandatory: false },
+  { id: "lastName", label: t("lastName") + tag("Full Name [EN]"), category: "core", description: "Full legal name in Latin alphabet & contract type", isMandatory: false },
+  { id: "preferredName", label: t("preferredName") + tag("Other / Khmer Name"), category: "core", description: "Native Khmer language name", isMandatory: false },
+  { id: "gender", label: t("gender") + tag("Gender"), category: "core", description: "Male, Female, or Other", isMandatory: false },
+  { id: "age", label: t("age") + tag("Age"), category: "core", description: "Age calculated from date of birth", isMandatory: false },
+  { id: "province", label: t("province") + tag("Province / City"), category: "core", description: "Birthplace or residential province/state", isMandatory: false },
+  { id: "joinDate", label: t("joinDate") + tag("Date of Joined"), category: "core", description: "Official company onboarding / join date", isMandatory: false },
+  { id: "hrUser", label: t("hrUser") + tag("HR User / Created By"), category: "core", description: "Admin user who registered the employee", isMandatory: false },
 
   // --- Organization & Placement ---
-  { id: "deptName", label: "Department & Line (ផ្នែក និងខ្សែសង្វាក់)", category: "org", description: "Assigned plant department and production line", isMandatory: false },
-  { id: "position", label: "Job Title / Position (មុខតំណែង)", category: "org", description: "Official job title and designation", isMandatory: false },
-  { id: "grade", label: "Grade / Level (កម្រិតថ្នាក់)", category: "org", description: "Job grading level (e.g. L1 - L5)", isMandatory: false },
-  { id: "costCenter", label: "Cost Center (មជ្ឈមណ្ឌលចំណាយ)", category: "org", description: "Financial ledger cost center code", isMandatory: false },
+  { id: "deptName", label: t("deptName") + tag("Department & Line"), category: "org", description: "Assigned plant department and production line", isMandatory: false },
+  { id: "position", label: t("position") + tag("Job Title / Position"), category: "org", description: "Official job title and designation", isMandatory: false },
+  { id: "grade", label: t("grade") + tag("Grade / Level"), category: "org", description: "Job grading level (e.g. L1 - L5)", isMandatory: false },
+  { id: "costCenter", label: t("costCenter") + tag("Cost Center"), category: "org", description: "Financial ledger cost center code", isMandatory: false },
 
   // --- Compensation & Employment ---
-  { id: "status", label: "Employment Status (ស្ថានភាពការងារ)", category: "employment", description: "Active, Probation, Suspended, or Terminated status", isMandatory: false },
-  { id: "shiftGroup", label: "Shift Group (វេនការងារ)", category: "employment", description: "Scheduled shift code and working hours", isMandatory: false },
-  { id: "basicWage", label: "Basic Wage (ប្រាក់ឈ្នួលគោល)", category: "employment", description: "Monthly base wage amount", isMandatory: false },
-  { id: "overtimeWage", label: "Overtime Basic Wage (ប្រាក់ឈ្នួលថែមម៉ោង)", category: "employment", description: "Monthly base for overtime rate calculations", isMandatory: false },
+  { id: "status", label: t("status") + tag("Employment Status"), category: "employment", description: "Active, Probation, Suspended, or Terminated status", isMandatory: false },
+  { id: "shiftGroup", label: t("shiftGroup") + tag("Shift Group"), category: "employment", description: "Scheduled shift code and working hours", isMandatory: false },
+  { id: "basicWage", label: t("basicWage") + tag("Basic Wage"), category: "employment", description: "Monthly base wage amount", isMandatory: false },
+  { id: "overtimeWage", label: t("overtimeWage") + tag("Overtime Basic Wage"), category: "employment", description: "Monthly base for overtime rate calculations", isMandatory: false },
 
   // --- Plant Allowances & Bonuses (Conditioned on Plant Payment Setting) ---
-  { id: "positionBonus", label: "Position Bonus (ប្រាក់ឧបត្ថម្ភមុខតំណែង)", category: "allowance", description: "Job title / role monthly responsibility allowance", isMandatory: false },
-  { id: "skillBonus", label: "Skill Bonus (ប្រាក់ជំនាញ)", category: "allowance", description: "Technical certified skill / machine operator bonus", isMandatory: false },
-  { id: "performanceBonus", label: "Performance Bonus (ប្រាក់លើកទឹកចិត្ត)", category: "allowance", description: "Monthly target / KPI incentive bonus", isMandatory: false },
-  { id: "transpAllowance", label: "Transportation Allowance (ថ្លៃធ្វើដំណើរ)", category: "allowance", description: "Commuter transport allowance per Plant policy", isMandatory: false },
-  { id: "attendAllowance", label: "Attendance Allowance (ប្រាក់រង្វាន់វត្តមាន)", category: "allowance", description: "Monthly perfect attendance statutory incentive", isMandatory: false },
-  { id: "seniorityBonus", label: "Seniority Bonus (ប្រាក់អតីតភាពការងារ)", category: "allowance", description: "Cambodian labor law seniority payment tier", isMandatory: false },
-];
+  { id: "positionBonus", label: t("positionBonus") + tag("Position Bonus"), category: "allowance", description: "Job title / role monthly responsibility allowance", isMandatory: false },
+  { id: "skillBonus", label: t("skillBonus") + tag("Skill Bonus"), category: "allowance", description: "Technical certified skill / machine operator bonus", isMandatory: false },
+  { id: "performanceBonus", label: t("performanceBonus") + tag("Performance Bonus"), category: "allowance", description: "Monthly target / KPI incentive bonus", isMandatory: false },
+  { id: "transpAllowance", label: t("transpAllowance") + tag("Transportation Allowance"), category: "allowance", description: "Commuter transport allowance per Plant policy", isMandatory: false },
+  { id: "attendAllowance", label: t("attendAllowance") + tag("Attendance Allowance"), category: "allowance", description: "Monthly perfect attendance statutory incentive", isMandatory: false },
+  { id: "seniorityBonus", label: t("seniorityBonus") + tag("Seniority Bonus"), category: "allowance", description: "Cambodian labor law seniority payment tier", isMandatory: false },
+  ];
+}
 
 export default function WorkforceTable() {
   const router = useRouter();
+  const t = useTranslations("workforce.columns");
+  const { showEnglishTag } = useLocale();
+  const columnOptions = useMemo(() => getWorkforceColumnOptions(t, showEnglishTag), [t, showEnglishTag]);
   const {
     searchQuery,
     statusFilter,
@@ -101,8 +138,11 @@ export default function WorkforceTable() {
     nationalityFilter,
     bankStatusFilter,
     nssfStatusFilter,
+    joinedFilter,
     selectedRowIds,
     toggleRowSelection,
+    selectAllRows,
+    clearRowSelection,
     isColumnCustomizerOpen,
     setColumnCustomizerOpen,
   } = useWorkforceStore();
@@ -127,12 +167,18 @@ export default function WorkforceTable() {
   // Load persisted user table column settings from backend profile
   const userSettingQuery = useUserTableSettingQuery("workforce_table");
 
+  // Rows-per-page is now a single global preference on the authenticated user (GET /users/me),
+  // not the per-table user-setting's page_size — the latter is left for column visibility/order
+  // only. useUpdateMeMutation persists footer-select changes so they survive reload.
+  const meQuery = useMeQuery();
+  const updateMeMutation = useUpdateMeMutation();
+
   useEffect(() => {
     if (userSettingQuery.data) {
       const setting = userSettingQuery.data;
       if (setting.visible_columns && setting.visible_columns.length > 0) {
         const nextVis: VisibilityState = {};
-        WORKFORCE_COLUMN_OPTIONS.forEach((col) => {
+        columnOptions.forEach((col) => {
           nextVis[col.id] = setting.visible_columns.includes(col.id);
         });
         if (setting.hidden_columns) {
@@ -143,11 +189,18 @@ export default function WorkforceTable() {
         setColumnVisibility(nextVis);
         setStoredTableColumnVisibility("workforce_table", nextVis as Record<string, boolean>);
       }
-      if (setting.page_size && setting.page_size > 0) {
-        setPageSize(setting.page_size);
-      }
+      // NOTE: setting.page_size is deliberately no longer applied here — rows-per-page now comes
+      // from the global /users/me preference (meQuery.data.rows_per_page) below.
     }
   }, [userSettingQuery.data]);
+
+  // Apply the global rows-per-page preference once it loads. Kept separate from the column-setting
+  // effect above so a columns-only change never clobbers the page size.
+  useEffect(() => {
+    if (meQuery.data?.rows_per_page && meQuery.data.rows_per_page > 0) {
+      setPageSize(meQuery.data.rows_per_page);
+    }
+  }, [meQuery.data?.rows_per_page]);
 
   useEffect(() => {
     setPage(1);
@@ -196,6 +249,7 @@ export default function WorkforceTable() {
     nationality_id: nationalityFilter !== "ALL" ? nationalityFilter : undefined,
     bank_status: bankStatusFilter !== "ALL" ? bankStatusFilter : undefined,
     nssf_status: nssfStatusFilter !== "ALL" ? nssfStatusFilter : undefined,
+    ...joinedFilterToRange(joinedFilter),
   });
 
   const employees = data?.employees ?? [];
@@ -206,14 +260,23 @@ export default function WorkforceTable() {
     () => [
       {
         id: "select",
-        header: ({ table }) => (
-          <input
-            type="checkbox"
-            checked={table.getIsAllRowsSelected()}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-            className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-600 focus:ring-blue-500/30"
-          />
-        ),
+        header: () => {
+          const allSelected = employees.length > 0 && employees.every((e) => selectedRowIds.has(e.id));
+          return (
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={() => {
+                if (allSelected) {
+                  clearRowSelection();
+                } else {
+                  selectAllRows(employees.map((e) => e.id));
+                }
+              }}
+              className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-600 focus:ring-blue-500/30"
+            />
+          );
+        },
         cell: ({ row }) => (
           <input
             type="checkbox"
@@ -252,16 +315,11 @@ export default function WorkforceTable() {
         accessorKey: "lastName",
         header: "Worker Name",
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center font-bold text-[10px] text-slate-700 dark:text-slate-200">
-              {row.original.firstName ? row.original.firstName[0] : (row.original.lastName ? row.original.lastName[0] : "E")}
-            </div>
-            <div>
-              <p className="font-medium text-slate-900 dark:text-slate-100 leading-tight">
-                {row.original.lastName} {row.original.firstName}
-              </p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{row.original.employeeType}</p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900 dark:text-slate-100 leading-tight">
+              {row.original.lastName} {row.original.firstName}
+            </p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{row.original.employeeType}</p>
           </div>
         ),
         size: 180,
@@ -542,7 +600,7 @@ export default function WorkforceTable() {
         size: 80,
       },
     ],
-    [selectedRowIds, toggleRowSelection, openEmployee, setColumnCustomizerOpen, themeConfig]
+    [selectedRowIds, toggleRowSelection, selectAllRows, clearRowSelection, employees, openEmployee, setColumnCustomizerOpen, themeConfig]
   );
 
   const table = useReactTable({
@@ -560,7 +618,7 @@ export default function WorkforceTable() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden flex flex-col shadow-xs transition-colors">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scroll-fade">
         <table className="w-full text-left border-collapse text-xs">
           {/* Table Header */}
           <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-mono font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
@@ -648,8 +706,13 @@ export default function WorkforceTable() {
             <select
               value={pageSize}
               onChange={(e) => {
-                setPageSize(Number(e.target.value));
+                const next = Number(e.target.value);
+                setPageSize(next);
                 setPage(1);
+                // Persist to the global /users/me preference so the choice survives reload and
+                // seeds every table — closes the previous gap where this select only set local
+                // state and silently dropped the change on reload.
+                updateMeMutation.mutate({ rows_per_page: next });
               }}
               className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[11px] font-medium focus:outline-hidden focus:ring-1 focus:ring-blue-500 cursor-pointer"
             >
@@ -708,7 +771,7 @@ export default function WorkforceTable() {
         isOpen={isColumnCustomizerOpen}
         onClose={() => setColumnCustomizerOpen(false)}
         tableKey="workforce_table"
-        columns={WORKFORCE_COLUMN_OPTIONS}
+        columns={columnOptions}
         visibleColumns={columnVisibility as Record<string, boolean>}
         onVisibilityChange={(updated) => setColumnVisibility(updated)}
         onSavedToast={(msg) => flashSuccess(msg)}

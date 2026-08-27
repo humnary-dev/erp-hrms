@@ -181,17 +181,23 @@ export default function Header() {
 
         <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
 
-        {/* User Profile */}
+        {/* User Profile — avatar + name open the Preferences page; Log Out is a separate action */}
         <div className="flex items-center gap-2.5 pl-1">
-          <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 font-semibold text-xs">
-            <User className="w-4 h-4" />
-          </div>
-          <div className="text-left hidden sm:block">
-            <p className="text-xs font-medium text-slate-800 dark:text-slate-200 leading-none">
-              {sessionUser?.fullName ?? "Dev Session (no login)"}
-            </p>
-            <p className="text-[10px] text-slate-500 leading-tight">Role: {currentRole}</p>
-          </div>
+          <button
+            onClick={() => router.push("/preferences")}
+            className="flex items-center gap-2.5 rounded-md p-1 -m-1 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            title="Preferences"
+          >
+            <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 font-semibold text-xs">
+              <User className="w-4 h-4" />
+            </div>
+            <div className="text-left hidden sm:block">
+              <p className="text-xs font-medium text-slate-800 dark:text-slate-200 leading-none">
+                {sessionUser?.fullName ?? "Dev Session (no login)"}
+              </p>
+              <p className="text-[10px] text-slate-500 leading-tight">Role: {currentRole}</p>
+            </div>
+          </button>
           <button
             onClick={handleLogout}
             className="w-7 h-7 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/10 hover:text-rose-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors"

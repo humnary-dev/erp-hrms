@@ -1,5 +1,13 @@
 import { EmployeeListQuery } from "./types";
 
+// Authenticated-user profile + avatar query keys (/users/me). Separate namespace from
+// workforceKeys since these are about the actor, not workforce records.
+export const authKeys = {
+  all: ["auth"] as const,
+  me: () => [...authKeys.all, "me"] as const,
+  avatarUrl: () => [...authKeys.all, "avatar-url"] as const,
+};
+
 export const workforceKeys = {
   all: ["workforce"] as const,
   employeeLists: () => [...workforceKeys.all, "employees", "list"] as const,
@@ -15,6 +23,7 @@ export const workforceKeys = {
   disciplinary: (id: string) => [...workforceKeys.all, "employees", id, "disciplinary-records"] as const,
   disciplinaryDetail: (id: string, recordId: string) => [...workforceKeys.all, "employees", id, "disciplinary-records", recordId] as const,
   family: (id: string) => [...workforceKeys.all, "employees", id, "family"] as const,
+  jobHistory: (id: string) => [...workforceKeys.all, "employees", id, "job-history"] as const,
   employmentContracts: () => [...workforceKeys.all, "employment-contracts"] as const,
   codeHistory: (id: string) => [...workforceKeys.all, "employees", id, "code-history"] as const,
   employeeAuditLog: (id: string) => [...workforceKeys.all, "employees", id, "audit-log"] as const,

@@ -258,7 +258,14 @@ export default function ContractEvaluationBoard() {
     if (existingEval) {
       setDecisionItem(existingEval);
       setDecisionForm({
-        decision: item.is_udc_cap_reached ? "AUTO_UDC" : "APPROVE_RENEWAL",
+        // existingEval.suggested_duration_months is the authoritative open-ended signal (0 =
+        // Permanent/UDC per decideNextContract's contract). item.is_udc_cap_reached looks similar
+        // but isn't the right check here — it's true both once the FDC cap is merely reached
+        // (still a finite bridge term ahead) and once cap+bridge forces real UDC conversion, so
+        // using it here would default to "AUTO_UDC" for a still-finite renewal and silently null
+        // out an otherwise-correct proposed_end_date on submit (position_compensation_evaluations.go's
+        // ContractEvaluationMgmtDecision nulls contract_to whenever mgmt_decision === "AUTO_UDC").
+        decision: existingEval.suggested_duration_months === 0 ? "AUTO_UDC" : "APPROVE_RENEWAL",
         proposedSalary: existingEval.proposed_basic_salary || item.basic_salary,
         proposedMonths: existingEval.suggested_duration_months || 6,
         directExecute: true,

@@ -361,9 +361,12 @@ func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.Disciplinary
 		}
 
 		if !templateRow.IsEmpty() {
-			// Download template from S3 and mailmerge fields
+			// Download template from S3 and mailmerge fields. templatePath (the S3 object key,
+			// e.g. "tenants/{id}/templates/{uuid}-{filename}.odt") carries the real file extension
+			// mailmerge.Merge/pdfconvert.ToPDF dispatch on — templateRow["name"] is just the
+			// tenant's human-readable label and isn't guaranteed to end in .odt/.docx at all. See
+			// contract_print.go's ContractPrint, which already does this correctly.
 			templatePath := templateRow["path"].String()
-			fileName := templateRow["name"].String()
 
 			reader, err := storage.Download(ctx, templatePath)
 			if err != nil {
@@ -396,7 +399,7 @@ func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.Disciplinary
 				"approved_by":       approvedByName,
 			}
 
-			mergedBytes, ok, err := mailmerge.Merge(fileName, originalBytes, fields)
+			mergedBytes, ok, err := mailmerge.Merge(templatePath, originalBytes, fields)
 			if err != nil {
 				return fmt.Errorf("template mailmerge failed: %w", err)
 			}
@@ -404,7 +407,7 @@ func (s *disciplinaryService) PrintPdf(ctx context.Context, req *v1.Disciplinary
 				mergedBytes = originalBytes
 			}
 
-			pdfBytes, err = pdfconvert.ToPDF(ctx, fileName, mergedBytes)
+			pdfBytes, err = pdfconvert.ToPDF(ctx, templatePath, mergedBytes)
 			if err != nil {
 				return fmt.Errorf("template pdf conversion failed: %w", err)
 			}

@@ -5,14 +5,21 @@ import { Employee } from "@/types/workforce";
 import { formatDate } from "@/lib/utils";
 import { AlertOctagon, Plus, ShieldAlert, CheckCircle2, Loader2, AlertTriangle, Paperclip } from "lucide-react";
 import { useIssueDisciplinaryRecordMutation } from "@/hooks/useEmployeeMutations";
-import { useEmployeeDisciplinaryRecordsQuery } from "@/hooks/useEmployeeSubResources";
+import { useEmployeeDisciplinaryRecordsQuery, useDisciplinaryRecordDetailQuery } from "@/hooks/useEmployeeSubResources";
 import { CreateDisciplinaryRecordRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
+import DisciplinaryRecordDetailModal from "../modals/DisciplinaryRecordDetailModal";
 
 export default function DisciplinaryRecordsTab({ employee }: { employee: Employee }) {
   const { data, isLoading } = useEmployeeDisciplinaryRecordsQuery(employee.id);
   const issueDisciplinaryRecord = useIssueDisciplinaryRecordMutation();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+
+  const recordDetail = useDisciplinaryRecordDetailQuery(
+    employee.id,
+    selectedRecordId
+  );
 
   // Form State
   const [recordType, setRecordType] = useState<CreateDisciplinaryRecordRequest["record_type"]>("WRITTEN_WARNING");
@@ -110,7 +117,11 @@ export default function DisciplinaryRecordsTab({ employee }: { employee: Employe
           {records.map((rec) => {
             const needsScanToClose = (rec.type === "WRITTEN_WARNING" || rec.type === "SUSPENSION") && !rec.hasScan;
             return (
-              <div key={rec.id} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-2">
+              <div
+                key={rec.id}
+                onClick={() => setSelectedRecordId(rec.id)}
+                className="cursor-pointer bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-2 hover:border-rose-300 dark:hover:border-rose-800 transition-colors"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <AlertOctagon className="w-4 h-4 text-rose-400" />
@@ -249,6 +260,16 @@ export default function DisciplinaryRecordsTab({ employee }: { employee: Employe
             </div>
           </form>
         </div>
+      )}
+      {selectedRecordId && (
+        <DisciplinaryRecordDetailModal
+          employeeId={employee.id}
+          employee={employee}
+          record={records.find((r) => r.id === selectedRecordId)!}
+          detail={recordDetail.data}
+          isOpen={!!selectedRecordId}
+          onClose={() => setSelectedRecordId(null)}
+        />
       )}
     </div>
   );

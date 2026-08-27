@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { X } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
@@ -42,17 +42,6 @@ export default function Modal({
 
   // Lock background scroll when open
   useScrollLock(isOpen);
-
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -123,7 +112,7 @@ export default function Modal({
                 type="button"
                 onClick={onClose}
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
-                title="Close (Esc)"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>

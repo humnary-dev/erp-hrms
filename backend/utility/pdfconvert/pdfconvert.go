@@ -19,6 +19,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 )
 
 // MaxConversionDuration bounds how long a single conversion may run before being killed — an
@@ -97,4 +100,40 @@ func ToPDF(ctx context.Context, filename string, content []byte) ([]byte, error)
 		return nil, fmt.Errorf("pdfconvert: read converted PDF: %w", err)
 	}
 	return out, nil
+}
+
+// MergePDFs concatenates multiple PDF byte slices into a single PDF byte slice using pdfcpu.
+// If pdfByteSlices has length 1, it returns the slice directly without unnecessary re-processing.
+func MergePDFs(pdfByteSlices [][]byte) ([]byte, error) {
+	if len(pdfByteSlices) == 0 {
+		return nil, fmt.Errorf("pdfconvert: no PDFs to merge")
+	}
+	if len(pdfByteSlices) == 1 {
+		return pdfByteSlices[0], nil
+	}
+
+	nonEmpty := make([][]byte, 0, len(pdfByteSlices))
+	for _, b := range pdfByteSlices {
+		if len(b) > 0 {
+			nonEmpty = append(nonEmpty, b)
+		}
+	}
+	if len(nonEmpty) == 0 {
+		return nil, fmt.Errorf("pdfconvert: all provided PDF byte slices were empty")
+	}
+	if len(nonEmpty) == 1 {
+		return nonEmpty[0], nil
+	}
+
+	readers := make([]io.ReadSeeker, 0, len(nonEmpty))
+	for _, b := range nonEmpty {
+		readers = append(readers, bytes.NewReader(b))
+	}
+
+	var out bytes.Buffer
+	conf := model.NewDefaultConfiguration()
+	if err := api.MergeRaw(readers, &out, false, conf); err != nil {
+		return nil, fmt.Errorf("pdfconvert: merge pdfs failed: %w", err)
+	}
+	return out.Bytes(), nil
 }

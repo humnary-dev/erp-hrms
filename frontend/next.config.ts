@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 /**
  * The real backend (backend/internal/cmd/cmd.go) has no CORS middleware anywhere in its
@@ -14,4 +15,6 @@ import type { NextConfig } from "next";
  */
 const nextConfig: NextConfig = {};
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin();
+
+export default withNextIntl(nextConfig);

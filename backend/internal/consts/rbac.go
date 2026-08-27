@@ -17,22 +17,30 @@ package consts
 // (middleware.RBAC's default-deny), which is what "no accidental open endpoint" (§8) requires.
 var RoutePermissions = map[string][]string{
 	// Employee Registry
-	"GET:/api/v1/workforce/employees":                           {RoleHRAdmin, RoleHROfficer, RolePayrollManager, RoleSystemAdmin},
-	"POST:/api/v1/workforce/employees":                          {RoleHRAdmin, RoleHROfficer},
-	"GET:/api/v1/workforce/employees/:id":                       {RoleHRAdmin, RoleHROfficer, RoleSupervisor},
-	"PATCH:/api/v1/workforce/employees/:id":                     {RoleHRAdmin, RoleHROfficer},
-	"POST:/api/v1/workforce/employees/:id/terminate":            {RoleHRAdmin},
-	"POST:/api/v1/workforce/employees/:id/reinstate":            {RoleHRAdmin},
-	"POST:/api/v1/workforce/employees/bulk-import":              {RoleHRAdmin},
-	"GET:/api/v1/workforce/employees/bulk-import/:jobId":        {RoleHRAdmin},
-	"GET:/api/v1/workforce/employees/duplicates":                {RoleHRAdmin},
-	"POST:/api/v1/workforce/employees/duplicates/:id/resolve":   {RoleHRAdmin},
-	"GET:/api/v1/workforce/employees/export":                    {RoleHRAdmin}, // §8: bulk export requires HR_ADMIN role + reason code
-	"POST:/api/v1/workforce/employees/export":                   {RoleHRAdmin},
-	"DELETE:/api/v1/workforce/employees/:id/pii":                {RoleHRAdmin, RoleSystemAdmin},
-	"POST:/api/v1/workforce/employees/:id/biometric-enrollment": {RoleHRAdmin, RoleHROfficer},
-	"POST:/api/v1/workforce/employees/:id/photo":                {RoleHRAdmin, RoleHROfficer},  // mirrors PATCH /employees/:id
-	"GET:/api/v1/workforce/employees/:id/photo":                 {RoleHRAdmin, RoleSupervisor}, // mirrors GET /employees/:id
+	"GET:/api/v1/workforce/employees":                         {RoleHRAdmin, RoleHROfficer, RolePayrollManager, RoleSystemAdmin},
+	"POST:/api/v1/workforce/employees":                        {RoleHRAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/employees/:id":                     {RoleHRAdmin, RoleHROfficer, RoleSupervisor},
+	"PATCH:/api/v1/workforce/employees/:id":                   {RoleHRAdmin, RoleHROfficer},
+	"PATCH:/api/v1/workforce/employees/:id/national-id":       {RoleHRAdmin, RoleHROfficer}, // backfill national_id from a confirmed doc upload — mirrors PATCH /employees/:id
+	"POST:/api/v1/workforce/employees/:id/terminate":          {RoleHRAdmin},
+	"POST:/api/v1/workforce/employees/:id/reinstate":          {RoleHRAdmin},
+	"POST:/api/v1/workforce/employees/bulk-import":            {RoleHRAdmin},
+	"GET:/api/v1/workforce/employees/bulk-import/:jobId":      {RoleHRAdmin},
+	"GET:/api/v1/workforce/employees/duplicates":              {RoleHRAdmin},
+	"POST:/api/v1/workforce/employees/duplicates/:id/resolve": {RoleHRAdmin},
+	"GET:/api/v1/workforce/employees/export":                  {RoleHRAdmin}, // §8: bulk export requires HR_ADMIN role + reason code
+	// ID Card is a lower-sensitivity roster document — same role set as the disciplinary/evaluation
+	// print actions. Labor Ministry / NSSF Form carry national ID + NSSF number (compliance PII),
+	// gated as tightly as PII erase (HR_ADMIN, SYSTEM_ADMIN only) per
+	// todos/Employee_List_Actions_Dropdown_Wire_Report_Generation_backend_frontend.md's recommendation.
+	"POST:/api/v1/workforce/employees/id-card/print":                          {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
+	"POST:/api/v1/workforce/employees/:id/labor-ministry-certification/print": {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/workforce/employees/:id/nssf-form/print":                    {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/workforce/employees/export":                                 {RoleHRAdmin},
+	"DELETE:/api/v1/workforce/employees/:id/pii":                              {RoleHRAdmin, RoleSystemAdmin},
+	"POST:/api/v1/workforce/employees/:id/biometric-enrollment":               {RoleHRAdmin, RoleHROfficer},
+	"POST:/api/v1/workforce/employees/:id/photo":                              {RoleHRAdmin, RoleHROfficer},  // mirrors PATCH /employees/:id
+	"GET:/api/v1/workforce/employees/:id/photo":                               {RoleHRAdmin, RoleSupervisor}, // mirrors GET /employees/:id
 
 	// Employee Code Settings
 	"GET:/api/v1/workforce/settings/employee-code-config": {RoleHRAdmin, RoleSystemAdmin},
@@ -45,6 +53,7 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/employees/:id/contracts":                     {RoleHRAdmin},
 	"POST:/api/v1/workforce/employees/:id/contracts":                    {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/:id/contracts/:contractId/print":   {RoleHRAdmin},
+	"POST:/api/v1/workforce/employees/contracts/print-merged":           {RoleHRAdmin, RoleSystemAdmin},
 	"GET:/api/v1/workforce/employees/:id/payment-settings":              {RoleHRAdmin, RolePayrollManager},
 	"POST:/api/v1/workforce/employees/:id/payment-settings":             {RoleHRAdmin},
 	"PATCH:/api/v1/workforce/employees/:id/payment-settings/:settingId": {RoleHRAdmin},
@@ -69,7 +78,7 @@ var RoutePermissions = map[string][]string{
 	"GET:/api/v1/workforce/positions":                                   {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/skills":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/grades":                                      {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
-	"GET:/api/v1/workforce/nationalities":                                {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/nationalities":                               {RoleHRAdmin, RoleSystemAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employment-contracts":                        {RoleHRAdmin, RoleSystemAdmin, RolePayrollManager, RoleHROfficer},
 	"POST:/api/v1/workforce/employment-contracts":                       {RoleHRAdmin, RoleSystemAdmin},
 	"PATCH:/api/v1/workforce/employment-contracts/:id":                  {RoleHRAdmin, RoleSystemAdmin},
@@ -78,6 +87,7 @@ var RoutePermissions = map[string][]string{
 	// Documents
 	"GET:/api/v1/workforce/employees/:id/documents":                 {RoleHRAdmin, RoleHROfficer},
 	"POST:/api/v1/workforce/employees/:id/documents":                {RoleHRAdmin, RoleHROfficer},
+	"POST:/api/v1/workforce/employees/:id/documents/detect":         {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/documents/:docId/verify": {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/:id/documents/:docId/download": {RoleHRAdmin, RoleHROfficer},
 
@@ -217,10 +227,10 @@ var RoutePermissions = map[string][]string{
 
 	// User Preferences — self-service profile + avatar (every authenticated user manages their own;
 	// GET/PATCH pair kept symmetric per the route-permission convention)
-	"GET:/api/v1/workforce/users/me":          AllRoles,
-	"PATCH:/api/v1/workforce/users/me":        AllRoles,
-	"POST:/api/v1/workforce/users/me/avatar":  AllRoles,
-	"GET:/api/v1/workforce/users/me/avatar":   AllRoles,
+	"GET:/api/v1/workforce/users/me":         AllRoles,
+	"PATCH:/api/v1/workforce/users/me":       AllRoles,
+	"POST:/api/v1/workforce/users/me/avatar": AllRoles,
+	"GET:/api/v1/workforce/users/me/avatar":  AllRoles,
 
 	// In-App Notifications & Role Routing Rules
 	"GET:/api/v1/workforce/notifications":                AllRoles,

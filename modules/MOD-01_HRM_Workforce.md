@@ -978,7 +978,7 @@ fields          string    comma-separated field projection (e.g. "id,full_name,g
   - A `tbl_termination` row must be created in the same transaction (Section 3.9), with:
     - `termination_date` — required
     - `termination_type` — required (`RESIGNED` / `TERMINATED` / `ABANDONMENT`)
-    - `termination_reason` — required (min 20 characters)
+    - `termination_reason` — required (min 10 characters)
   - System publishes `EMPLOYEE_TERMINATED` event (consumed by MOD-04 Payroll for final settlement)
   - System publishes `EMPLOYEE_TERMINATED` event (consumed by MOD-02 Roster to remove from future shifts)
   - Badge number is flagged as inactive in T&A (MOD-03) but NOT reassigned for 1 year

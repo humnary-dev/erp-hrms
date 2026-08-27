@@ -3,6 +3,7 @@ package crypto
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -11,6 +12,8 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
+	"github.com/aws/aws-sdk-go-v2/service/kms/types"
+	"github.com/gogf/gf/v2/frame/g"
 )
 
 // KMSDataKeyProvider unwraps a pre-generated, KMS-wrapped Data-Encryption-Key on first use and
@@ -109,7 +112,20 @@ func (p *KMSDataKeyProvider) DataKey(ctx context.Context) ([]byte, error) {
 			p.plaintext = blob
 			return p.plaintext, nil
 		}
-		return nil, fmt.Errorf("crypto: KMS unwrap of DEK failed: %w", err)
+		// LocalStack's Community build doesn't actually persist KMS state across container
+		// restarts (confirmed empirically — PERSISTENCE=1 + a mounted volume still lose the alias
+		// on restart), so "the alias is gone" is the expected, recurring steady state in dev, not
+		// an exceptional one-off. Auto-heal instead of failing every request: only for APP_ENV=dev
+		// pointed at a non-default (LocalStack) endpoint — never against real AWS KMS.
+		if os.Getenv("APP_ENV") == "dev" && os.Getenv("KMS_ENDPOINT") != "" {
+			plaintext, bootErr := p.bootstrapDevDataKey(ctx)
+			if bootErr == nil && len(plaintext) == 32 {
+				g.Log().Warningf(ctx, "crypto: KMS alias %s not found (LocalStack reset) — auto-provisioned a fresh dev data key; values encrypted under the previous key are no longer decryptable, which is expected for local dev data", p.keyAlias)
+				p.plaintext = plaintext
+				return p.plaintext, nil
+			}
+		}
+		return nil, fmt.Errorf("crypto: KMS unwrap of DEK failed (run 'go run ./hack/kms-bootstrap' and update KMS_WRAPPED_DEK in .env if LocalStack was reset): %w", err)
 	}
 	if len(out.Plaintext) != 32 {
 		return nil, fmt.Errorf("crypto: unwrapped DEK is %d bytes, want 32 (AES-256)", len(out.Plaintext))
@@ -117,4 +133,44 @@ func (p *KMSDataKeyProvider) DataKey(ctx context.Context) ([]byte, error) {
 
 	p.plaintext = out.Plaintext
 	return p.plaintext, nil
+}
+
+// bootstrapDevDataKey mirrors hack/kms-bootstrap's find-or-create logic in-process: reuse the
+// alias's key if it (surprisingly) still exists, otherwise create a key + alias, then mint a fresh
+// data key under it. Only ever invoked from the dev-only, non-default-endpoint gate in DataKey.
+func (p *KMSDataKeyProvider) bootstrapDevDataKey(ctx context.Context) ([]byte, error) {
+	var keyID string
+	describeOut, err := p.client.DescribeKey(ctx, &kms.DescribeKeyInput{KeyId: aws.String(p.keyAlias)})
+	if err == nil {
+		keyID = aws.ToString(describeOut.KeyMetadata.KeyId)
+	} else {
+		var notFound *types.NotFoundException
+		if !errors.As(err, &notFound) {
+			return nil, fmt.Errorf("describe key %s: %w", p.keyAlias, err)
+		}
+		createOut, err := p.client.CreateKey(ctx, &kms.CreateKeyInput{
+			Description: aws.String("HRMS Workforce module — PII field envelope encryption (dev, auto-provisioned)"),
+			KeyUsage:    types.KeyUsageTypeEncryptDecrypt,
+			KeySpec:     types.KeySpecSymmetricDefault,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("create key: %w", err)
+		}
+		keyID = aws.ToString(createOut.KeyMetadata.KeyId)
+		if _, err := p.client.CreateAlias(ctx, &kms.CreateAliasInput{
+			AliasName:   aws.String(p.keyAlias),
+			TargetKeyId: aws.String(keyID),
+		}); err != nil {
+			return nil, fmt.Errorf("create alias %s: %w", p.keyAlias, err)
+		}
+	}
+
+	dataKey, err := p.client.GenerateDataKey(ctx, &kms.GenerateDataKeyInput{
+		KeyId:   aws.String(keyID),
+		KeySpec: types.DataKeySpecAes256,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("generate data key: %w", err)
+	}
+	return dataKey.Plaintext, nil
 }

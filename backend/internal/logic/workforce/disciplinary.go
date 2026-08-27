@@ -240,10 +240,9 @@ func UpdateDisciplinaryStatus(ctx context.Context, recordID, newStatus, resoluti
 	if resolutionNotes != "" {
 		update["resolution_notes"] = resolutionNotes
 	}
-	if resolvedBy != "" {
-		update["resolved_by"] = resolvedBy
-		update["resolved_at"] = resolvedAt
-	}
+	// Fix: ignore client-supplied resolvedBy and use acting user
+	update["resolved_by"] = reqctx.UserID(ctx)
+	update["resolved_at"] = resolvedAt
 	if _, err := dbkit.Model(ctx, "employee_disciplinary_records").Where("id", recordID).Data(update).Update(); err != nil {
 		return fmt.Errorf("disciplinary: update status: %w", err)
 	}
@@ -263,6 +262,29 @@ func UpdateDisciplinaryStatus(ctx context.Context, recordID, newStatus, resoluti
 		}
 		return notify.Dispatch(ctx, consts.EventDisciplinaryRecordResolved, "Disciplinary record closed",
 			recordType+" record closed", employeeID)
+	}
+	return nil
+}
+
+func ApproveDisciplinaryRecord(ctx context.Context, recordID string) error {
+	record, err := dbkit.Model(ctx, "employee_disciplinary_records").Where("id", recordID).One()
+	if err != nil {
+		return fmt.Errorf("disciplinary: load record: %w", err)
+	}
+	if record.IsEmpty() {
+		return fmt.Errorf("disciplinary: record %s not found", recordID)
+	}
+	employeeID := record["employee_id"].String()
+
+	if _, err := dbkit.Model(ctx, "employee_disciplinary_records").Where("id", recordID).Data(g.Map{
+		"approved_by": reqctx.UserID(ctx),
+		"approved_at": time.Now(),
+	}).Update(); err != nil {
+		return fmt.Errorf("disciplinary: approve record: %w", err)
+	}
+
+	if err := audit.LogRecordAction(ctx, employeeID, consts.AuditActionDisciplinaryRecordUpdate, "record approved"); err != nil {
+		return err
 	}
 	return nil
 }

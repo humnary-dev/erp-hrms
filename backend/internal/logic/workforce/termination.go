@@ -18,7 +18,7 @@ import (
 )
 
 // MinTerminationReasonLength is §5.4's floor on termination_reason.
-const MinTerminationReasonLength = 20
+const MinTerminationReasonLength = 10
 
 const (
 	TerminationTypeResigned    = "RESIGNED"
