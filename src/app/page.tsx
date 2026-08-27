@@ -6,14 +6,17 @@ export default function HomePage() {
       <section className="home-hero">
         <div>
           <p className="brand">Humnary</p>
-          <h1>HRMS employee edits with verified audit trails.</h1>
+          <h1>HRMS for edits, audit trails, and offboarding.</h1>
           <p className="lede">
-            Detect field changes on edit, auto-fill the audit trail, and verify
-            every update against detection.
+            Manage employee changes with verified audit trails, and track
+            terminations across the offboarding board.
           </p>
           <div className="home-actions">
             <Link className="btn-primary" href="/employees">
-              Open employee directory
+              Employee directory
+            </Link>
+            <Link className="btn-ghost" href="/terminations">
+              Termination board
             </Link>
           </div>
         </div>

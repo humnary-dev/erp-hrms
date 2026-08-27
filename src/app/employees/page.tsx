@@ -13,6 +13,11 @@ export default async function EmployeesPage() {
           Open an employee to edit profile fields. Changes are detected and
           auto-fill a verified audit trail.
         </p>
+        <p className="directory-nav">
+          <Link className="table-link" href="/terminations">
+            Open termination board
+          </Link>
+        </p>
       </header>
 
       <div className="directory-table-wrap">

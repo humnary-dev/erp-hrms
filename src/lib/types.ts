@@ -92,3 +92,67 @@ export interface UpdateEmployeeResult {
   auditTrail: AuditTrailEntry;
   detectedChanges: FieldChange[];
 }
+
+/** Kanban stages for the employee termination board. */
+export type TerminationStage =
+  | "requested"
+  | "notice"
+  | "clearance"
+  | "exit_interview"
+  | "completed";
+
+export const TERMINATION_STAGES: TerminationStage[] = [
+  "requested",
+  "notice",
+  "clearance",
+  "exit_interview",
+  "completed",
+];
+
+export const TERMINATION_STAGE_LABELS: Record<TerminationStage, string> = {
+  requested: "Requested",
+  notice: "Notice period",
+  clearance: "Clearance",
+  exit_interview: "Exit interview",
+  completed: "Completed",
+};
+
+export type TerminationReason =
+  | "resignation"
+  | "end_of_contract"
+  | "redundancy"
+  | "performance"
+  | "mutual_agreement";
+
+export const TERMINATION_REASON_LABELS: Record<TerminationReason, string> = {
+  resignation: "Resignation",
+  end_of_contract: "End of contract",
+  redundancy: "Redundancy",
+  performance: "Performance",
+  mutual_agreement: "Mutual agreement",
+};
+
+export interface TerminationCase {
+  id: string;
+  employeeId: string;
+  stage: TerminationStage;
+  reason: TerminationReason;
+  requestedBy: string;
+  lastWorkingDay: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Board card: termination case joined with employee display fields. */
+export interface TerminationBoardItem extends TerminationCase {
+  employeeCode: string;
+  employeeName: string;
+  department: string;
+  jobTitle: string;
+}
+
+export interface MoveTerminationResult {
+  item: TerminationBoardItem;
+  previousStage: TerminationStage;
+}
