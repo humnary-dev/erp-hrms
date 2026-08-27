@@ -3,12 +3,15 @@ package workforce
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/google/uuid"
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
+	"github.com/factoryhrms/hrms-backend/internal/audit"
+	"github.com/factoryhrms/hrms-backend/internal/consts"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 )
@@ -71,7 +74,8 @@ func (s *positionCompensationService) JobHistoryCreate(ctx context.Context, req 
 		if err != nil {
 			return fmt.Errorf("add job history: %w", err)
 		}
-		return nil
+		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionUpdate,
+			fmt.Sprintf("job history added: id=%s company=%s", id, req.CompanyName))
 	})
 	if err != nil {
 		return nil, err
@@ -81,18 +85,39 @@ func (s *positionCompensationService) JobHistoryCreate(ctx context.Context, req 
 
 func (s *positionCompensationService) JobHistoryPatch(ctx context.Context, req *v1.JobHistoryPatchReq) (*v1.JobHistoryPatchRes, error) {
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		before, err := dbkit.Model(ctx, "tbl_employee_job_history").
+			Where("id", req.JobHistoryID).Where("employee_id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("job history patch: load current: %w", err)
+		}
+		if before.IsEmpty() {
+			return apierr.NotFound("job history entry not found")
+		}
+
 		patch := g.Map{}
+		newValues := map[string]any{}
 		if req.CompanyName != nil {
 			patch["company_name"] = *req.CompanyName
+			newValues["job_history.company_name"] = *req.CompanyName
 		}
 		if req.EmploymentYear != nil {
 			patch["employment_year"] = *req.EmploymentYear
+			newValues["job_history.employment_year"] = *req.EmploymentYear
 		}
 		if len(patch) == 0 {
 			return apierr.Validation("no fields to update")
 		}
-		_, err := dbkit.Model(ctx, "tbl_employee_job_history").Where("id", req.JobHistoryID).Where("employee_id", req.ID).Data(patch).Update()
-		return err
+		if _, err := dbkit.Model(ctx, "tbl_employee_job_history").
+			Where("id", req.JobHistoryID).Where("employee_id", req.ID).Data(patch).Update(); err != nil {
+			return err
+		}
+
+		oldValues := map[string]any{}
+		for auditField := range newValues {
+			col := strings.TrimPrefix(auditField, "job_history.")
+			oldValues[auditField] = before[col].String()
+		}
+		return audit.DiffAndLog(ctx, req.ID, oldValues, newValues, "job_history_id="+req.JobHistoryID)
 	})
 	if err != nil {
 		return nil, err
@@ -102,8 +127,20 @@ func (s *positionCompensationService) JobHistoryPatch(ctx context.Context, req *
 
 func (s *positionCompensationService) JobHistoryDelete(ctx context.Context, req *v1.JobHistoryDeleteReq) (*v1.JobHistoryDeleteRes, error) {
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_job_history").Where("id", req.JobHistoryID).Where("employee_id", req.ID).Delete()
-		return err
+		before, err := dbkit.Model(ctx, "tbl_employee_job_history").
+			Where("id", req.JobHistoryID).Where("employee_id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("job history delete: load current: %w", err)
+		}
+		if before.IsEmpty() {
+			return apierr.NotFound("job history entry not found")
+		}
+		if _, err := dbkit.Model(ctx, "tbl_employee_job_history").
+			Where("id", req.JobHistoryID).Where("employee_id", req.ID).Delete(); err != nil {
+			return err
+		}
+		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionUpdate,
+			fmt.Sprintf("job history removed: id=%s company=%s", req.JobHistoryID, before["company_name"].String()))
 	})
 	if err != nil {
 		return nil, err

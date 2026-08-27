@@ -9,6 +9,8 @@ import (
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
+	"github.com/factoryhrms/hrms-backend/internal/audit"
+	"github.com/factoryhrms/hrms-backend/internal/consts"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 )
@@ -64,7 +66,8 @@ func (s *positionCompensationService) EmployeeUnionCreate(ctx context.Context, r
 		if err != nil {
 			return fmt.Errorf("add union membership: %w", err)
 		}
-		return nil
+		return audit.LogRecordAction(ctx, req.ID, consts.AuditActionUpdate,
+			fmt.Sprintf("union membership added: id=%s union_id=%s", id, req.UnionID))
 	})
 	if err != nil {
 		return nil, err
@@ -77,9 +80,22 @@ func (s *positionCompensationService) EmployeeUnionPatch(ctx context.Context, re
 		if req.IsActive == nil {
 			return apierr.Validation("no fields to update")
 		}
-		_, err := dbkit.Model(ctx, "tbl_employee_union").Where("id", req.MembershipID).Where("employee_id", req.ID).
-			Data(g.Map{"dis_active": *req.IsActive}).Update()
-		return err
+		before, err := dbkit.Model(ctx, "tbl_employee_union").
+			Where("id", req.MembershipID).Where("employee_id", req.ID).One()
+		if err != nil {
+			return fmt.Errorf("union patch: load current: %w", err)
+		}
+		if before.IsEmpty() {
+			return apierr.NotFound("union membership not found")
+		}
+		if _, err := dbkit.Model(ctx, "tbl_employee_union").Where("id", req.MembershipID).Where("employee_id", req.ID).
+			Data(g.Map{"dis_active": *req.IsActive}).Update(); err != nil {
+			return err
+		}
+		return audit.DiffAndLog(ctx, req.ID,
+			map[string]any{"union.is_active": before["dis_active"].String()},
+			map[string]any{"union.is_active": *req.IsActive},
+			"membership_id="+req.MembershipID)
 	})
 	if err != nil {
 		return nil, err

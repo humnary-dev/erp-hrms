@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
+	"github.com/factoryhrms/hrms-backend/internal/audit"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 	"github.com/factoryhrms/hrms-backend/utility/mailmerge"
@@ -499,13 +500,10 @@ func (s *positionCompensationService) ContractEvaluationMgmtDecision(ctx context
 				return err
 			}
 
-			// Update employee profile
-			_, _ = dbkit.Model(ctx, "employees").Where("id", empID).Data(g.Map{
-				"employment_contract_id": targetContractTypeID,
-				"basic_wage_monthly":     salary,
-				"updated_by":             reqctx.UserID(ctx),
-				"updated_at":             nowSQL(),
-			}).Update()
+			if err := syncEmployeeContractProfile(ctx, empID, targetContractTypeID, salary,
+				"contract evaluation mgmt decision: employment_contract_id/basic_wage_monthly synced"); err != nil {
+				return err
+			}
 		}
 
 		return nil
@@ -599,13 +597,10 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 			}
 			renewedIDs = append(renewedIDs, newID)
 
-			// Update employee profile
-			_, _ = dbkit.Model(ctx, "employees").Where("id", item.EmployeeID).Data(g.Map{
-				"employment_contract_id": targetTypeID,
-				"basic_wage_monthly":     basicSalary,
-				"updated_by":             userID,
-				"updated_at":             nowSQL(),
-			}).Update()
+			if err := syncEmployeeContractProfile(ctx, item.EmployeeID, targetTypeID, basicSalary,
+				"contract batch renew: employment_contract_id/basic_wage_monthly synced"); err != nil {
+				return err
+			}
 
 			_ = stage
 		}
@@ -767,13 +762,10 @@ func (s *positionCompensationService) ContractWorkerDecision(ctx context.Context
 				return err
 			}
 
-			// Update employee profile
-			_, _ = dbkit.Model(ctx, "employees").Where("id", empID).Data(g.Map{
-				"employment_contract_id": targetTypeID,
-				"basic_wage_monthly":     salary,
-				"updated_by":             reqctx.UserID(ctx),
-				"updated_at":             nowSQL(),
-			}).Update()
+			if err := syncEmployeeContractProfile(ctx, empID, targetTypeID, salary,
+				"worker accepted contract offer: employment_contract_id/basic_wage_monthly synced"); err != nil {
+				return err
+			}
 
 			// Update evaluation status
 			_, _ = dbkit.Model(ctx, "tbl_contract_evaluation").Where("id", req.ID).Data(g.Map{
@@ -1244,4 +1236,35 @@ func (s *positionCompensationService) ContractEvaluationPrintPdf(ctx context.Con
 		URL:              url,
 		ExpiresInSeconds: 30,
 	}, nil
+}
+
+// syncEmployeeContractProfile writes employment_contract_id + basic_wage_monthly onto the
+// employees row after a renewal/evaluation decision and DiffAndLog's both fields so those
+// employee-table changes aren't silent relative to PATCH /employees/:id.
+func syncEmployeeContractProfile(ctx context.Context, employeeID, contractTypeID string, basicWage float64, changeReason string) error {
+	before, err := dbkit.Model(ctx, "employees").Where("id", employeeID).One()
+	if err != nil {
+		return fmt.Errorf("sync employee contract profile: load: %w", err)
+	}
+	if before.IsEmpty() {
+		return fmt.Errorf("sync employee contract profile: employee not found")
+	}
+	if _, err := dbkit.Model(ctx, "employees").Where("id", employeeID).Data(g.Map{
+		"employment_contract_id": contractTypeID,
+		"basic_wage_monthly":     basicWage,
+		"updated_by":             reqctx.UserID(ctx),
+		"updated_at":             nowSQL(),
+	}).Update(); err != nil {
+		return fmt.Errorf("sync employee contract profile: update: %w", err)
+	}
+	return audit.DiffAndLog(ctx, employeeID,
+		map[string]any{
+			"employment_contract_id": before["employment_contract_id"].String(),
+			"basic_wage_monthly":     before["basic_wage_monthly"].String(),
+		},
+		map[string]any{
+			"employment_contract_id": contractTypeID,
+			"basic_wage_monthly":     basicWage,
+		},
+		changeReason)
 }

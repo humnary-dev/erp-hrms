@@ -9,6 +9,8 @@ import (
 
 	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
 	"github.com/factoryhrms/hrms-backend/internal/apierr"
+	"github.com/factoryhrms/hrms-backend/internal/audit"
+	"github.com/factoryhrms/hrms-backend/internal/consts"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 )
@@ -95,9 +97,14 @@ func (s *positionCompensationService) EmployeePaymentSettingEnd(ctx context.Cont
 		if row.IsEmpty() {
 			return apierr.NotFound("payment setting assignment not found")
 		}
-		_, err = dbkit.Model(ctx, "tbl_employee_payment_setting").Where("id", req.SettingID).
-			Data(g.Map{"valid_to": req.ValidTo}).Update()
-		return err
+		if _, err = dbkit.Model(ctx, "tbl_employee_payment_setting").Where("id", req.SettingID).
+			Data(g.Map{"valid_to": req.ValidTo}).Update(); err != nil {
+			return err
+		}
+		// AssignPaymentSetting already DiffAndLog's new assignments; ending one must leave a trail too.
+		return audit.LogFieldChange(ctx, req.ID, consts.AuditActionUpdate, "payment_setting",
+			row["value"].String(), "ended:"+req.ValidTo,
+			fmt.Sprintf("assignment %s ended (payment_setting_id=%s)", req.SettingID, row["payment_setting_id"].String()))
 	})
 	if err != nil {
 		return nil, err
