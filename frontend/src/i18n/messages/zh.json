@@ -37,10 +37,20 @@
     "coreModules": "核心模块",
     "expand": "展开侧边栏",
     "collapse": "收起侧边栏",
+    "expandModule": "展开模块",
+    "collapseModule": "收起模块",
     "activeTenant": "当前租户",
+    "sections": {
+      "people": "人员",
+      "contracts": "合同",
+      "organization": "组织",
+      "conductGrowth": "纪律与发展"
+    },
     "nav": {
       "coreShared": "共享主数据",
       "workforce": "员工主数据",
+      "employeeList": "员工列表",
+      "contractEvaluation": "评估与续签",
       "contracts": "合同评估与续签",
       "roster": "排班与轮班",
       "timeAttendance": "时间与考勤",

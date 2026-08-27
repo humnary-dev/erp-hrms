@@ -37,10 +37,20 @@
     "coreModules": "ម៉ូឌុលស្នូល",
     "expand": "ពង្រីករបារចំហៀង",
     "collapse": "បង្រួមរបារចំហៀង",
+    "expandModule": "ពង្រីកម៉ូឌុល",
+    "collapseModule": "បង្រួមម៉ូឌុល",
     "activeTenant": "អ្នកជួលសកម្ម",
+    "sections": {
+      "people": "បុគ្គលិក",
+      "contracts": "កិច្ចសន្យា",
+      "organization": "អង្គភាព",
+      "conductGrowth": "វិន័យ និងការអភិវឌ្ឍ"
+    },
     "nav": {
       "coreShared": "ម៉ាស្ទឺររួមគ្នា",
       "workforce": "ម៉ាស្ទឺរបុគ្គលិក",
+      "employeeList": "បញ្ជីបុគ្គលិក",
+      "contractEvaluation": "ការវាយតម្លៃ និងបន្ត",
       "contracts": "ការវាយតម្លៃ និងបន្តកិច្ចសន្យា",
       "roster": "តារាង និងវេន",
       "timeAttendance": "ពេលវេលា និងការចូលធ្វើការ",

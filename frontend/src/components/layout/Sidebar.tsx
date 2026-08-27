@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,16 +17,53 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Building,
-  FileText,
+  ChevronDown,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 
-const NAV_ITEMS = [
-  { navKey: "coreShared", href: "/core-shared", icon: Boxes, badge: "12 items" },
-  { navKey: "workforce", href: "/workforce", icon: Users, badge: "2,412" },
-  { navKey: "contracts", href: "/workforce/contracts", icon: FileText, badge: "Renew" },
+type NavItem = {
+  navKey: string;
+  href: string;
+  /** Action-queue badge only (renewals, etc.) — not vanity counts. */
+  badge?: string;
+};
+
+type NavSection = {
+  sectionKey: string;
+  items: NavItem[];
+};
+
+type NavModule = {
+  navKey: string;
+  /** Landing href when the module has no children, or default entry for the module root. */
+  href: string;
+  icon: LucideIcon;
+  badge?: string;
+  sections?: NavSection[];
+};
+
+const NAV_MODULES: NavModule[] = [
+  { navKey: "coreShared", href: "/core-shared", icon: Boxes },
+  {
+    navKey: "workforce",
+    href: "/workforce",
+    icon: Users,
+    sections: [
+      {
+        sectionKey: "people",
+        items: [{ navKey: "employeeList", href: "/workforce" }],
+      },
+      {
+        sectionKey: "contracts",
+        items: [{ navKey: "contractEvaluation", href: "/workforce/contracts", badge: "Renew" }],
+      },
+      // Organization / Conduct & growth sections omitted until real App Router pages exist
+      // (Terminations, Transfer, Disciplinary, Training) — do not add dead `#` children.
+    ],
+  },
   { navKey: "roster", href: "/roster", icon: CalendarDays, badge: "MOD-02" },
   { navKey: "timeAttendance", href: "#", icon: Clock, badge: "5 Anom" },
   { navKey: "payroll", href: "#", icon: CircleDollarSign },
@@ -35,11 +72,77 @@ const NAV_ITEMS = [
   { navKey: "essKiosk", href: "#", icon: Smartphone },
 ];
 
+function pathMatches(pathname: string, href: string): boolean {
+  if (!href || href === "#") return false;
+  if (pathname === href) return true;
+  return pathname.startsWith(href + "/");
+}
+
+/** Among siblings, the longest matching href wins so `/workforce/contracts` does not
+ *  also light up Employee List (`/workforce`). */
+function bestMatchingItem(pathname: string, items: NavItem[]): NavItem | null {
+  let best: NavItem | null = null;
+  for (const item of items) {
+    if (!pathMatches(pathname, item.href)) continue;
+    if (!best || item.href.length > best.href.length) best = item;
+  }
+  return best;
+}
+
+function allSectionItems(mod: NavModule): NavItem[] {
+  return (mod.sections ?? []).flatMap((s) => s.items);
+}
+
+function isModuleActive(pathname: string, mod: NavModule): boolean {
+  if (mod.sections?.length) {
+    return bestMatchingItem(pathname, allSectionItems(mod)) !== null;
+  }
+  return pathMatches(pathname, mod.href);
+}
+
+function isChildActive(pathname: string, mod: NavModule, item: NavItem): boolean {
+  const best = bestMatchingItem(pathname, allSectionItems(mod));
+  return best?.href === item.href;
+}
+
+function BadgePill({
+  badge,
+  active,
+  themeConfig,
+  compact,
+}: {
+  badge: string;
+  active?: boolean;
+  themeConfig: ReturnType<typeof useThemeConfig>["themeConfig"];
+  compact?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "font-mono font-medium rounded",
+        compact ? "text-[10px] px-1.5 py-0.5" : "text-[10px] px-1.5 py-0.5",
+        active
+          ? `${themeConfig.badgeBg} ${themeConfig.badgeText}`
+          : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+      )}
+    >
+      {badge}
+    </span>
+  );
+}
+
 export default function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations("sidebar");
   const { isSidebarCollapsed, toggleSidebarCollapsed } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
+  /** Manual expand/collapse override; `undefined` falls back to auto-open when the route is under the module. */
+  const [userOverride, setUserOverride] = useState<Record<string, boolean>>({});
+  const [flyoutKey, setFlyoutKey] = useState<string | null>(null);
+
+  const toggleExpanded = (navKey: string, currentlyOpen: boolean) => {
+    setUserOverride((prev) => ({ ...prev, [navKey]: !currentlyOpen }));
+  };
 
   return (
     <aside
@@ -83,8 +186,6 @@ export default function Sidebar() {
                 </p>
               </div>
             </div>
-
-            {/* Collapse Icon Button */}
             <button
               onClick={toggleSidebarCollapsed}
               title={t("collapse")}
@@ -97,7 +198,6 @@ export default function Sidebar() {
         )}
       </div>
 
-      {/* Navigation Links */}
       <nav className={cn("flex-1 py-3 space-y-1 overflow-y-auto", isSidebarCollapsed ? "px-2" : "px-3")}>
         {!isSidebarCollapsed && (
           <div className="px-2 pb-1.5 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -105,83 +205,210 @@ export default function Sidebar() {
           </div>
         )}
 
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href) && item.href !== "#";
-          const Icon = item.icon;
-          const label = t(`nav.${item.navKey}`);
+        {NAV_MODULES.map((mod) => {
+          const Icon = mod.icon;
+          const label = t(`nav.${mod.navKey}`);
+          const moduleActive = isModuleActive(pathname, mod);
+          const hasChildren = Boolean(mod.sections?.length);
+          const isOpen = userOverride[mod.navKey] ?? moduleActive;
 
           if (isSidebarCollapsed) {
             return (
-              <div key={item.navKey} className="relative group flex justify-center">
+              <div
+                key={mod.navKey}
+                className="relative flex justify-center"
+                onMouseEnter={() => setFlyoutKey(mod.navKey)}
+                onMouseLeave={() => setFlyoutKey((k) => (k === mod.navKey ? null : k))}
+              >
                 <Link
-                  href={item.href}
+                  href={mod.href}
                   className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
-                    isActive
+                    moduleActive
                       ? `${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent} shadow-2xs`
                       : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/80"
                   )}
+                  aria-label={label}
                 >
-                  <Icon className={cn("w-4 h-4", isActive ? themeConfig.textAccent : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200")} />
+                  <Icon
+                    className={cn(
+                      "w-4 h-4",
+                      moduleActive
+                        ? themeConfig.textAccent
+                        : "text-slate-400 dark:text-slate-500"
+                    )}
+                  />
                 </Link>
 
-                {/* Floating Tooltip in Mini Mode */}
-                <div className="fixed left-16 ml-2 z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 py-1.5 px-3 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap flex items-center gap-2">
-                  <span>{label}</span>
-                  {item.badge && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-700 dark:bg-slate-700 text-slate-200">
-                      {item.badge}
-                    </span>
-                  )}
-                </div>
+                {flyoutKey === mod.navKey && (
+                  hasChildren ? (
+                  <div className="fixed left-16 ml-1 z-50 py-2 min-w-[200px] max-w-[260px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-medium rounded-xl shadow-xl border border-slate-200 dark:border-slate-700">
+                    <div className="px-3 pb-1.5 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between gap-2">
+                      <span className="truncate">{label}</span>
+                      {mod.badge && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          {mod.badge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="px-1.5 space-y-2">
+                      {mod.sections!.map((section) => (
+                        <div key={section.sectionKey}>
+                          <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            {t(`sections.${section.sectionKey}`)}
+                          </div>
+                          <div className="space-y-0.5">
+                            {section.items.map((item) => {
+                              const childActive = isChildActive(pathname, mod, item);
+                              return (
+                                <Link
+                                  key={item.navKey}
+                                  href={item.href}
+                                  onClick={() => setFlyoutKey(null)}
+                                  className={cn(
+                                    "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg transition-colors",
+                                    childActive
+                                      ? `${themeConfig.bgSoft} ${themeConfig.textAccent}`
+                                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                  )}
+                                >
+                                  <span className="truncate">{t(`nav.${item.navKey}`)}</span>
+                                  {item.badge && (
+                                    <BadgePill badge={item.badge} active={childActive} themeConfig={themeConfig} />
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  ) : (
+                  <div className="fixed left-16 ml-2 z-50 pointer-events-none py-1.5 px-3 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap flex items-center gap-2">
+                    <span>{label}</span>
+                    {mod.badge && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">
+                        {mod.badge}
+                      </span>
+                    )}
+                  </div>
+                  )
+                )}
               </div>
             );
           }
 
-          return (
-            <Link
-              key={item.navKey}
-              href={item.href}
-              className={cn(
-                "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors group",
-                isActive
-                  ? `${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-              )}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Icon
-                  className={cn(
-                    "w-4 h-4 shrink-0 transition-colors",
-                    isActive ? themeConfig.textAccent : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300"
-                  )}
-                />
-                <span className="truncate">{label}</span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {item.badge && (
-                  <span
-                    className={cn(
-                      "text-[10px] px-1.5 py-0.5 rounded font-mono font-medium",
-                      isActive
-                        ? `${themeConfig.badgeBg} ${themeConfig.badgeText}`
-                        : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                    )}
-                  >
-                    {item.badge}
-                  </span>
+          if (!hasChildren) {
+            return (
+              <Link
+                key={mod.navKey}
+                href={mod.href}
+                className={cn(
+                  "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors group",
+                  moduleActive
+                    ? `${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                 )}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={cn(
+                      "w-4 h-4 shrink-0 transition-colors",
+                      moduleActive
+                        ? themeConfig.textAccent
+                        : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300"
+                    )}
+                  />
+                  <span className="truncate">{label}</span>
+                </div>
+                {mod.badge && <BadgePill badge={mod.badge} active={moduleActive} themeConfig={themeConfig} />}
+              </Link>
+            );
+          }
+
+          return (
+            <div key={mod.navKey} className="space-y-0.5">
+              <div
+                className={cn(
+                  "flex items-center rounded-lg text-xs font-medium transition-colors group",
+                  moduleActive
+                    ? `${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                )}
+              >
+                <Link
+                  href={mod.href}
+                  className="flex flex-1 items-center gap-2.5 min-w-0 px-3 py-2 rounded-lg"
+                >
+                  <Icon
+                    className={cn(
+                      "w-4 h-4 shrink-0",
+                      moduleActive
+                        ? themeConfig.textAccent
+                        : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300"
+                    )}
+                  />
+                  <span className="truncate">{label}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => toggleExpanded(mod.navKey, isOpen)}
+                  aria-expanded={isOpen}
+                  aria-label={isOpen ? t("collapseModule") : t("expandModule")}
+                  className="px-2 py-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <ChevronDown
+                    className={cn("w-3.5 h-3.5 transition-transform", isOpen && "rotate-180")}
+                  />
+                </button>
               </div>
-            </Link>
+
+              {isOpen && (
+                <div className="ml-3 pl-3 border-l border-slate-200 dark:border-slate-700 space-y-2 py-1">
+                  {mod.sections!.map((section) => (
+                    <div key={section.sectionKey} className="space-y-0.5">
+                      <div className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        {t(`sections.${section.sectionKey}`)}
+                      </div>
+                      {section.items.map((item) => {
+                        const childActive = isChildActive(pathname, mod, item);
+                        return (
+                          <Link
+                            key={item.navKey}
+                            href={item.href}
+                            className={cn(
+                              "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                              childActive
+                                ? `${themeConfig.bgSoft} ${themeConfig.textAccent}`
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                            )}
+                          >
+                            <span className="truncate">{t(`nav.${item.navKey}`)}</span>
+                            {item.badge && (
+                              <BadgePill badge={item.badge} active={childActive} themeConfig={themeConfig} />
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>
 
-      {/* Footer */}
-      <div className={cn("p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40", isSidebarCollapsed ? "flex justify-center" : "")}>
+      <div
+        className={cn(
+          "p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40",
+          isSidebarCollapsed ? "flex justify-center" : ""
+        )}
+      >
         {isSidebarCollapsed ? (
           <div
-            title="Active Tenant: VN-Factory-Plant-01"
+            title={t("activeTenant")}
             className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
           >
             <Building className="w-4 h-4" />
@@ -198,7 +425,8 @@ export default function Sidebar() {
             </div>
             <button
               onClick={toggleSidebarCollapsed}
-              title="Mini Sidebar mode"
+              title={t("collapse")}
+              aria-label={t("collapse")}
               className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />

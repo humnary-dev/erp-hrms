@@ -37,10 +37,20 @@
     "coreModules": "Core Modules",
     "expand": "Expand sidebar",
     "collapse": "Collapse to Mini Sidebar",
+    "expandModule": "Expand module",
+    "collapseModule": "Collapse module",
     "activeTenant": "Active Tenant",
+    "sections": {
+      "people": "People",
+      "contracts": "Contracts",
+      "organization": "Organization",
+      "conductGrowth": "Conduct & growth"
+    },
     "nav": {
       "coreShared": "Core-Shared Master",
       "workforce": "Workforce Master",
+      "employeeList": "Employee List",
+      "contractEvaluation": "Evaluation & Renewal",
       "contracts": "Contract Evaluation & Renewal",
       "roster": "Roster & Shift",
       "timeAttendance": "Time & Attendance",
