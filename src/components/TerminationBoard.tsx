@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  startTransition,
-  useOptimistic,
-  useState,
-  useTransition,
-} from "react";
+import { useState, useTransition } from "react";
 import {
   TERMINATION_REASON_LABELS,
   TERMINATION_STAGE_LABELS,
@@ -24,10 +19,6 @@ function stageIndex(stage: TerminationStage): number {
 
 export function TerminationBoard({ initialItems }: Props) {
   const [items, setItems] = useState(initialItems);
-  const [optimisticItems, addOptimistic] = useOptimistic(
-    items,
-    (_current: TerminationBoardItem[], next: TerminationBoardItem[]) => next,
-  );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startSave] = useTransition();
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -37,15 +28,18 @@ export function TerminationBoard({ initialItems }: Props) {
     if (!current || current.stage === stage) return;
 
     setError(null);
-    const optimisticNext = items.map((item) =>
-      item.id === id ? { ...item, stage } : item,
+    const previous = current.stage;
+
+    // Optimistic UI update
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, stage, updatedAt: new Date().toISOString() }
+          : item,
+      ),
     );
 
     startSave(async () => {
-      startTransition(() => {
-        addOptimistic(optimisticNext);
-      });
-
       const response = await fetch(`/api/terminations/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -57,6 +51,11 @@ export function TerminationBoard({ initialItems }: Props) {
           error?: string;
         } | null;
         setError(payload?.error ?? "Failed to move termination case");
+        setItems((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, stage: previous } : item,
+          ),
+        );
         return;
       }
 
@@ -70,8 +69,15 @@ export function TerminationBoard({ initialItems }: Props) {
     });
   }
 
-  function onDragStart(id: string) {
+  function onDragStart(event: React.DragEvent, id: string) {
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) {
+      event.preventDefault();
+      return;
+    }
     setDraggingId(id);
+    event.dataTransfer.setData("text/plain", id);
+    event.dataTransfer.effectAllowed = "move";
   }
 
   function onDragEnd() {
@@ -83,8 +89,6 @@ export function TerminationBoard({ initialItems }: Props) {
     moveCase(draggingId, stage);
     setDraggingId(null);
   }
-
-  const displayItems = optimisticItems;
 
   return (
     <div className="termination-board" data-testid="termination-board">
@@ -99,17 +103,18 @@ export function TerminationBoard({ initialItems }: Props) {
         </p>
       ) : null}
 
-      <div className="board-columns" role="list">
+      <div className="board-columns">
         {TERMINATION_STAGES.map((stage) => {
-          const columnItems = displayItems.filter(
-            (item) => item.stage === stage,
-          );
+          const columnItems = items.filter((item) => item.stage === stage);
           return (
             <section
               key={stage}
               className="board-column"
               data-testid={`column-${stage}`}
-              onDragOver={(event) => event.preventDefault()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+              }}
               onDrop={() => onDrop(stage)}
               aria-label={TERMINATION_STAGE_LABELS[stage]}
             >
@@ -118,7 +123,7 @@ export function TerminationBoard({ initialItems }: Props) {
                 <span className="column-count">{columnItems.length}</span>
               </header>
 
-              <ul className="column-list" role="list">
+              <ul className="column-list">
                 {columnItems.map((item) => {
                   const idx = stageIndex(item.stage);
                   const prevStage =
@@ -133,7 +138,7 @@ export function TerminationBoard({ initialItems }: Props) {
                       <article
                         className={`term-card ${draggingId === item.id ? "is-dragging" : ""}`}
                         draggable
-                        onDragStart={() => onDragStart(item.id)}
+                        onDragStart={(event) => onDragStart(event, item.id)}
                         onDragEnd={onDragEnd}
                         data-testid={`term-card-${item.id}`}
                       >
@@ -160,7 +165,11 @@ export function TerminationBoard({ initialItems }: Props) {
                             type="button"
                             className="btn-ghost term-move"
                             disabled={!prevStage || isPending}
-                            onClick={() => prevStage && moveCase(item.id, prevStage)}
+                            onMouseDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (prevStage) moveCase(item.id, prevStage);
+                            }}
                             data-testid={`move-back-${item.id}`}
                           >
                             ← Back
@@ -169,7 +178,11 @@ export function TerminationBoard({ initialItems }: Props) {
                             type="button"
                             className="btn-primary term-move"
                             disabled={!nextStage || isPending}
-                            onClick={() => nextStage && moveCase(item.id, nextStage)}
+                            onMouseDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (nextStage) moveCase(item.id, nextStage);
+                            }}
                             data-testid={`move-forward-${item.id}`}
                           >
                             Advance →
