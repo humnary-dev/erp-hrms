@@ -1,4 +1,4 @@
-import { EmployeeListQuery, DisciplinaryBoardListQuery, EmployeeUnionBoardListQuery, PositionCompensationBoardListQuery, TerminationListQuery, TransferListQuery } from "./types";
+import { EmployeeListQuery, DisciplinaryBoardListQuery, EmployeeContractBoardListQuery, EmployeeDocumentBoardListQuery, EmployeeFamilyBoardListQuery, EmployeeUnionBoardListQuery, PositionCompensationBoardListQuery, TerminationListQuery, TransferListQuery } from "./types";
 
 // Authenticated-user profile + avatar query keys (/users/me). Separate namespace from
 // workforceKeys since these are about the actor, not workforce records.
@@ -26,7 +26,8 @@ export const workforceKeys = {
   jobHistory: (id: string) => [...workforceKeys.all, "employees", id, "job-history"] as const,
   employmentContracts: () => [...workforceKeys.all, "employment-contracts"] as const,
   codeHistory: (id: string) => [...workforceKeys.all, "employees", id, "code-history"] as const,
-  employeeAuditLog: (id: string) => [...workforceKeys.all, "employees", id, "audit-log"] as const,
+  employeeAuditLog: (id: string, filters?: { action?: string; fromDate?: string; toDate?: string }) =>
+    [...workforceKeys.all, "employees", id, "audit-log", filters] as const,
   employeePaymentSettings: (id: string) => [...workforceKeys.all, "employees", id, "payment-settings"] as const,
   auditLog: () => [...workforceKeys.all, "audit-log"] as const,
   tenantSettings: () => [...workforceKeys.all, "settings", "tenant"] as const,
@@ -43,7 +44,13 @@ export const workforceKeys = {
   lunchAllowancePayment: () => [...workforceKeys.all, "settings", "lunch-allowance-payment"] as const,
   exceedOvertimePayment: () => [...workforceKeys.all, "settings", "exceed-overtime-payment"] as const,
   contractStageSetting: () => [...workforceKeys.all, "settings", "employment-contract-stage"] as const,
-  contractExpiring: (params?: { within_days?: number; plant_id?: string; department_id?: string }) =>
+  contractExpiring: (params?: {
+    within_days?: number;
+    plant_id?: string;
+    department_id?: string;
+    urgency_tier?: string;
+    contract_type_code?: string;
+  }) =>
     [...workforceKeys.all, "contracts", "expiring", params] as const,
   contractEvaluations: (params?: { status?: string; plant_id?: string; department_id?: string; page?: number }) =>
     [...workforceKeys.all, "contracts", "evaluations", params] as const,
@@ -53,10 +60,16 @@ export const workforceKeys = {
     [...workforceKeys.all, "transfers", query] as const,
   disciplinaryBoard: (query?: DisciplinaryBoardListQuery) =>
     [...workforceKeys.all, "disciplinary-board", query] as const,
+  employeeDocumentBoard: (query?: EmployeeDocumentBoardListQuery) =>
+    [...workforceKeys.all, "employee-document-board", query] as const,
+  employeeContractBoard: (query?: EmployeeContractBoardListQuery) =>
+    [...workforceKeys.all, "employee-contract-board", query] as const,
   unionMaster: () => [...workforceKeys.all, "unions", "master"] as const,
   employeeUnions: (employeeId: string) => [...workforceKeys.all, "employees", employeeId, "unions"] as const,
   employeeUnionBoard: (query?: EmployeeUnionBoardListQuery) =>
     [...workforceKeys.all, "employee-union-board", query] as const,
+  employeeFamilyBoard: (query?: EmployeeFamilyBoardListQuery) =>
+    [...workforceKeys.all, "employee-family-board", query] as const,
   positionCompensationBoard: (query?: PositionCompensationBoardListQuery) =>
     [...workforceKeys.all, "position-compensation-board", query] as const,
   contractNextSuggestion: (employeeId: string) => [...workforceKeys.all, "contracts", "next-suggestion", employeeId] as const,
@@ -72,6 +85,9 @@ export const workforceKeys = {
   notifications: (params?: { unread_only?: boolean; page?: number; page_size?: number }) =>
     [...workforceKeys.all, "notifications", params] as const,
   notificationRules: () => [...workforceKeys.all, "settings", "notification-rules"] as const,
+  plantNotificationRules: (plantId: string) =>
+    [...workforceKeys.all, "plants", plantId, "notification-rules"] as const,
+  notificationSummary: () => [...workforceKeys.all, "notifications", "summary"] as const,
   templates: (params?: { type?: string; is_current?: boolean; all_tenants?: boolean }) =>
     [...workforceKeys.all, "templates", params] as const,
 };

@@ -32,3 +32,15 @@ func (c *DocumentsController) Verify(ctx context.Context, req *v1.DocumentVerify
 func (c *DocumentsController) Download(ctx context.Context, req *v1.DocumentDownloadReq) (*v1.DocumentDownloadRes, error) {
 	return service.Documents().Download(ctx, req)
 }
+
+func (c *DocumentsController) BoardList(ctx context.Context, req *v1.EmployeeDocumentBoardListReq) (*v1.EmployeeDocumentBoardListRes, error) {
+	return service.Documents().BoardList(ctx, req)
+}
+
+func (c *DocumentsController) BoardExport(ctx context.Context, req *v1.EmployeeDocumentBoardExportReq) (*v1.EmployeeDocumentBoardExportRes, error) {
+	return service.Documents().BoardExport(ctx, req)
+}
+
+func (c *DocumentsController) BoardReport(ctx context.Context, req *v1.EmployeeDocumentBoardReportReq) (*v1.EmployeeDocumentBoardReportRes, error) {
+	return service.Documents().BoardReport(ctx, req)
+}

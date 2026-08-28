@@ -23,6 +23,8 @@ const (
 	TemplateTypeTerminationReport          = "TERMINATION_REPORT"
 	TemplateTypeDisciplinaryBoardReport    = "DISCIPLINARY_BOARD_REPORT"
 	TemplateTypeEmployeeUnionReport        = "EMPLOYEE_UNION_REPORT"
+	TemplateTypeEmployeeDocumentReport     = "EMPLOYEE_DOCUMENT_REPORT"
+	TemplateTypeEmployeeContractReport     = "EMPLOYEE_CONTRACT_REPORT"
 )
 
 type boardReportMeta struct {
@@ -99,6 +101,45 @@ type disciplinaryBoardReportRow struct {
 	IncidentDate     string
 	ViolationSummary string
 	Status           string
+}
+
+type employeeDocumentBoardReportData struct {
+	boardReportMeta
+	Rows []employeeDocumentBoardReportRow
+}
+
+type employeeDocumentBoardReportRow struct {
+	EmpCode    string
+	FullName   string
+	Department string
+	Line       string
+	DocType    string
+	DocLabel   string
+	DocNo      string
+	IssuedDate string
+	ExpiryDate string
+	IsVerified string
+	UploadedAt string
+}
+
+type employeeContractBoardReportData struct {
+	boardReportMeta
+	Rows []employeeContractBoardReportRow
+}
+
+type employeeContractBoardReportRow struct {
+	EmpCode      string
+	FullName     string
+	Department   string
+	Line         string
+	Plant        string
+	Position     string
+	ContractType string
+	ContractFrom string
+	ContractTo   string
+	Duration     int
+	Status       string
+	BasicSalary  float64
 }
 
 type employeeUnionReportData struct {
@@ -211,6 +252,57 @@ func buildDisciplinaryBoardReportData(ctx context.Context, items []v1.Disciplina
 		})
 	}
 	return disciplinaryBoardReportData{
+		boardReportMeta: newBoardReportMeta(ctx, len(items)),
+		Rows:            rows,
+	}
+}
+
+func buildEmployeeContractBoardReportData(ctx context.Context, items []v1.EmployeeContractBoardListItem) employeeContractBoardReportData {
+	rows := make([]employeeContractBoardReportRow, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, employeeContractBoardReportRow{
+			EmpCode:      item.EmpCode,
+			FullName:     item.FullName,
+			Department:   refName(item.Department),
+			Line:         refName(item.Line),
+			Plant:        refName(item.Plant),
+			Position:     refName(item.Position),
+			ContractType: refName(item.ContractType),
+			ContractFrom: item.ContractFrom,
+			ContractTo:   item.ContractTo,
+			Duration:     item.Duration,
+			Status:       item.Status,
+			BasicSalary:  item.BasicSalary,
+		})
+	}
+	return employeeContractBoardReportData{
+		boardReportMeta: newBoardReportMeta(ctx, len(items)),
+		Rows:            rows,
+	}
+}
+
+func buildEmployeeDocumentBoardReportData(ctx context.Context, items []v1.EmployeeDocumentBoardListItem) employeeDocumentBoardReportData {
+	rows := make([]employeeDocumentBoardReportRow, 0, len(items))
+	for _, item := range items {
+		verified := "No"
+		if item.IsVerified {
+			verified = "Yes"
+		}
+		rows = append(rows, employeeDocumentBoardReportRow{
+			EmpCode:    item.EmpCode,
+			FullName:   item.FullName,
+			Department: refName(item.Department),
+			Line:       refName(item.Line),
+			DocType:    item.DocType,
+			DocLabel:   item.DocLabel,
+			DocNo:      item.DocNo,
+			IssuedDate: item.IssuedDate,
+			ExpiryDate: item.ExpiryDate,
+			IsVerified: verified,
+			UploadedAt: item.UploadedAt,
+		})
+	}
+	return employeeDocumentBoardReportData{
 		boardReportMeta: newBoardReportMeta(ctx, len(items)),
 		Rows:            rows,
 	}
@@ -425,6 +517,87 @@ tr:nth-child(even) { background: #f8fafc; }
 			html.EscapeString(row.IncidentDate),
 			html.EscapeString(row.ViolationSummary),
 			html.EscapeString(row.Status),
+		))
+	}
+	b.WriteString(`</tbody></table></body></html>`)
+	return b.String()
+}
+
+func fallbackEmployeeContractBoardReportHTML(data employeeContractBoardReportData) string {
+	var b strings.Builder
+	b.WriteString(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+h1 { font-size: 16px; margin-bottom: 4px; }
+p.meta { font-size: 9px; color: #555; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+th { background: #0d9488; color: #fff; font-size: 9px; }
+tr:nth-child(even) { background: #f8fafc; }
+</style></head><body>`)
+	b.WriteString(`<h1>Employee Contract Board Report</h1>`)
+	b.WriteString(fmt.Sprintf(`<p class="meta">%s | Generated: %s | Rows: %d</p>`,
+		html.EscapeString(data.CompanyName), html.EscapeString(data.GeneratedAt), data.RowCount))
+	b.WriteString(`<table><thead><tr>
+<th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Plant</th><th>Position</th>
+<th>Contract Type</th><th>From</th><th>To</th><th>Duration</th><th>Status</th><th>Salary</th>
+</tr></thead><tbody>`)
+	for _, row := range data.Rows {
+		b.WriteString(fmt.Sprintf(`<tr>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+<td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%s</td><td>%.2f</td>
+</tr>`,
+			html.EscapeString(row.EmpCode),
+			html.EscapeString(row.FullName),
+			html.EscapeString(row.Department),
+			html.EscapeString(row.Line),
+			html.EscapeString(row.Plant),
+			html.EscapeString(row.Position),
+			html.EscapeString(row.ContractType),
+			html.EscapeString(row.ContractFrom),
+			html.EscapeString(row.ContractTo),
+			row.Duration,
+			html.EscapeString(row.Status),
+			row.BasicSalary,
+		))
+	}
+	b.WriteString(`</tbody></table></body></html>`)
+	return b.String()
+}
+
+func fallbackEmployeeDocumentBoardReportHTML(data employeeDocumentBoardReportData) string {
+	var b strings.Builder
+	b.WriteString(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+h1 { font-size: 16px; margin-bottom: 4px; }
+p.meta { font-size: 9px; color: #555; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+th { background: #0d9488; color: #fff; font-size: 9px; }
+tr:nth-child(even) { background: #f8fafc; }
+</style></head><body>`)
+	b.WriteString(`<h1>Employee Document Board Report</h1>`)
+	b.WriteString(fmt.Sprintf(`<p class="meta">%s | Generated: %s | Rows: %d</p>`,
+		html.EscapeString(data.CompanyName), html.EscapeString(data.GeneratedAt), data.RowCount))
+	b.WriteString(`<table><thead><tr>
+<th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Doc Type</th>
+<th>Label</th><th>Doc No</th><th>Issued</th><th>Expiry</th><th>Verified</th><th>Uploaded</th>
+</tr></thead><tbody>`)
+	for _, row := range data.Rows {
+		b.WriteString(fmt.Sprintf(`<tr>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+</tr>`,
+			html.EscapeString(row.EmpCode),
+			html.EscapeString(row.FullName),
+			html.EscapeString(row.Department),
+			html.EscapeString(row.Line),
+			html.EscapeString(row.DocType),
+			html.EscapeString(row.DocLabel),
+			html.EscapeString(row.DocNo),
+			html.EscapeString(row.IssuedDate),
+			html.EscapeString(row.ExpiryDate),
+			html.EscapeString(row.IsVerified),
+			html.EscapeString(row.UploadedAt),
 		))
 	}
 	b.WriteString(`</tbody></table></body></html>`)

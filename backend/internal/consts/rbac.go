@@ -83,6 +83,7 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/employees/:id/family":                       {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/family/:familyId":            {RoleHRAdmin, RoleHROfficer},
 	"DELETE:/api/v1/workforce/employees/:id/family/:familyId":           {RoleHRAdmin},
+	"GET:/api/v1/workforce/employee-family":                             {RoleHRAdmin, RoleHROfficer},
 	"GET:/api/v1/workforce/employees/:id/job-history":                   {RoleHRAdmin, RoleHROfficer},
 	"POST:/api/v1/workforce/employees/:id/job-history":                  {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/job-history/:jobHistoryId":   {RoleHRAdmin, RoleHROfficer},
@@ -105,6 +106,9 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/employees/:id/documents/detect":         {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/documents/:docId/verify": {RoleHRAdmin},
 	"GET:/api/v1/workforce/employees/:id/documents/:docId/download": {RoleHRAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/employee-documents":                      {RoleHRAdmin, RoleHROfficer},
+	"POST:/api/v1/workforce/employee-documents/export":              {RoleHRAdmin, RoleHROfficer},
+	"POST:/api/v1/workforce/employee-documents/report":              {RoleHRAdmin, RoleHROfficer},
 
 	// Disciplinary Records
 	"GET:/api/v1/workforce/employees/:id/disciplinary-records":                                {RoleHRAdmin, RoleHROfficer, RoleSupervisor},
@@ -192,6 +196,9 @@ var RoutePermissions = map[string][]string{
 	// Contract Evaluation, Next-Contract Suggestion, Expiry Alerts & Batch Renewal
 	"GET:/api/v1/workforce/employees/:id/contracts/next":                {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
 	"GET:/api/v1/workforce/contracts/expiring":                          {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
+	"GET:/api/v1/workforce/employee-contracts":                          {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
+	"POST:/api/v1/workforce/employee-contracts/export":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
+	"POST:/api/v1/workforce/employee-contracts/report":                  {RoleHRAdmin, RoleSystemAdmin, RolePlantManager, RolePayrollManager},
 	"GET:/api/v1/workforce/contracts/evaluations":                       {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},
 	"POST:/api/v1/workforce/contracts/evaluations/generate-batch":       {RoleHRAdmin, RoleSystemAdmin},
 	"POST:/api/v1/workforce/contracts/evaluations/:id/supervisor-score": {RoleHRAdmin, RoleSystemAdmin, RolePlantManager},

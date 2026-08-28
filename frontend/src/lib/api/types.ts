@@ -721,6 +721,8 @@ export interface TransferListQuery {
   search?: string;
   transfer_date_from?: string;
   transfer_date_to?: string;
+  from_department_id?: string;
+  from_line_id?: string;
   target_department_id?: string;
   target_line_id?: string;
 }
@@ -730,6 +732,8 @@ export interface TransferExportRequest {
   employee_ids?: string[];
   transfer_date_from?: string;
   transfer_date_to?: string;
+  from_department_id?: string;
+  from_line_id?: string;
   target_department_id?: string;
   target_line_id?: string;
   search?: string;
@@ -746,6 +750,8 @@ export interface TransferReportRequest {
   employee_ids?: string[];
   transfer_date_from?: string;
   transfer_date_to?: string;
+  from_department_id?: string;
+  from_line_id?: string;
   target_department_id?: string;
   target_line_id?: string;
   search?: string;
@@ -825,6 +831,130 @@ export interface DisciplinaryBoardReportRequest {
 }
 
 export interface DisciplinaryBoardReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+/** GET /employee-documents — EmployeeDocumentBoardListItem. */
+export interface EmployeeDocumentBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  line?: RefDTO;
+  doc_type: string;
+  doc_label: string;
+  doc_no?: string;
+  issued_date?: string;
+  expiry_date?: string;
+  is_verified: boolean;
+  uploaded_at: string;
+}
+
+export interface EmployeeDocumentBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  doc_type?: string;
+  expiry_date_from?: string;
+  expiry_date_to?: string;
+}
+
+export interface EmployeeDocumentBoardExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  doc_type?: string;
+  expiry_date_from?: string;
+  expiry_date_to?: string;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface EmployeeDocumentBoardExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface EmployeeDocumentBoardReportRequest {
+  employee_ids?: string[];
+  doc_type?: string;
+  expiry_date_from?: string;
+  expiry_date_to?: string;
+  search?: string;
+}
+
+export interface EmployeeDocumentBoardReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+/** GET /employee-contracts — EmployeeContractBoardListItem. */
+export interface EmployeeContractBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  line?: RefDTO;
+  plant?: RefDTO;
+  position?: RefDTO;
+  contract_type?: RefDTO;
+  contract_from: string;
+  contract_to?: string;
+  duration: number;
+  status: string;
+  basic_salary: number;
+}
+
+export interface EmployeeContractBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  status?: string;
+  contract_type_id?: string;
+  contract_from_from?: string;
+  contract_from_to?: string;
+  contract_to_from?: string;
+  contract_to_to?: string;
+}
+
+export interface EmployeeContractBoardExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  status?: string;
+  contract_type_id?: string;
+  contract_from_from?: string;
+  contract_from_to?: string;
+  contract_to_from?: string;
+  contract_to_to?: string;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface EmployeeContractBoardExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface EmployeeContractBoardReportRequest {
+  employee_ids?: string[];
+  status?: string;
+  contract_type_id?: string;
+  contract_from_from?: string;
+  contract_from_to?: string;
+  contract_to_from?: string;
+  contract_to_to?: string;
+  search?: string;
+}
+
+export interface EmployeeContractBoardReportResponse {
   url: string;
   expires_in_seconds: number;
   row_count: number;
@@ -912,6 +1042,47 @@ export interface EmployeeUnionBoardReportResponse {
   url: string;
   expires_in_seconds: number;
   row_count: number;
+}
+
+/** GET /employee-family — EmployeeFamilyBoardListItem. */
+export interface EmployeeFamilyBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  plant?: RefDTO;
+  family_type: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD";
+  name: string;
+  other_name?: string;
+  date_of_birth?: string;
+  age?: number;
+  is_living_together: boolean;
+  is_tax_dependent: boolean;
+  tax_dependent_max_age: number;
+  exceeds_age_cutoff: boolean;
+}
+
+export interface EmployeeFamilyBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  family_type?: string;
+  tax_dependent?: string;
+  age_min?: number;
+  age_max?: number;
+  under_cutoff?: boolean;
+  exceeds_cutoff_only?: boolean;
+}
+
+export interface PlantChildTaxDependentSettingDTO {
+  plant_id: string;
+  max_age: number;
+}
+
+export interface PlantChildTaxDependentPutPayload {
+  max_age: number;
 }
 
 /** GET /position-compensation — api/v1/workforce/position_compensation_board.go's PositionCompensationBoardListItem. */
@@ -1531,6 +1702,54 @@ export interface SaveNotificationRulesRequest {
   }>;
 }
 
+export interface PlantNotificationTimingItemDTO {
+  notification_type: string;
+  timing_mode: "IMMEDIATE" | "DAYS_BEFORE";
+  days_before?: number;
+}
+
+export interface PlantNotificationRuleItemDTO {
+  id?: string;
+  notification_type: string;
+  role: string;
+  is_active: boolean;
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export interface PlantNotificationRulesResponse {
+  plant_id: string;
+  timing: PlantNotificationTimingItemDTO[];
+  rules: PlantNotificationRuleItemDTO[];
+  available_types: string[];
+  available_roles: string[];
+}
+
+export interface SavePlantNotificationRulesRequest {
+  timing: Array<{
+    notification_type: string;
+    timing_mode: "IMMEDIATE" | "DAYS_BEFORE";
+    days_before?: number | null;
+  }>;
+  rules: Array<{
+    notification_type: string;
+    role: string;
+    is_active: boolean;
+  }>;
+}
+
+export interface NotificationSummaryItemDTO {
+  notification_type: string;
+  label: string;
+  count: number;
+  deep_link_path: string;
+  deep_link_query?: string;
+}
+
+export interface NotificationSummaryResponse {
+  items: NotificationSummaryItemDTO[];
+}
+
 export type TemplateType =
   | "CONTRACT"
   | "TERMINATION_LETTER"
@@ -1549,7 +1768,11 @@ export type TemplateType =
   | "DISCIPLINARY_BOARD_REPORT"
   | "DISCIPLINARY_BOARD_EXPORT"
   | "EMPLOYEE_UNION_REPORT"
-  | "EMPLOYEE_UNION_EXPORT";
+  | "EMPLOYEE_UNION_EXPORT"
+  | "EMPLOYEE_DOCUMENT_REPORT"
+  | "EMPLOYEE_DOCUMENT_EXPORT"
+  | "EMPLOYEE_CONTRACT_REPORT"
+  | "EMPLOYEE_CONTRACT_EXPORT";
 
 export interface EmployeeExportReq {
   reason_code: string;

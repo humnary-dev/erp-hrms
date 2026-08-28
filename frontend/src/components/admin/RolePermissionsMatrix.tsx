@@ -19,6 +19,7 @@ import {
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
+import OverflowTabBar from "@/components/ui/OverflowTabBar";
 
 type AccessLevel = "FULL" | "READ" | "NONE";
 
@@ -130,10 +131,15 @@ export default function RolePermissionsMatrix() {
             />
           </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto">
-            {categories.map((cat) => (
+          <OverflowTabBar
+            className="min-w-0 flex-1"
+            gapClassName="gap-1"
+            gapPx={4}
+            items={categories}
+            getKey={(cat) => cat}
+            isItemActive={(cat) => selectedCategory === cat}
+            renderItem={(cat) => (
               <button
-                key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-2.5 py-1 rounded text-[11px] font-medium whitespace-nowrap transition-colors ${
                   selectedCategory === cat
@@ -143,8 +149,23 @@ export default function RolePermissionsMatrix() {
               >
                 {cat}
               </button>
-            ))}
-          </div>
+            )}
+            renderOverflowItem={(cat, close) => (
+              <button
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  close();
+                }}
+                className={`block w-full px-3 py-2 text-left text-[11px] font-medium whitespace-nowrap transition-colors ${
+                  selectedCategory === cat
+                    ? `${themeConfig.textAccent} bg-slate-50 dark:bg-slate-800/60 font-semibold`
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                }`}
+              >
+                {cat}
+              </button>
+            )}
+          />
         </div>
 
         {/* Legend */}

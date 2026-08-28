@@ -91,6 +91,9 @@ func (c *PositionCompensationController) FamilyPatch(ctx context.Context, req *v
 func (c *PositionCompensationController) FamilyDelete(ctx context.Context, req *v1.FamilyDeleteReq) (*v1.FamilyDeleteRes, error) {
 	return service.PositionCompensation().FamilyDelete(ctx, req)
 }
+func (c *PositionCompensationController) EmployeeFamilyBoardList(ctx context.Context, req *v1.EmployeeFamilyBoardListReq) (*v1.EmployeeFamilyBoardListRes, error) {
+	return service.PositionCompensation().EmployeeFamilyBoardList(ctx, req)
+}
 func (c *PositionCompensationController) JobHistoryList(ctx context.Context, req *v1.JobHistoryListReq) (*v1.JobHistoryListRes, error) {
 	return service.PositionCompensation().JobHistoryList(ctx, req)
 }
@@ -207,5 +210,17 @@ func (c *PositionCompensationController) PositionCompensationBoardExport(ctx con
 
 func (c *PositionCompensationController) PositionCompensationBoardReport(ctx context.Context, req *v1.PositionCompensationBoardReportReq) (*v1.PositionCompensationBoardReportRes, error) {
 	return service.PositionCompensation().PositionCompensationBoardReport(ctx, req)
+}
+
+func (c *PositionCompensationController) EmployeeContractBoardList(ctx context.Context, req *v1.EmployeeContractBoardListReq) (*v1.EmployeeContractBoardListRes, error) {
+	return service.PositionCompensation().EmployeeContractBoardList(ctx, req)
+}
+
+func (c *PositionCompensationController) EmployeeContractBoardExport(ctx context.Context, req *v1.EmployeeContractBoardExportReq) (*v1.EmployeeContractBoardExportRes, error) {
+	return service.PositionCompensation().EmployeeContractBoardExport(ctx, req)
+}
+
+func (c *PositionCompensationController) EmployeeContractBoardReport(ctx context.Context, req *v1.EmployeeContractBoardReportReq) (*v1.EmployeeContractBoardReportRes, error) {
+	return service.PositionCompensation().EmployeeContractBoardReport(ctx, req)
 }
 

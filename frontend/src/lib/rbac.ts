@@ -136,6 +136,11 @@ export function canViewGlobalAuditLog(role: Role): boolean {
   return role === "SYSTEM_ADMIN";
 }
 
+/** GET /api/v1/workforce/employees/:id/audit-log — rbac.go: {HR_ADMIN, SYSTEM_ADMIN}. */
+export function canViewEmployeeAuditLog(role: Role): boolean {
+  return has(role, ["HR_ADMIN", "SYSTEM_ADMIN"]);
+}
+
 /** GET /api/v1/workforce/employees/:id/payment-settings — rbac.go: {HR_ADMIN, PAYROLL_MANAGER}. */
 export function canViewPaymentSettings(role: Role): boolean {
   return has(role, ["HR_ADMIN", "PAYROLL_MANAGER", "SYSTEM_ADMIN"]);
@@ -176,6 +181,10 @@ export const ACTION_PERMISSIONS: Record<string, Role[]> = {
   "disciplinary-board:report": ["HR_ADMIN", "HR_OFFICER", "SYSTEM_ADMIN"],
   "employee-unions:export": ["HR_ADMIN", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
   "employee-unions:report": ["HR_ADMIN", "HR_OFFICER", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "employee-documents:export": ["HR_ADMIN", "HR_OFFICER"],
+  "employee-documents:report": ["HR_ADMIN", "HR_OFFICER"],
+  "employee-contracts:export": ["HR_ADMIN", "SYSTEM_ADMIN", "PLANT_MANAGER", "PAYROLL_MANAGER"],
+  "employee-contracts:report": ["HR_ADMIN", "SYSTEM_ADMIN", "PLANT_MANAGER", "PAYROLL_MANAGER"],
   "union:membership_create": ["HR_ADMIN", "HR_OFFICER"],
   "union:membership_edit": ["HR_ADMIN"],
   // POST/PATCH/DELETE /org/departments — rbac.go: {HR_ADMIN, SYSTEM_ADMIN}.

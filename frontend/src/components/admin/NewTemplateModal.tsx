@@ -42,6 +42,10 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "DISCIPLINARY_BOARD_EXPORT", label: "Disciplinary Board Export (នាំចេញវិន័យ / 纪律处分导出)" },
   { value: "EMPLOYEE_UNION_REPORT", label: "Employee Union Board Report (របាយការណ៍សហជីព / 工会会员报表)" },
   { value: "EMPLOYEE_UNION_EXPORT", label: "Employee Union Board Export (នាំចេញសហជីព / 工会会员导出)" },
+  { value: "EMPLOYEE_DOCUMENT_REPORT", label: "Employee Document Board Report (របាយការណ៍ឯកសារ / 员工文件报表)" },
+  { value: "EMPLOYEE_DOCUMENT_EXPORT", label: "Employee Document Board Export (នាំចេញឯកសារ / 员工文件导出)" },
+  { value: "EMPLOYEE_CONTRACT_REPORT", label: "Employee Contract Board Report (របាយការណ៍កិច្ចសន្យា / 员工合同报表)" },
+  { value: "EMPLOYEE_CONTRACT_EXPORT", label: "Employee Contract Board Export (នាំចេញកិច្ចសន្យា / 员工合同导出)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -363,6 +367,77 @@ union, local_no, date_of_joined, is_active, contribute_fee
 
 Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
 
+const EMPLOYEE_DOCUMENT_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; }
+th { background: #0d9488; color: #fff; }
+</style></head>
+<body>
+  <h1>{{.CompanyName}} — Employee Document Board Report</h1>
+  <p>Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Doc Type</th>
+      <th>Label</th><th>Doc No</th><th>Issued</th><th>Expiry</th><th>Verified</th><th>Uploaded</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Line}}</td>
+        <td>{{.DocType}}</td><td>{{.DocLabel}}</td><td>{{.DocNo}}</td><td>{{.IssuedDate}}</td>
+        <td>{{.ExpiryDate}}</td><td>{{.IsVerified}}</td><td>{{.UploadedAt}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const EMPLOYEE_DOCUMENT_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, department, line,
+doc_type, doc_label, doc_no, issued_date, expiry_date,
+is_verified, uploaded_at
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
+const EMPLOYEE_CONTRACT_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; }
+th { background: #0d9488; color: #fff; }
+</style></head>
+<body>
+  <h1>{{.CompanyName}} — Employee Contract Board Report</h1>
+  <p>Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Plant</th><th>Position</th>
+      <th>Contract Type</th><th>From</th><th>To</th><th>Duration</th><th>Status</th><th>Salary</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Line}}</td>
+        <td>{{.Plant}}</td><td>{{.Position}}</td><td>{{.ContractType}}</td><td>{{.ContractFrom}}</td>
+        <td>{{.ContractTo}}</td><td>{{.Duration}}</td><td>{{.Status}}</td><td>{{.BasicSalary}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const EMPLOYEE_CONTRACT_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, department, line, plant, position,
+contract_type, contract_from, contract_to, duration, status, basic_salary
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
 const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   CONTRACT: CONTRACT_SAMPLE,
   TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
@@ -382,6 +457,10 @@ const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   DISCIPLINARY_BOARD_EXPORT: DISCIPLINARY_BOARD_EXPORT_SAMPLE,
   EMPLOYEE_UNION_REPORT: EMPLOYEE_UNION_REPORT_SAMPLE,
   EMPLOYEE_UNION_EXPORT: EMPLOYEE_UNION_EXPORT_SAMPLE,
+  EMPLOYEE_DOCUMENT_REPORT: EMPLOYEE_DOCUMENT_REPORT_SAMPLE,
+  EMPLOYEE_DOCUMENT_EXPORT: EMPLOYEE_DOCUMENT_EXPORT_SAMPLE,
+  EMPLOYEE_CONTRACT_REPORT: EMPLOYEE_CONTRACT_REPORT_SAMPLE,
+  EMPLOYEE_CONTRACT_EXPORT: EMPLOYEE_CONTRACT_EXPORT_SAMPLE,
 };
 
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {

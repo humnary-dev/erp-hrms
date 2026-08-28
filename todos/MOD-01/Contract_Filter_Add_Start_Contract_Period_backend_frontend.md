@@ -6,7 +6,7 @@ will show old contract cannot print new contract. So I try another approach star
 contract type and status = active." Task file only, per the standing task-creation convention — no
 code changed yet.
 
-**Status:** Not started.
+**Status:** Done
 
 ---
 

@@ -19,6 +19,8 @@ const (
 	TemplateTypeTerminationExport          = "TERMINATION_EXPORT"
 	TemplateTypeDisciplinaryBoardExport    = "DISCIPLINARY_BOARD_EXPORT"
 	TemplateTypeEmployeeUnionExport        = "EMPLOYEE_UNION_EXPORT"
+	TemplateTypeEmployeeDocumentExport     = "EMPLOYEE_DOCUMENT_EXPORT"
+	TemplateTypeEmployeeContractExport     = "EMPLOYEE_CONTRACT_EXPORT"
 )
 
 type boardExportConfig struct {

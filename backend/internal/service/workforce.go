@@ -82,6 +82,7 @@ type IPositionCompensation interface {
 	FamilyCreate(ctx context.Context, req *v1.FamilyCreateReq) (*v1.FamilyCreateRes, error)
 	FamilyPatch(ctx context.Context, req *v1.FamilyPatchReq) (*v1.FamilyPatchRes, error)
 	FamilyDelete(ctx context.Context, req *v1.FamilyDeleteReq) (*v1.FamilyDeleteRes, error)
+	EmployeeFamilyBoardList(ctx context.Context, req *v1.EmployeeFamilyBoardListReq) (*v1.EmployeeFamilyBoardListRes, error)
 	JobHistoryList(ctx context.Context, req *v1.JobHistoryListReq) (*v1.JobHistoryListRes, error)
 	JobHistoryCreate(ctx context.Context, req *v1.JobHistoryCreateReq) (*v1.JobHistoryCreateRes, error)
 	JobHistoryPatch(ctx context.Context, req *v1.JobHistoryPatchReq) (*v1.JobHistoryPatchRes, error)
@@ -119,6 +120,9 @@ type IPositionCompensation interface {
 	EmployeeUnionBoardList(ctx context.Context, req *v1.EmployeeUnionBoardListReq) (*v1.EmployeeUnionBoardListRes, error)
 	EmployeeUnionBoardExport(ctx context.Context, req *v1.EmployeeUnionBoardExportReq) (*v1.EmployeeUnionBoardExportRes, error)
 	EmployeeUnionBoardReport(ctx context.Context, req *v1.EmployeeUnionBoardReportReq) (*v1.EmployeeUnionBoardReportRes, error)
+	EmployeeContractBoardList(ctx context.Context, req *v1.EmployeeContractBoardListReq) (*v1.EmployeeContractBoardListRes, error)
+	EmployeeContractBoardExport(ctx context.Context, req *v1.EmployeeContractBoardExportReq) (*v1.EmployeeContractBoardExportRes, error)
+	EmployeeContractBoardReport(ctx context.Context, req *v1.EmployeeContractBoardReportReq) (*v1.EmployeeContractBoardReportRes, error)
 }
 
 var localPositionCompensation IPositionCompensation
@@ -140,6 +144,9 @@ type IDocuments interface {
 	Detect(ctx context.Context, req *v1.DocumentDetectReq) (*v1.DocumentDetectRes, error)
 	Verify(ctx context.Context, req *v1.DocumentVerifyReq) (*v1.DocumentVerifyRes, error)
 	Download(ctx context.Context, req *v1.DocumentDownloadReq) (*v1.DocumentDownloadRes, error)
+	BoardList(ctx context.Context, req *v1.EmployeeDocumentBoardListReq) (*v1.EmployeeDocumentBoardListRes, error)
+	BoardExport(ctx context.Context, req *v1.EmployeeDocumentBoardExportReq) (*v1.EmployeeDocumentBoardExportRes, error)
+	BoardReport(ctx context.Context, req *v1.EmployeeDocumentBoardReportReq) (*v1.EmployeeDocumentBoardReportRes, error)
 }
 
 var localDocuments IDocuments

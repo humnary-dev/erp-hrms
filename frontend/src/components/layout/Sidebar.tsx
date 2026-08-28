@@ -59,11 +59,16 @@ const NAV_MODULES: NavModule[] = [
           { navKey: "terminations", href: "/workforce/terminations" },
           { navKey: "positionCompensation", href: "/workforce/positions-compensation" },
           { navKey: "employeeUnions", href: "/workforce/unions" },
+          { navKey: "employeeDocuments", href: "/workforce/documents" },
+          { navKey: "employeeFamily", href: "/workforce/family" },
         ],
       },
       {
         sectionKey: "contracts",
-        items: [{ navKey: "contractEvaluation", href: "/workforce/contracts", badge: "Renew" }],
+        items: [
+          { navKey: "employeeContractList", href: "/workforce/employee-contracts" },
+          { navKey: "contractEvaluation", href: "/workforce/contracts", badge: "Renew" },
+        ],
       },
       {
         sectionKey: "organization",
