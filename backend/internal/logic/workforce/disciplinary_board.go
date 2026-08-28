@@ -92,7 +92,7 @@ func mapDisciplinaryBoardListRows(ctx context.Context, rows gdb.Result) ([]v1.Di
 	if err != nil {
 		return nil, err
 	}
-	positionRefs, err := LookupRefs(ctx, "positions", "name", "code", collectColumn(rows, "position_id"))
+	positionRefs, err := LookupRefs(ctx, "tbl_position", "name", "", collectColumn(rows, "position_id"))
 	if err != nil {
 		return nil, err
 	}
