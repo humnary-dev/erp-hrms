@@ -17,6 +17,12 @@ type IEmployeeRegistry interface {
 	PatchNationalID(ctx context.Context, req *v1.EmployeeNationalIDPatchReq) (*v1.EmployeeNationalIDPatchRes, error)
 	Terminate(ctx context.Context, req *v1.EmployeeTerminateReq) (*v1.EmployeeTerminateRes, error)
 	Reinstate(ctx context.Context, req *v1.EmployeeReinstateReq) (*v1.EmployeeReinstateRes, error)
+	TerminationList(ctx context.Context, req *v1.TerminationListReq) (*v1.TerminationListRes, error)
+	TerminationExport(ctx context.Context, req *v1.TerminationExportReq) (*v1.TerminationExportRes, error)
+	TerminationReport(ctx context.Context, req *v1.TerminationReportReq) (*v1.TerminationReportRes, error)
+	TransferList(ctx context.Context, req *v1.TransferListReq) (*v1.TransferListRes, error)
+	TransferExport(ctx context.Context, req *v1.TransferExportReq) (*v1.TransferExportRes, error)
+	TransferReport(ctx context.Context, req *v1.TransferReportReq) (*v1.TransferReportRes, error)
 	BulkImportCreate(ctx context.Context, req *v1.BulkImportCreateReq) (*v1.BulkImportCreateRes, error)
 	BulkImportStatus(ctx context.Context, req *v1.BulkImportStatusReq) (*v1.BulkImportStatusRes, error)
 	DuplicateList(ctx context.Context, req *v1.DuplicateListReq) (*v1.DuplicateListRes, error)
@@ -107,6 +113,9 @@ type IPositionCompensation interface {
 	ContractMyPendingOffer(ctx context.Context, req *v1.ContractMyPendingOfferReq) (*v1.ContractMyPendingOfferRes, error)
 	ContractWorkerDecision(ctx context.Context, req *v1.ContractWorkerDecisionReq) (*v1.ContractWorkerDecisionRes, error)
 	ContractEvaluationPrintPdf(ctx context.Context, req *v1.ContractEvaluationPrintPdfReq) (*v1.ContractEvaluationPrintPdfRes, error)
+	PositionCompensationBoardList(ctx context.Context, req *v1.PositionCompensationBoardListReq) (*v1.PositionCompensationBoardListRes, error)
+	PositionCompensationBoardExport(ctx context.Context, req *v1.PositionCompensationBoardExportReq) (*v1.PositionCompensationBoardExportRes, error)
+	PositionCompensationBoardReport(ctx context.Context, req *v1.PositionCompensationBoardReportReq) (*v1.PositionCompensationBoardReportRes, error)
 }
 
 var localPositionCompensation IPositionCompensation
@@ -177,6 +186,9 @@ type IDisciplinary interface {
 	ScanUpload(ctx context.Context, req *v1.DisciplinaryScanUploadReq) (*v1.DisciplinaryScanUploadRes, error)
 	ScanDownload(ctx context.Context, req *v1.DisciplinaryScanDownloadReq) (*v1.DisciplinaryScanDownloadRes, error)
 	PrintPdf(ctx context.Context, req *v1.DisciplinaryPrintPdfReq) (*v1.DisciplinaryPrintPdfRes, error)
+	BoardList(ctx context.Context, req *v1.DisciplinaryBoardListReq) (*v1.DisciplinaryBoardListRes, error)
+	BoardExport(ctx context.Context, req *v1.DisciplinaryBoardExportReq) (*v1.DisciplinaryBoardExportRes, error)
+	BoardReport(ctx context.Context, req *v1.DisciplinaryBoardReportReq) (*v1.DisciplinaryBoardReportRes, error)
 }
 
 var localDisciplinary IDisciplinary

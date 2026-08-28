@@ -54,14 +54,24 @@ const NAV_MODULES: NavModule[] = [
     sections: [
       {
         sectionKey: "people",
-        items: [{ navKey: "employeeList", href: "/workforce" }],
+        items: [
+          { navKey: "employeeList", href: "/workforce" },
+          { navKey: "terminations", href: "/workforce/terminations" },
+          { navKey: "positionCompensation", href: "/workforce/positions-compensation" },
+        ],
       },
       {
         sectionKey: "contracts",
         items: [{ navKey: "contractEvaluation", href: "/workforce/contracts", badge: "Renew" }],
       },
-      // Organization / Conduct & growth sections omitted until real App Router pages exist
-      // (Terminations, Transfer, Disciplinary, Training) — do not add dead `#` children.
+      {
+        sectionKey: "organization",
+        items: [{ navKey: "transfers", href: "/workforce/transfers" }],
+      },
+      {
+        sectionKey: "conductGrowth",
+        items: [{ navKey: "disciplinary", href: "/workforce/disciplinary" }],
+      },
     ],
   },
   { navKey: "roster", href: "/roster", icon: CalendarDays, badge: "MOD-02" },

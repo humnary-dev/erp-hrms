@@ -631,12 +631,273 @@ export interface CreateDisciplinaryRecordRequest {
 export interface TerminateEmployeeRequest {
   notice_date?: string;
   termination_date: string;
-  termination_type: "RESIGNED" | "TERMINATED" | "ABANDONMENT";
+  termination_type: "RESIGNED" | "TERMINATED" | "ABANDONMENT" | "REDUNDANT";
   termination_reason: string; // min 20 chars, enforced client + server side
 }
 
 export interface ReinstateEmployeeRequest {
   reason: string;
+}
+
+/** GET /terminations — api/v1/workforce/terminations.go's TerminationListItem. */
+export interface TerminationListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  plant?: RefDTO;
+  termination_date: string;
+  notice_date?: string;
+  termination_type: "RESIGNED" | "TERMINATED" | "ABANDONMENT" | "REDUNDANT";
+  termination_reason: string;
+  previous_status: string;
+  created_at: string;
+}
+
+export interface TerminationListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  termination_type?: string;
+  termination_date_from?: string;
+  termination_date_to?: string;
+  without_notice?: boolean;
+}
+
+export interface TerminationExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  termination_type?: string;
+  termination_date_from?: string;
+  termination_date_to?: string;
+  without_notice?: boolean;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface TerminationExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface TerminationReportRequest {
+  employee_ids?: string[];
+  termination_type?: string;
+  termination_date_from?: string;
+  termination_date_to?: string;
+  without_notice?: boolean;
+  search?: string;
+}
+
+export interface TerminationReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+/** GET /transfers — api/v1/workforce/transfers.go's TransferListItem. */
+export interface TransferListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  transfer_date: string;
+  from_department?: RefDTO;
+  from_line?: RefDTO;
+  from_plant?: RefDTO;
+  to_department?: RefDTO;
+  to_line?: RefDTO;
+  to_plant?: RefDTO;
+  created_at: string;
+}
+
+export interface TransferListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  transfer_date_from?: string;
+  transfer_date_to?: string;
+  target_department_id?: string;
+  target_line_id?: string;
+}
+
+export interface TransferExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  transfer_date_from?: string;
+  transfer_date_to?: string;
+  target_department_id?: string;
+  target_line_id?: string;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface TransferExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface TransferReportRequest {
+  employee_ids?: string[];
+  transfer_date_from?: string;
+  transfer_date_to?: string;
+  target_department_id?: string;
+  target_line_id?: string;
+  search?: string;
+}
+
+export interface TransferReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+/** GET /disciplinary-board — api/v1/workforce/disciplinary_board.go's DisciplinaryBoardListItem. */
+export interface DisciplinaryBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  line?: RefDTO;
+  position?: RefDTO;
+  record_type: string;
+  severity: string;
+  reference_no: string;
+  incident_date: string;
+  violation_summary: string;
+  status: string;
+  issued_at?: string;
+}
+
+export interface DisciplinaryBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  incident_date_from?: string;
+  incident_date_to?: string;
+  department_id?: string;
+  line_id?: string;
+  position_id?: string;
+  record_type?: string;
+  severity?: string;
+  status?: string;
+}
+
+export interface DisciplinaryBoardExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  incident_date_from?: string;
+  incident_date_to?: string;
+  department_id?: string;
+  line_id?: string;
+  position_id?: string;
+  record_type?: string;
+  severity?: string;
+  status?: string;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface DisciplinaryBoardExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface DisciplinaryBoardReportRequest {
+  employee_ids?: string[];
+  incident_date_from?: string;
+  incident_date_to?: string;
+  department_id?: string;
+  line_id?: string;
+  position_id?: string;
+  record_type?: string;
+  severity?: string;
+  status?: string;
+  search?: string;
+}
+
+export interface DisciplinaryBoardReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+/** GET /position-compensation — api/v1/workforce/position_compensation_board.go's PositionCompensationBoardListItem. */
+export interface PositionCompensationBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  employee_status: string;
+  department?: RefDTO;
+  plant?: RefDTO;
+  valid_from: string;
+  valid_to?: string;
+  position?: RefDTO;
+  grade?: RefDTO;
+  skill?: RefDTO;
+  basic_wage_monthly: number;
+  overtime_basic_wage_monthly: number;
+  position_bonus?: number;
+  skill_bonus?: number;
+  currency?: string;
+  change_reason: string;
+  is_current: boolean;
+}
+
+export interface PositionCompensationBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  position_id?: string;
+  grade_id?: string;
+  skill_id?: string;
+  effective_date_from?: string;
+  effective_date_to?: string;
+  current_only?: boolean;
+}
+
+export interface PositionCompensationBoardExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  position_id?: string;
+  grade_id?: string;
+  skill_id?: string;
+  effective_date_from?: string;
+  effective_date_to?: string;
+  current_only?: boolean;
+  format?: "xlsx" | "csv";
+}
+
+export interface PositionCompensationBoardExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface PositionCompensationBoardReportRequest {
+  employee_ids?: string[];
+  position_id?: string;
+  grade_id?: string;
+  skill_id?: string;
+  effective_date_from?: string;
+  effective_date_to?: string;
+  current_only?: boolean;
+}
+
+export interface PositionCompensationBoardReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
 }
 
 /** PATCH /employees/:id — api/v1/workforce/employees.go's EmployeePatchReq. All fields, including
@@ -1194,7 +1455,15 @@ export type TemplateType =
   | "EMPLOYEE_LIST"
   | "EMPLOYEE_ID_CARD"
   | "LABOR_MINISTRY_CERTIFICATION"
-  | "NSSF_FORM";
+  | "NSSF_FORM"
+  | "POSITION_COMPENSATION_REPORT"
+  | "TRANSFER_REPORT"
+  | "TERMINATION_REPORT"
+  | "POSITION_COMPENSATION_EXPORT"
+  | "TRANSFER_EXPORT"
+  | "TERMINATION_EXPORT"
+  | "DISCIPLINARY_BOARD_REPORT"
+  | "DISCIPLINARY_BOARD_EXPORT";
 
 export interface EmployeeExportReq {
   reason_code: string;

@@ -35,6 +35,13 @@ import {
   useDownloadTemplateOriginalMutation,
 } from "@/hooks/useTemplates";
 import { TemplateDTO, TemplateType } from "@/lib/api/types";
+import {
+  allowedTemplateExtensions,
+  invalidTemplateFormatMessage,
+  isExcelTemplateType,
+  isHtmlTemplateType,
+  isNonPdfPreviewTemplateType,
+} from "@/lib/templateTypes";
 import { formatDate } from "@/lib/utils";
 
 const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
@@ -46,6 +53,14 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "EMPLOYEE_ID_CARD", label: "Employee ID Card (ប័ណ្ណសម្គាល់ខ្លួនបុគ្គលិក / 员工工牌)" },
   { value: "LABOR_MINISTRY_CERTIFICATION", label: "Job Certification for Labor Ministry (លិខិតបញ្ជាក់ការងារជូនក្រសួងការងារ / 劳工部工作证明)" },
   { value: "NSSF_FORM", label: "NSSF Form (ទម្រង់ ប.ស.ស. / 社保申报表)" },
+  { value: "POSITION_COMPENSATION_REPORT", label: "Position & Compensation Report (របាយការណ៍តួនាទី និងប្រាក់ខែ / 岗位薪酬报表)" },
+  { value: "TRANSFER_REPORT", label: "Transfer Board Report (របាយការណ៍ផ្ទេរ / 调动报表)" },
+  { value: "TERMINATION_REPORT", label: "Termination Board Report (របាយការណ៍បញ្ចប់ការងារ / 离职报表)" },
+  { value: "POSITION_COMPENSATION_EXPORT", label: "Position & Compensation Export (នាំចេញតួនាទី និងប្រាក់ខែ / 岗位薪酬导出)" },
+  { value: "TRANSFER_EXPORT", label: "Transfer Board Export (នាំចេញផ្ទេរ / 调动导出)" },
+  { value: "TERMINATION_EXPORT", label: "Termination Board Export (នាំចេញបញ្ចប់ការងារ / 离职导出)" },
+  { value: "DISCIPLINARY_BOARD_REPORT", label: "Disciplinary Board Report (របាយការណ៍វិន័យ / 纪律处分报表)" },
+  { value: "DISCIPLINARY_BOARD_EXPORT", label: "Disciplinary Board Export (នាំចេញវិន័យ / 纪律处分导出)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four
@@ -57,9 +72,7 @@ const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
   { value: "REDUNDANT", label: "Redundant / Retrenchment (លើសតម្រូវការ)" },
 ];
 
-const DOC_EXTENSIONS = [".doc", ".docx", ".odt"];
-const EXCEL_EXTENSIONS = [".xlsx", ".xls", ".csv"];
-const ALLOWED_EXTENSIONS = [".doc", ".docx", ".odt", ".xlsx", ".xls", ".csv"];
+const ALLOWED_EXTENSIONS = [".doc", ".docx", ".odt", ".xlsx", ".xls", ".csv", ".html", ".htm"];
 const MAX_FILE_SIZE_MB = 15;
 
 export default function TemplateManagementPage() {
@@ -122,8 +135,13 @@ export default function TemplateManagementPage() {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setFileError(`Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`);
+      const allowed = overrideTarget ? allowedTemplateExtensions(overrideTarget.type) : ALLOWED_EXTENSIONS;
+      if (!allowed.includes(ext)) {
+        setFileError(
+          overrideTarget
+            ? invalidTemplateFormatMessage(overrideTarget.type, ext)
+            : `Invalid file format (${ext}).`
+        );
         setSelectedFile(null);
         return;
       }
@@ -235,15 +253,14 @@ export default function TemplateManagementPage() {
     if (!file || !targetId) return;
 
     const targetTpl = templatesQuery.data?.find((t) => t.id === targetId);
-    const isExcel = targetTpl?.type === "EMPLOYEE_LIST";
-    const allowed = isExcel ? EXCEL_EXTENSIONS : DOC_EXTENSIONS;
+    const allowed = targetTpl ? allowedTemplateExtensions(targetTpl.type) : [".doc", ".docx", ".odt"];
 
     const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
     if (!allowed.includes(ext)) {
       flashError(
-        isExcel
-          ? `Invalid file format (${ext}). Only .xlsx, .xls, and .csv files are supported.`
-          : `Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`
+        targetTpl
+          ? invalidTemplateFormatMessage(targetTpl.type, ext)
+          : `Invalid file format (${ext}).`
       );
       return;
     }
@@ -361,6 +378,12 @@ export default function TemplateManagementPage() {
           <option value="EMPLOYEE_ID_CARD">Employee ID Cards</option>
           <option value="LABOR_MINISTRY_CERTIFICATION">Labor Ministry Certifications</option>
           <option value="NSSF_FORM">NSSF Forms</option>
+          <option value="POSITION_COMPENSATION_REPORT">Position &amp; Compensation Reports</option>
+          <option value="TRANSFER_REPORT">Transfer Board Reports</option>
+          <option value="TERMINATION_REPORT">Termination Board Reports</option>
+          <option value="POSITION_COMPENSATION_EXPORT">Position &amp; Compensation Exports</option>
+          <option value="TRANSFER_EXPORT">Transfer Board Exports</option>
+          <option value="TERMINATION_EXPORT">Termination Board Exports</option>
         </select>
 
         {isSystemAdmin && (
@@ -537,9 +560,9 @@ export default function TemplateManagementPage() {
                     )}
                   </td>
                   <td className="px-3 py-2.5">
-                    {tpl.type === "EMPLOYEE_LIST" ? (
+                    {isNonPdfPreviewTemplateType(tpl.type) ? (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-400">
-                        N/A (EXCEL)
+                        {isExcelTemplateType(tpl.type) ? "N/A (EXCEL)" : "N/A (HTML)"}
                       </span>
                     ) : tpl.has_pdf ? (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
@@ -571,7 +594,13 @@ export default function TemplateManagementPage() {
                         onClick={() => handleDownloadOriginal(tpl)}
                         disabled={downloadOriginalMutation.isPending}
                         className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={tpl.type === "EMPLOYEE_LIST" ? "Download original .xlsx/.xls/.csv" : "Download original .doc/.docx/.odt"}
+                        title={
+                          isExcelTemplateType(tpl.type)
+                            ? "Download original .xlsx/.xls/.csv"
+                            : isHtmlTemplateType(tpl.type)
+                            ? "Download original .html"
+                            : "Download original .doc/.docx/.odt"
+                        }
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
@@ -589,9 +618,17 @@ export default function TemplateManagementPage() {
                       </button>
                       <button
                         onClick={() => handleDownloadPdf(tpl)}
-                        disabled={tpl.type === "EMPLOYEE_LIST" || !tpl.has_pdf || downloadPdfMutation.isPending}
+                        disabled={isNonPdfPreviewTemplateType(tpl.type) || !tpl.has_pdf || downloadPdfMutation.isPending}
                         className="p-1 rounded hover:bg-teal-50 dark:hover:bg-teal-950/40 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800/60 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={tpl.type === "EMPLOYEE_LIST" ? "Not applicable for Excel templates" : tpl.has_pdf ? "Download converted PDF" : "PDF conversion pending or failed"}
+                        title={
+                          isNonPdfPreviewTemplateType(tpl.type)
+                            ? isExcelTemplateType(tpl.type)
+                              ? "Not applicable for Excel templates"
+                              : "Not applicable for HTML board report templates"
+                            : tpl.has_pdf
+                            ? "Download converted PDF"
+                            : "PDF conversion pending or failed"
+                        }
                       >
                         <FileDown className="w-3.5 h-3.5" />
                       </button>

@@ -168,6 +168,12 @@ export const ACTION_PERMISSIONS: Record<string, Role[]> = {
   "disciplinary:create": ["HR_ADMIN", "HR_OFFICER"],
   "disciplinary:edit": ["HR_ADMIN"],
   "disciplinary:close": ["HR_ADMIN"],
+  "terminations:export": ["HR_ADMIN", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "terminations:report": ["HR_ADMIN", "HR_OFFICER", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "transfers:export": ["HR_ADMIN", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "transfers:report": ["HR_ADMIN", "HR_OFFICER", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "disciplinary-board:export": ["HR_ADMIN", "PAYROLL_MANAGER", "SYSTEM_ADMIN"],
+  "disciplinary-board:report": ["HR_ADMIN", "HR_OFFICER", "SYSTEM_ADMIN"],
   // POST/PATCH/DELETE /org/departments — rbac.go: {HR_ADMIN, SYSTEM_ADMIN}.
   "departments:create": ["HR_ADMIN", "SYSTEM_ADMIN"],
   "departments:edit": ["HR_ADMIN", "SYSTEM_ADMIN"],

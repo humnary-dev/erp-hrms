@@ -45,3 +45,15 @@ func (c *DisciplinaryController) PrintPdf(ctx context.Context, req *v1.Disciplin
 	return service.Disciplinary().PrintPdf(ctx, req)
 }
 
+func (c *DisciplinaryController) BoardList(ctx context.Context, req *v1.DisciplinaryBoardListReq) (*v1.DisciplinaryBoardListRes, error) {
+	return service.Disciplinary().BoardList(ctx, req)
+}
+
+func (c *DisciplinaryController) BoardExport(ctx context.Context, req *v1.DisciplinaryBoardExportReq) (*v1.DisciplinaryBoardExportRes, error) {
+	return service.Disciplinary().BoardExport(ctx, req)
+}
+
+func (c *DisciplinaryController) BoardReport(ctx context.Context, req *v1.DisciplinaryBoardReportReq) (*v1.DisciplinaryBoardReportRes, error) {
+	return service.Disciplinary().BoardReport(ctx, req)
+}
+

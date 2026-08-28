@@ -7,6 +7,16 @@ import { useFlashStatus } from "@/hooks/useFlashStatus";
 import StatusToast from "@/components/ui/StatusToast";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { TemplateType, TemplateUploadReq } from "@/lib/api/types";
+import {
+  allowedTemplateExtensions,
+  invalidTemplateFormatMessage,
+  isExcelTemplateType,
+  isHtmlTemplateType,
+  missingTemplateFileMessage,
+  templateFileAccept,
+  templateFileLabel,
+  templateUploadHint,
+} from "@/lib/templateTypes";
 
 interface NewTemplateModalProps {
   isOpen: boolean;
@@ -22,6 +32,14 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "EMPLOYEE_ID_CARD", label: "Employee ID Card (ប័ណ្ណសម្គាល់ខ្លួនបុគ្គលិក / 员工工牌)" },
   { value: "LABOR_MINISTRY_CERTIFICATION", label: "Job Certification for Labor Ministry (លិខិតបញ្ជាក់ការងារជូនក្រសួងការងារ / 劳工部工作证明)" },
   { value: "NSSF_FORM", label: "NSSF Form (ទម្រង់ ប.ស.ស. / 社保申报表)" },
+  { value: "POSITION_COMPENSATION_REPORT", label: "Position & Compensation Report (របាយការណ៍តួនាទី និងប្រាក់ខែ / 岗位薪酬报表)" },
+  { value: "TRANSFER_REPORT", label: "Transfer Board Report (របាយការណ៍ផ្ទេរ / 调动报表)" },
+  { value: "TERMINATION_REPORT", label: "Termination Board Report (របាយការណ៍បញ្ចប់ការងារ / 离职报表)" },
+  { value: "POSITION_COMPENSATION_EXPORT", label: "Position & Compensation Export (នាំចេញតួនាទី និងប្រាក់ខែ / 岗位薪酬导出)" },
+  { value: "TRANSFER_EXPORT", label: "Transfer Board Export (នាំចេញផ្ទេរ / 调动导出)" },
+  { value: "TERMINATION_EXPORT", label: "Termination Board Export (នាំចេញបញ្ចប់ការងារ / 离职导出)" },
+  { value: "DISCIPLINARY_BOARD_REPORT", label: "Disciplinary Board Report (របាយការណ៍វិន័យ / 纪律处分报表)" },
+  { value: "DISCIPLINARY_BOARD_EXPORT", label: "Disciplinary Board Export (នាំចេញវិន័យ / 纪律处分导出)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -31,8 +49,6 @@ const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
   { value: "REDUNDANT", label: "Redundant / Retrenchment (លើសតម្រូវការ)" },
 ];
 
-const DOC_EXTENSIONS = [".doc", ".docx", ".odt"];
-const EXCEL_EXTENSIONS = [".xlsx", ".xls", ".csv"];
 const MAX_FILE_SIZE_MB = 15;
 
 const EMPLOYEE_LIST_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
@@ -151,6 +167,166 @@ Department: {{department}}
 Basic Wage: {{basic_wage_monthly}}
 Issued Date: {{issued_date}}`;
 
+const POSITION_COMPENSATION_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+  h1 { font-size: 16px; margin-bottom: 4px; }
+  p.meta { font-size: 9px; color: #555; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+  th { background: #0d9488; color: #fff; font-size: 9px; }
+</style>
+</head>
+<body>
+  <h1>{{.CompanyName}} — Position &amp; Compensation Report</h1>
+  <p class="meta">Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Position</th><th>Grade</th><th>Skill</th>
+      <th>Effective From</th><th>Basic Wage</th><th>Pos. Bonus</th><th>Skill Bonus</th><th>Status</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Position}}</td>
+        <td>{{.Grade}}</td><td>{{.Skill}}</td><td>{{.ValidFrom}}</td>
+        <td>{{printf "%.2f" .BasicWageMonthly}}</td>
+        <td>{{printf "%.2f" .PositionBonus}}</td><td>{{printf "%.2f" .SkillBonus}}</td>
+        <td>{{.EmployeeStatus}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const TRANSFER_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+  h1 { font-size: 16px; margin-bottom: 4px; }
+  p.meta { font-size: 9px; color: #555; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+  th { background: #1d4ed8; color: #fff; font-size: 9px; }
+</style>
+</head>
+<body>
+  <h1>{{.CompanyName}} — Transfer Board Report</h1>
+  <p class="meta">Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>From Department</th><th>From Line</th>
+      <th>To Department</th><th>To Line</th><th>Transfer Date</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.FromDepartment}}</td><td>{{.FromLine}}</td>
+        <td>{{.ToDepartment}}</td><td>{{.ToLine}}</td><td>{{.TransferDate}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const TERMINATION_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+  h1 { font-size: 16px; margin-bottom: 4px; }
+  p.meta { font-size: 9px; color: #555; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+  th { background: #be123c; color: #fff; font-size: 9px; }
+</style>
+</head>
+<body>
+  <h1>{{.CompanyName}} — Termination Board Report</h1>
+  <p class="meta">Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Plant</th><th>Type</th>
+      <th>Termination Date</th><th>Notice Date</th><th>Prior Status</th><th>Reason</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Plant}}</td>
+        <td>{{.TerminationType}}</td><td>{{.TerminationDate}}</td><td>{{.NoticeDate}}</td>
+        <td>{{.PreviousStatus}}</td><td>{{.TerminationReason}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const POSITION_COMPENSATION_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, employee_status, department, plant,
+position, grade, skill, valid_from, valid_to,
+basic_wage_monthly, overtime_basic_wage_monthly, position_bonus, skill_bonus,
+currency, change_reason
+
+Tip: You can use Khmer, English, or Chinese column titles (e.g. "Emp Code", "ឈ្មោះពេញ", "部门"). The export fills rows based on your template's header row.`;
+
+const TRANSFER_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, from_department, from_line,
+to_department, to_line, transfer_date
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
+const TERMINATION_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, department, plant,
+termination_type, termination_date, notice_date,
+previous_status, termination_reason
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
+const DISCIPLINARY_BOARD_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; }
+th { background: #7c3aed; color: #fff; }
+</style></head>
+<body>
+  <h1>{{.CompanyName}} — Disciplinary Board Report</h1>
+  <p>Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Position</th>
+      <th>Reference</th><th>Type</th><th>Severity</th><th>Incident Date</th><th>Violation</th><th>Status</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Line}}</td><td>{{.Position}}</td>
+        <td>{{.ReferenceNo}}</td><td>{{.RecordType}}</td><td>{{.Severity}}</td><td>{{.IncidentDate}}</td>
+        <td>{{.ViolationSummary}}</td><td>{{.Status}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const DISCIPLINARY_BOARD_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, department, line, position,
+reference_no, record_type, severity, incident_date,
+violation_summary, status, issued_at
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
 const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   CONTRACT: CONTRACT_SAMPLE,
   TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
@@ -160,6 +336,14 @@ const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   EMPLOYEE_ID_CARD: EMPLOYEE_ID_CARD_SAMPLE,
   LABOR_MINISTRY_CERTIFICATION: LABOR_MINISTRY_CERTIFICATION_SAMPLE,
   NSSF_FORM: NSSF_FORM_SAMPLE,
+  POSITION_COMPENSATION_REPORT: POSITION_COMPENSATION_REPORT_SAMPLE,
+  TRANSFER_REPORT: TRANSFER_REPORT_SAMPLE,
+  TERMINATION_REPORT: TERMINATION_REPORT_SAMPLE,
+  POSITION_COMPENSATION_EXPORT: POSITION_COMPENSATION_EXPORT_SAMPLE,
+  TRANSFER_EXPORT: TRANSFER_EXPORT_SAMPLE,
+  TERMINATION_EXPORT: TERMINATION_EXPORT_SAMPLE,
+  DISCIPLINARY_BOARD_REPORT: DISCIPLINARY_BOARD_REPORT_SAMPLE,
+  DISCIPLINARY_BOARD_EXPORT: DISCIPLINARY_BOARD_EXPORT_SAMPLE,
 };
 
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {
@@ -189,13 +373,9 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-      const allowed = category === "EMPLOYEE_LIST" ? EXCEL_EXTENSIONS : DOC_EXTENSIONS;
+      const allowed = allowedTemplateExtensions(category);
       if (!allowed.includes(ext)) {
-        setFileError(
-          category === "EMPLOYEE_LIST"
-            ? `Invalid file format (${ext}). Only .xlsx, .xls, and .csv files are supported for Employee List templates.`
-            : `Invalid file format (${ext}). Only .doc, .docx, and .odt documents are supported.`
-        );
+        setFileError(invalidTemplateFormatMessage(category, ext));
         setSelectedFile(null);
         return;
       }
@@ -215,11 +395,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
       return;
     }
     if (!selectedFile) {
-      setFileError(
-        category === "EMPLOYEE_LIST"
-          ? "Please select a valid .xlsx, .xls, or .csv template file."
-          : "Please select a valid .doc, .docx, or .odt template file."
-      );
+      setFileError(missingTemplateFileMessage(category));
       return;
     }
     if (category === "TERMINATION_LETTER" && !terminationType) {
@@ -263,9 +439,7 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
                 Upload New Template
               </h3>
               <p className="text-[11px] text-slate-500">
-                {category === "EMPLOYEE_LIST"
-                  ? "Add an .xlsx, .xls, or .csv template with a header row"
-                  : "Add .doc, .docx, or .odt template with variable placeholders"}
+                {templateUploadHint(category)}
               </p>
             </div>
           </div>
@@ -365,15 +539,13 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
 
           <div>
             <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-              {category === "EMPLOYEE_LIST"
-                ? "Template File (.xlsx, .xls, .csv up to 15MB) *"
-                : "Template File (.odt, .doc, .docx up to 15MB) *"}
+              {templateFileLabel(category)}
             </label>
             <div className="flex items-center gap-3">
               <input
                 type="file"
                 ref={fileInputRef}
-                accept={category === "EMPLOYEE_LIST" ? ".xlsx,.xls,.csv" : ".doc,.docx,.odt"}
+                accept={templateFileAccept(category)}
                 onChange={handleFileChange}
                 aria-label="Template file upload"
                 className="text-xs text-slate-600 dark:text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-200 dark:file:bg-slate-800 file:text-slate-800 dark:file:text-slate-200 hover:file:bg-slate-300 dark:hover:file:bg-slate-700"
@@ -394,8 +566,10 @@ export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalPr
           {PLACEHOLDER_MAP[category] && (
             <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
               <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                {category === "EMPLOYEE_LIST"
+                {isExcelTemplateType(category)
                   ? "Employee List Header Columns Reference:"
+                  : isHtmlTemplateType(category)
+                  ? "Board Report HTML Template (Go template syntax):"
                   : category === "DISCIPLINARY"
                   ? "Disciplinary Merge Fields (Copy & Paste to your document):"
                   : category === "TERMINATION_LETTER"

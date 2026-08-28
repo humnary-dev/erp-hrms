@@ -1,0 +1,30 @@
+---
+description: After implementing a todos/*.md task, mark Done and move it into the matching todos/MOD-0N/ folder
+alwaysApply: true
+---
+
+# Complete task → move spec to module folder
+
+When a **`todos/*.md` task is fully implemented and verified**, finish the task file lifecycle before calling the work done.
+
+## Do (same session as implementation)
+
+1. **Update the task file's own `**Status:**` line to `Done`** (grep the file — do not assume it was updated).
+2. **Move the file from root `todos/` into the correct module folder:**
+   - Workforce / HRM → `todos/MOD-01/`
+   - Time & Attendance → `todos/MOD-02/`
+   - (Use the next MOD folder that matches the feature domain when a new module is introduced.)
+3. **Never leave completed task files in the root `todos/` folder** — root is for **Open / not-yet-implemented** specs only (see `create-task-spec-only.mdc`).
+4. If both root and module copies exist after a move, **delete the stale copy** and keep exactly one file in `todos/MOD-0N/`.
+
+## Pair with AGENTS.md verification
+
+Before marking Done and moving:
+
+- Run `go build ./... && go vet ./...` (backend) and `npx tsc --noEmit` (frontend) — zero errors.
+- Grep for patterns you claimed were migrated/replaced — confirm zero remaining matches when the task says so.
+
+## Do not
+
+- Move a task to `todos/MOD-0N/` while `**Status:**` is still `Open`.
+- Create a new task directly under `todos/MOD-0N/` — new specs start in root `todos/` until implemented.
