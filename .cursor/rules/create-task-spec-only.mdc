@@ -1,0 +1,29 @@
+---
+description: "Create task" prompts are spec-only — write todos/*.md first, no implementation until asked
+alwaysApply: true
+---
+
+# Create task → spec only (review before code)
+
+When the user asks to **create a task** (e.g. "create task", "add a task", "write a task spec"):
+
+## Do
+
+1. **Only** write a markdown task specification under the root **`todos/`** folder.
+2. Use the repo's task filename pattern: `todos/<Short_Descriptive_Name>_<backend|frontend|backend_frontend>.md`.
+3. Set **`**Status:** Open`** and mark it as spec-only / not yet implemented.
+4. Include: **Ask**, **Current state** (from reading code — not guesses), **Recommended approach**, **Acceptance criteria**, **Out of scope**, **Open questions** when useful.
+5. Stop after creating the file. Tell the user the path so they can review.
+
+## Do not
+
+- Implement, refactor, or test the feature in the same turn.
+- Run `go build`, `tsc`, migrations, or `restart.sh` for a create-task-only request.
+- Commit code changes (there should be none).
+- Put **new/open** tasks under `todos/MOD-0N/` — that folder is for **completed** tasks only (move there after implementation is done).
+
+## Implement later
+
+Only start coding when a **later prompt** explicitly asks to implement, build, or execute that task (e.g. "implement this task", "you implement this task", "go ahead").
+
+If the user pastes task content and says "create task" in one message, still treat it as spec-only unless they also clearly ask to implement in the same message.
