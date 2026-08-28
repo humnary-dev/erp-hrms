@@ -43,6 +43,30 @@ func (c *EmployeeRegistryController) Reinstate(ctx context.Context, req *v1.Empl
 	return service.EmployeeRegistry().Reinstate(ctx, req)
 }
 
+func (c *EmployeeRegistryController) TerminationList(ctx context.Context, req *v1.TerminationListReq) (*v1.TerminationListRes, error) {
+	return service.EmployeeRegistry().TerminationList(ctx, req)
+}
+
+func (c *EmployeeRegistryController) TerminationExport(ctx context.Context, req *v1.TerminationExportReq) (*v1.TerminationExportRes, error) {
+	return service.EmployeeRegistry().TerminationExport(ctx, req)
+}
+
+func (c *EmployeeRegistryController) TerminationReport(ctx context.Context, req *v1.TerminationReportReq) (*v1.TerminationReportRes, error) {
+	return service.EmployeeRegistry().TerminationReport(ctx, req)
+}
+
+func (c *EmployeeRegistryController) TransferList(ctx context.Context, req *v1.TransferListReq) (*v1.TransferListRes, error) {
+	return service.EmployeeRegistry().TransferList(ctx, req)
+}
+
+func (c *EmployeeRegistryController) TransferExport(ctx context.Context, req *v1.TransferExportReq) (*v1.TransferExportRes, error) {
+	return service.EmployeeRegistry().TransferExport(ctx, req)
+}
+
+func (c *EmployeeRegistryController) TransferReport(ctx context.Context, req *v1.TransferReportReq) (*v1.TransferReportRes, error) {
+	return service.EmployeeRegistry().TransferReport(ctx, req)
+}
+
 func (c *EmployeeRegistryController) BulkImportCreate(ctx context.Context, req *v1.BulkImportCreateReq) (*v1.BulkImportCreateRes, error) {
 	return service.EmployeeRegistry().BulkImportCreate(ctx, req)
 }

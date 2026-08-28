@@ -188,3 +188,15 @@ func (c *PositionCompensationController) ContractEvaluationPrintPdf(ctx context.
 	return service.PositionCompensation().ContractEvaluationPrintPdf(ctx, req)
 }
 
+func (c *PositionCompensationController) PositionCompensationBoardList(ctx context.Context, req *v1.PositionCompensationBoardListReq) (*v1.PositionCompensationBoardListRes, error) {
+	return service.PositionCompensation().PositionCompensationBoardList(ctx, req)
+}
+
+func (c *PositionCompensationController) PositionCompensationBoardExport(ctx context.Context, req *v1.PositionCompensationBoardExportReq) (*v1.PositionCompensationBoardExportRes, error) {
+	return service.PositionCompensation().PositionCompensationBoardExport(ctx, req)
+}
+
+func (c *PositionCompensationController) PositionCompensationBoardReport(ctx context.Context, req *v1.PositionCompensationBoardReportReq) (*v1.PositionCompensationBoardReportRes, error) {
+	return service.PositionCompensation().PositionCompensationBoardReport(ctx, req)
+}
+
