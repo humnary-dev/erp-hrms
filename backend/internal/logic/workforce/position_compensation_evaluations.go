@@ -518,6 +518,8 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 	tenantID := reqctx.TenantID(ctx)
 	userID := reqctx.UserID(ctx)
 	renewedIDs := make([]string, 0, len(req.Items))
+	type renewedContractRef struct{ employeeID, contractID string }
+	renewedRefs := make([]renewedContractRef, 0, len(req.Items))
 	var udcCount, fdcCount int
 
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
@@ -596,6 +598,7 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 				return fmt.Errorf("create renewed contract for %s: %w", item.EmployeeID, err)
 			}
 			renewedIDs = append(renewedIDs, newID)
+			renewedRefs = append(renewedRefs, renewedContractRef{employeeID: item.EmployeeID, contractID: newID})
 
 			if err := syncEmployeeContractProfile(ctx, item.EmployeeID, targetTypeID, basicSalary,
 				"contract batch renew: employment_contract_id/basic_wage_monthly synced"); err != nil {
@@ -619,6 +622,19 @@ func (s *positionCompensationService) ContractBatchRenew(ctx context.Context, re
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	// Pre-generate and store each renewed contract's PDF now, outside the transaction above, so a
+	// later batch merge (ContractsPrintMerged) can just reuse the stored file instead of running
+	// LibreOffice conversion for every contract at merge time. Done one at a time, after commit, so
+	// slow subprocess/storage calls never hold the renewal transaction's DB locks open. Best-effort:
+	// a contract missing a print template, or any other generation failure, must not fail or roll
+	// back the renewal itself — it just falls back to on-demand generation next time it's printed.
+	for _, ref := range renewedRefs {
+		if _, _, _, err := generateContractPdfForContract(ctx, ref.employeeID, ref.contractID); err != nil {
+			g.Log().Warningf(ctx, "contract batch renew: pre-generate pdf failed for contract %s (employee %s): %v",
+				ref.contractID, ref.employeeID, err)
+		}
 	}
 
 	return &v1.ContractBatchRenewRes{
