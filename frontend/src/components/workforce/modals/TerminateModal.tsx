@@ -14,7 +14,7 @@ interface TerminateModalProps {
 export default function TerminateModal({ employeeId, employeeName }: TerminateModalProps) {
   const { isTerminateModalOpen, setTerminateModalOpen } = useWorkforceStore();
   const [reason, setReason] = useState("");
-  const [terminationType, setTerminationType] = useState<"RESIGNED" | "TERMINATED" | "ABANDONMENT">("TERMINATED");
+  const [terminationType, setTerminationType] = useState<"RESIGNED" | "TERMINATED" | "ABANDONMENT" | "REDUNDANT">("TERMINATED");
   const [terminationDate, setTerminationDate] = useState(new Date().toISOString().slice(0, 10));
   const [noticeDate, setNoticeDate] = useState("");
   const [error, setError] = useState("");
@@ -100,6 +100,7 @@ export default function TerminateModal({ employeeId, employeeName }: TerminateMo
               <option value="TERMINATED">Terminated (Involuntary)</option>
               <option value="RESIGNED">Resigned (Voluntary)</option>
               <option value="ABANDONMENT">Abandonment</option>
+              <option value="REDUNDANT">Redundant</option>
             </select>
           </div>
           <div>

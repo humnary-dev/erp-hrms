@@ -44,6 +44,17 @@ func Terminate(ctx context.Context, in TerminationInput) error {
 		return fmt.Errorf("termination: reason must be at least %d characters", MinTerminationReasonLength)
 	}
 
+	prevStatus, err := dbkit.Model(ctx, "employees").Where("id", in.EmployeeID).Value("employee_status")
+	if err != nil {
+		return fmt.Errorf("termination: read employees.employee_status: %w", err)
+	}
+	if prevStatus.IsEmpty() {
+		return apierr.NotFound(fmt.Sprintf("employee %s not found", in.EmployeeID))
+	}
+	if prevStatus.String() == "TERMINATED" {
+		return fmt.Errorf("termination: employee is already terminated")
+	}
+
 	if _, err := dbkit.Model(ctx, "employees").
 		Where("id", in.EmployeeID).
 		Data(g.Map{"employee_status": "TERMINATED", "updated_by": reqctx.UserID(ctx)}).
@@ -56,6 +67,7 @@ func Terminate(ctx context.Context, in TerminationInput) error {
 		"termination_date":   in.TerminationDate,
 		"termination_type":   in.TerminationType,
 		"termination_reason": in.TerminationReason,
+		"previous_status":    prevStatus.String(),
 		"created_by":         reqctx.UserID(ctx),
 		"tenant_id":          reqctx.TenantID(ctx),
 	}
@@ -90,38 +102,68 @@ func Terminate(ctx context.Context, in TerminationInput) error {
 		in.TerminationType+" — "+in.TerminationDate.Format("2006-01-02"), in.EmployeeID)
 }
 
-// Reinstate requires HR_ADMIN and a documented reason (§5.4). It leaves the tbl_termination row in
-// place — reinstatement isn't "undo the termination," it's a new fact layered on top of the old
-// one, so the historical record of why/when the employee was originally terminated survives.
-func Reinstate(ctx context.Context, employeeID, reason string) error {
+// Reinstate requires HR_ADMIN and a documented reason (§5.4). It restores employees.employee_status
+// to the value captured in tbl_termination.previous_status at termination time, deletes the
+// termination row (so the employee can be terminated again later), and publishes EMPLOYEE_REINSTATED.
+func Reinstate(ctx context.Context, employeeID, reason string) (string, error) {
 	if reqctx.Role(ctx) != consts.RoleHRAdmin {
-		return fmt.Errorf("reinstate: requires HR_ADMIN")
+		return "", fmt.Errorf("reinstate: requires HR_ADMIN")
 	}
 	if reason == "" {
-		return fmt.Errorf("reinstate: a documented reason is required")
+		return "", fmt.Errorf("reinstate: a documented reason is required")
+	}
+
+	termRow, err := dbkit.Model(ctx, "tbl_termination").Where("employee_id", employeeID).One()
+	if err != nil {
+		return "", fmt.Errorf("reinstate: read tbl_termination: %w", err)
+	}
+	if termRow.IsEmpty() {
+		return "", fmt.Errorf("reinstate: no termination record found for employee %s", employeeID)
+	}
+
+	status, err := dbkit.Model(ctx, "employees").Where("id", employeeID).Value("employee_status")
+	if err != nil {
+		return "", fmt.Errorf("reinstate: read employees.employee_status: %w", err)
+	}
+	if status.String() != "TERMINATED" {
+		return "", fmt.Errorf("reinstate: employee %s is not terminated", employeeID)
+	}
+
+	restoreStatus := termRow["previous_status"].String()
+	if restoreStatus == "" {
+		restoreStatus = "ACTIVE" // legacy rows before previous_status column
 	}
 
 	if _, err := dbkit.Model(ctx, "employees").
 		Where("id", employeeID).
-		Data(g.Map{"employee_status": "ACTIVE", "updated_by": reqctx.UserID(ctx)}).
+		Data(g.Map{"employee_status": restoreStatus, "updated_by": reqctx.UserID(ctx)}).
 		Update(); err != nil {
-		return fmt.Errorf("reinstate: update employees.employee_status: %w", err)
+		return "", fmt.Errorf("reinstate: update employees.employee_status: %w", err)
+	}
+
+	if _, err := dbkit.Model(ctx, "tbl_termination").Where("employee_id", employeeID).Delete(); err != nil {
+		return "", fmt.Errorf("reinstate: delete tbl_termination: %w", err)
 	}
 
 	if err := audit.LogRecordAction(ctx, employeeID, consts.AuditActionReinstate, reason); err != nil {
-		return err
+		return "", err
 	}
 
 	if err := outbox.Publish(ctx, consts.EventEmployeeReinstated, employeeID, g.Map{
-		"employee_id":    employeeID,
-		"reinstate_date": time.Now().Format("2006-01-02"),
-		"reinstated_by":  reqctx.UserID(ctx),
-		"reason":         reason,
+		"employee_id":      employeeID,
+		"reinstate_date":   time.Now().Format("2006-01-02"),
+		"reinstated_by":    reqctx.UserID(ctx),
+		"reason":           reason,
+		"restored_status":  restoreStatus,
 	}); err != nil {
-		return err
+		return "", err
 	}
 
-	return notify.Dispatch(ctx, consts.EventEmployeeReinstated, "Employee reinstated", reason, employeeID)
+	if err := notify.Dispatch(ctx, consts.EventEmployeeReinstated, "Employee reinstated", reason, employeeID); err != nil {
+		return "", err
+	}
+
+	return restoreStatus, nil
 }
 
 // EnsureEmployeeVisible 404s if employeeID doesn't exist or isn't visible under the caller's

@@ -573,16 +573,19 @@ func (s *employeeRegistryService) Terminate(ctx context.Context, req *v1.Employe
 }
 
 func (s *employeeRegistryService) Reinstate(ctx context.Context, req *v1.EmployeeReinstateReq) (*v1.EmployeeReinstateRes, error) {
+	var restoredStatus string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		if err := Reinstate(ctx, req.ID, req.Reason); err != nil {
+		status, err := Reinstate(ctx, req.ID, req.Reason)
+		if err != nil {
 			return apierr.Forbidden(err.Error())
 		}
+		restoredStatus = status
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &v1.EmployeeReinstateRes{ID: req.ID, EmployeeStatus: "ACTIVE"}, nil
+	return &v1.EmployeeReinstateRes{ID: req.ID, EmployeeStatus: restoredStatus}, nil
 }
 
 func (s *employeeRegistryService) NationalityList(ctx context.Context, req *v1.NationalityListReq) (*v1.NationalityListRes, error) {

@@ -124,6 +124,7 @@ export function useTerminateEmployeeMutation() {
     onSuccess: (_result, { employeeId }) => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeDetail(employeeId) });
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeLists() });
+      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "terminations"] });
       queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "employees", "count"] });
     },
   });
@@ -138,6 +139,7 @@ export function useReinstateEmployeeMutation() {
     onSuccess: (_result, { employeeId }) => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeDetail(employeeId) });
       queryClient.invalidateQueries({ queryKey: workforceKeys.employeeLists() });
+      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "terminations"] });
       queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "employees", "count"] });
     },
   });

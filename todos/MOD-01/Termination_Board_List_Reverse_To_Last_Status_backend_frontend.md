@@ -5,7 +5,7 @@ type, period filter, without notice)..termination list, if user wish remove term
 reverse back to last status (active, probation, perminent ....)". Task file only — no code changed
 yet.
 
-**Status:** Open
+**Status:** Done
 
 ---
 

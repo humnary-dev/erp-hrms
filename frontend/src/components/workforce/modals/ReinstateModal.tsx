@@ -69,7 +69,7 @@ export default function ReinstateModal({ employeeId, employeeName }: ReinstateMo
           <div className="p-3 bg-emerald-950/40 border border-emerald-800/40 rounded-lg flex items-start gap-2.5 text-xs text-emerald-300">
             <RefreshCw className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <p>
-              Reinstating an employee resets their status to <strong>ACTIVE</strong>, reactivates biometric badge access, and enables payroll entitlement calculation.
+              Reinstating removes the termination record and restores the employee to their status before termination (e.g. Active, Probation, or Suspended), reactivates biometric badge access, and enables payroll entitlement calculation.
             </p>
           </div>
 
