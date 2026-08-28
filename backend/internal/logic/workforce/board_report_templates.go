@@ -22,6 +22,7 @@ const (
 	TemplateTypeTransferReport             = "TRANSFER_REPORT"
 	TemplateTypeTerminationReport          = "TERMINATION_REPORT"
 	TemplateTypeDisciplinaryBoardReport    = "DISCIPLINARY_BOARD_REPORT"
+	TemplateTypeEmployeeUnionReport        = "EMPLOYEE_UNION_REPORT"
 )
 
 type boardReportMeta struct {
@@ -100,6 +101,23 @@ type disciplinaryBoardReportRow struct {
 	Status           string
 }
 
+type employeeUnionReportData struct {
+	boardReportMeta
+	Rows []employeeUnionReportRow
+}
+
+type employeeUnionReportRow struct {
+	EmpCode       string
+	FullName      string
+	Department    string
+	Plant         string
+	Union         string
+	LocalNo       string
+	DateOfJoined  string
+	IsActive      string
+	ContributeFee float64
+}
+
 func newBoardReportMeta(ctx context.Context, rowCount int) boardReportMeta {
 	return boardReportMeta{
 		CompanyName: loadCompanyName(ctx),
@@ -145,6 +163,31 @@ func buildTransferReportData(ctx context.Context, items []v1.TransferListItem) t
 		})
 	}
 	return transferReportData{
+		boardReportMeta: newBoardReportMeta(ctx, len(items)),
+		Rows:            rows,
+	}
+}
+
+func buildEmployeeUnionReportData(ctx context.Context, items []v1.EmployeeUnionBoardListItem) employeeUnionReportData {
+	rows := make([]employeeUnionReportRow, 0, len(items))
+	for _, item := range items {
+		active := "No"
+		if item.IsActive {
+			active = "Yes"
+		}
+		rows = append(rows, employeeUnionReportRow{
+			EmpCode:       item.EmpCode,
+			FullName:      item.FullName,
+			Department:    refName(item.Department),
+			Plant:         refName(item.Plant),
+			Union:         refName(item.Union),
+			LocalNo:       item.LocalNo,
+			DateOfJoined:  item.DateOfJoined,
+			IsActive:      active,
+			ContributeFee: item.ContributeFee,
+		})
+	}
+	return employeeUnionReportData{
 		boardReportMeta: newBoardReportMeta(ctx, len(items)),
 		Rows:            rows,
 	}
@@ -382,6 +425,44 @@ tr:nth-child(even) { background: #f8fafc; }
 			html.EscapeString(row.IncidentDate),
 			html.EscapeString(row.ViolationSummary),
 			html.EscapeString(row.Status),
+		))
+	}
+	b.WriteString(`</tbody></table></body></html>`)
+	return b.String()
+}
+
+func fallbackEmployeeUnionReportHTML(data employeeUnionReportData) string {
+	var b strings.Builder
+	b.WriteString(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+h1 { font-size: 16px; margin-bottom: 4px; }
+p.meta { font-size: 9px; color: #555; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+th { background: #0369a1; color: #fff; font-size: 9px; }
+tr:nth-child(even) { background: #f8fafc; }
+</style></head><body>`)
+	b.WriteString(`<h1>Employee Union Board Report</h1>`)
+	b.WriteString(fmt.Sprintf(`<p class="meta">%s | Generated: %s | Rows: %d</p>`,
+		html.EscapeString(data.CompanyName), html.EscapeString(data.GeneratedAt), data.RowCount))
+	b.WriteString(`<table><thead><tr>
+<th>Emp Code</th><th>Name</th><th>Department</th><th>Plant</th><th>Union</th>
+<th>Local No</th><th>Date Joined</th><th>Active</th><th>Contribute Fee</th>
+</tr></thead><tbody>`)
+	for _, row := range data.Rows {
+		b.WriteString(fmt.Sprintf(`<tr>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+<td>%s</td><td>%s</td><td>%s</td><td>%.2f</td>
+</tr>`,
+			html.EscapeString(row.EmpCode),
+			html.EscapeString(row.FullName),
+			html.EscapeString(row.Department),
+			html.EscapeString(row.Plant),
+			html.EscapeString(row.Union),
+			html.EscapeString(row.LocalNo),
+			html.EscapeString(row.DateOfJoined),
+			html.EscapeString(row.IsActive),
+			row.ContributeFee,
 		))
 	}
 	b.WriteString(`</tbody></table></body></html>`)

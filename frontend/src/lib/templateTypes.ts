@@ -6,6 +6,7 @@ export const EXCEL_TEMPLATE_TYPES: TemplateType[] = [
   "TRANSFER_EXPORT",
   "TERMINATION_EXPORT",
   "DISCIPLINARY_BOARD_EXPORT",
+  "EMPLOYEE_UNION_EXPORT",
 ];
 
 export const HTML_TEMPLATE_TYPES: TemplateType[] = [
@@ -13,6 +14,7 @@ export const HTML_TEMPLATE_TYPES: TemplateType[] = [
   "TRANSFER_REPORT",
   "TERMINATION_REPORT",
   "DISCIPLINARY_BOARD_REPORT",
+  "EMPLOYEE_UNION_REPORT",
 ];
 
 export function isExcelTemplateType(type: TemplateType): boolean {

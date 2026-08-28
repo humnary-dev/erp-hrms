@@ -25,6 +25,7 @@ import {
   uploadDocument,
   type UploadDocumentPayload,
 } from "@/lib/api/employees";
+import { fetchEmployeeUnionMemberships } from "@/lib/api/unions";
 import { ContractHistoryCreateRequest, EmploymentContractCreateReq } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
 
@@ -194,6 +195,15 @@ export function useEmployeeFamilyQuery(employeeId: string | null) {
   return useQuery({
     queryKey: workforceKeys.family(employeeId ?? ""),
     queryFn: () => fetchEmployeeFamily(employeeId as string),
+    enabled: employeeId !== null,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useEmployeeUnionsQuery(employeeId: string | null) {
+  return useQuery({
+    queryKey: workforceKeys.employeeUnions(employeeId ?? ""),
+    queryFn: () => fetchEmployeeUnionMemberships(employeeId as string),
     enabled: employeeId !== null,
     staleTime: 30 * 1000,
   });

@@ -32,6 +32,7 @@ import OrgChartTab from "./tabs/OrgChartTab";
 import DisciplinaryRecordsTab from "./tabs/DisciplinaryRecordsTab";
 import DocumentVaultTab from "./tabs/DocumentVaultTab";
 import ExperienceHistoryTab from "./tabs/ExperienceHistoryTab";
+import EmployeeUnionsTab from "./tabs/EmployeeUnionsTab";
 import TerminateModal from "./modals/TerminateModal";
 import ReinstateModal from "./modals/ReinstateModal";
 import PiiErasureModal from "./modals/PiiErasureModal";
@@ -46,6 +47,7 @@ const TABS = [
   { id: "family", label: "7. Family Members" },
   { id: "docs", label: "8. Document Vault" },
   { id: "experience", label: "9. Experience History" },
+  { id: "union", label: "10. Union Membership" },
 ];
 
 function calculateAge(dobStr?: string): { age: string; rawDob: string } {
@@ -427,6 +429,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
           {activeTab === "family" && <FamilyMembersTab employee={employee} />}
           {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
           {activeTab === "experience" && <ExperienceHistoryTab employee={employee} />}
+          {activeTab === "union" && <EmployeeUnionsTab employee={employee} />}
         </div>
       </div>
 

@@ -116,6 +116,9 @@ type IPositionCompensation interface {
 	PositionCompensationBoardList(ctx context.Context, req *v1.PositionCompensationBoardListReq) (*v1.PositionCompensationBoardListRes, error)
 	PositionCompensationBoardExport(ctx context.Context, req *v1.PositionCompensationBoardExportReq) (*v1.PositionCompensationBoardExportRes, error)
 	PositionCompensationBoardReport(ctx context.Context, req *v1.PositionCompensationBoardReportReq) (*v1.PositionCompensationBoardReportRes, error)
+	EmployeeUnionBoardList(ctx context.Context, req *v1.EmployeeUnionBoardListReq) (*v1.EmployeeUnionBoardListRes, error)
+	EmployeeUnionBoardExport(ctx context.Context, req *v1.EmployeeUnionBoardExportReq) (*v1.EmployeeUnionBoardExportRes, error)
+	EmployeeUnionBoardReport(ctx context.Context, req *v1.EmployeeUnionBoardReportReq) (*v1.EmployeeUnionBoardReportRes, error)
 }
 
 var localPositionCompensation IPositionCompensation

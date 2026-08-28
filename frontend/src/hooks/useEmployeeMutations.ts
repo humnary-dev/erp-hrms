@@ -22,6 +22,10 @@ import {
   uploadDisciplinaryScan,
   printDisciplinaryRecord,
 } from "@/lib/api/employees";
+import {
+  createEmployeeUnionMembership,
+  patchEmployeeUnionMembership,
+} from "@/lib/api/unions";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import {
   CreateBankAccountRequest,
@@ -38,6 +42,8 @@ import {
   ReinstateEmployeeRequest,
   TerminateEmployeeRequest,
   DisciplinaryPatchReq,
+  CreateEmployeeUnionRequest,
+  PatchEmployeeUnionRequest,
 } from "@/lib/api/types";
 
 export function useCreateEmployeeMutation() {
@@ -322,5 +328,35 @@ export function useExportEmployeesMutation() {
   });
 }
 
+export function useCreateEmployeeUnionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ employeeId, payload }: { employeeId: string; payload: CreateEmployeeUnionRequest }) =>
+      createEmployeeUnionMembership(employeeId, payload),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employeeUnions(employeeId) });
+      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "employee-union-board"] });
+    },
+  });
+}
+
+export function usePatchEmployeeUnionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      employeeId,
+      membershipId,
+      payload,
+    }: {
+      employeeId: string;
+      membershipId: string;
+      payload: PatchEmployeeUnionRequest;
+    }) => patchEmployeeUnionMembership(employeeId, membershipId, payload),
+    onSuccess: (_result, { employeeId }) => {
+      queryClient.invalidateQueries({ queryKey: workforceKeys.employeeUnions(employeeId) });
+      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "employee-union-board"] });
+    },
+  });
+}
 
 

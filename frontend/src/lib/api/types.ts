@@ -830,6 +830,90 @@ export interface DisciplinaryBoardReportResponse {
   row_count: number;
 }
 
+/** GET /unions — api/v1/workforce/position_compensation.go UnionListItem. */
+export interface UnionMasterDTO {
+  id: string;
+  name: string;
+  other_name?: string;
+  local_no?: string;
+  contribute_fee?: number;
+}
+
+/** GET /employees/:id/unions — EmployeeUnionItem. */
+export interface EmployeeUnionMembershipDTO {
+  id: string;
+  union?: RefDTO;
+  date_of_joined?: string;
+  is_active: boolean;
+}
+
+export interface CreateEmployeeUnionRequest {
+  union_id: string;
+  date_of_joined?: string;
+}
+
+export interface PatchEmployeeUnionRequest {
+  is_active: boolean;
+}
+
+/** GET /employee-unions — EmployeeUnionBoardListItem. */
+export interface EmployeeUnionBoardListItemDTO {
+  id: string;
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  plant?: RefDTO;
+  union?: RefDTO;
+  local_no?: string;
+  date_of_joined?: string;
+  is_active: boolean;
+  contribute_fee?: number;
+}
+
+export interface EmployeeUnionBoardListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  union_id?: string;
+  date_of_joined_from?: string;
+  date_of_joined_to?: string;
+  include_inactive?: boolean;
+}
+
+export interface EmployeeUnionBoardExportRequest {
+  reason_code: string;
+  employee_ids?: string[];
+  union_id?: string;
+  date_of_joined_from?: string;
+  date_of_joined_to?: string;
+  include_inactive?: boolean;
+  search?: string;
+  format?: "xlsx" | "csv";
+}
+
+export interface EmployeeUnionBoardExportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
+export interface EmployeeUnionBoardReportRequest {
+  employee_ids?: string[];
+  union_id?: string;
+  date_of_joined_from?: string;
+  date_of_joined_to?: string;
+  include_inactive?: boolean;
+  search?: string;
+}
+
+export interface EmployeeUnionBoardReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
 /** GET /position-compensation — api/v1/workforce/position_compensation_board.go's PositionCompensationBoardListItem. */
 export interface PositionCompensationBoardListItemDTO {
   id: string;
@@ -1463,7 +1547,9 @@ export type TemplateType =
   | "TRANSFER_EXPORT"
   | "TERMINATION_EXPORT"
   | "DISCIPLINARY_BOARD_REPORT"
-  | "DISCIPLINARY_BOARD_EXPORT";
+  | "DISCIPLINARY_BOARD_EXPORT"
+  | "EMPLOYEE_UNION_REPORT"
+  | "EMPLOYEE_UNION_EXPORT";
 
 export interface EmployeeExportReq {
   reason_code: string;

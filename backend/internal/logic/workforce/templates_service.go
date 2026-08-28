@@ -71,7 +71,7 @@ func mapTemplateListItems(ctx context.Context, rows gdb.Result) ([]v1.TemplateLi
 // via tbl_employment_contract.template_id.
 func validateSlotFields(templateType, terminationType string) error {
 	switch templateType {
-	case "CONTRACT", "DISCIPLINARY", "CONTRACT_EVALUATION", "EMPLOYEE_LIST", "EMPLOYEE_ID_CARD", "LABOR_MINISTRY_CERTIFICATION", "NSSF_FORM", "POSITION_COMPENSATION_REPORT", "TRANSFER_REPORT", "TERMINATION_REPORT", "POSITION_COMPENSATION_EXPORT", "TRANSFER_EXPORT", "TERMINATION_EXPORT", "DISCIPLINARY_BOARD_REPORT", "DISCIPLINARY_BOARD_EXPORT":
+	case "CONTRACT", "DISCIPLINARY", "CONTRACT_EVALUATION", "EMPLOYEE_LIST", "EMPLOYEE_ID_CARD", "LABOR_MINISTRY_CERTIFICATION", "NSSF_FORM", "POSITION_COMPENSATION_REPORT", "TRANSFER_REPORT", "TERMINATION_REPORT", "POSITION_COMPENSATION_EXPORT", "TRANSFER_EXPORT", "TERMINATION_EXPORT", "DISCIPLINARY_BOARD_REPORT", "DISCIPLINARY_BOARD_EXPORT", "EMPLOYEE_UNION_REPORT", "EMPLOYEE_UNION_EXPORT":
 		if terminationType != "" {
 			return apierr.Validation("termination_type must be empty when type=" + templateType)
 		}
@@ -87,7 +87,7 @@ func validateSlotFields(templateType, terminationType string) error {
 // printable document at upload time (Excel list exports and HTML board-report templates).
 func templateTypeSkipsUploadPdfConversion(templateType string) bool {
 	switch templateType {
-	case "EMPLOYEE_LIST", "POSITION_COMPENSATION_REPORT", "TRANSFER_REPORT", "TERMINATION_REPORT", "POSITION_COMPENSATION_EXPORT", "TRANSFER_EXPORT", "TERMINATION_EXPORT", "DISCIPLINARY_BOARD_REPORT", "DISCIPLINARY_BOARD_EXPORT":
+	case "EMPLOYEE_LIST", "POSITION_COMPENSATION_REPORT", "TRANSFER_REPORT", "TERMINATION_REPORT", "POSITION_COMPENSATION_EXPORT", "TRANSFER_EXPORT", "TERMINATION_EXPORT", "DISCIPLINARY_BOARD_REPORT", "DISCIPLINARY_BOARD_EXPORT", "EMPLOYEE_UNION_REPORT", "EMPLOYEE_UNION_EXPORT":
 		return true
 	default:
 		return false
@@ -161,7 +161,7 @@ func convertAndStorePdf(ctx context.Context, tenantID, filename string, content 
 func insertTemplateRow(ctx context.Context, tenantID, name, otherName, templateType, terminationType, path, pdfPath, mimeType, uploadedBy string, overriddenByAdmin bool) (string, error) {
 	var id string
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
-		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" || templateType == "CONTRACT_EVALUATION" || templateType == "EMPLOYEE_LIST" || templateType == "EMPLOYEE_ID_CARD" || templateType == "LABOR_MINISTRY_CERTIFICATION" || templateType == "NSSF_FORM" || templateType == "POSITION_COMPENSATION_REPORT" || templateType == "TRANSFER_REPORT" || templateType == "TERMINATION_REPORT" || templateType == "POSITION_COMPENSATION_EXPORT" || templateType == "TRANSFER_EXPORT" || templateType == "TERMINATION_EXPORT" || templateType == "DISCIPLINARY_BOARD_REPORT" || templateType == "DISCIPLINARY_BOARD_EXPORT" {
+		if templateType == "TERMINATION_LETTER" || templateType == "DISCIPLINARY" || templateType == "CONTRACT_EVALUATION" || templateType == "EMPLOYEE_LIST" || templateType == "EMPLOYEE_ID_CARD" || templateType == "LABOR_MINISTRY_CERTIFICATION" || templateType == "NSSF_FORM" || templateType == "POSITION_COMPENSATION_REPORT" || templateType == "TRANSFER_REPORT" || templateType == "TERMINATION_REPORT" || templateType == "POSITION_COMPENSATION_EXPORT" || templateType == "TRANSFER_EXPORT" || templateType == "TERMINATION_EXPORT" || templateType == "DISCIPLINARY_BOARD_REPORT" || templateType == "DISCIPLINARY_BOARD_EXPORT" || templateType == "EMPLOYEE_UNION_REPORT" || templateType == "EMPLOYEE_UNION_EXPORT" {
 			q := dbkit.Model(ctx, "tbl_template").
 				Where("type", templateType).
 				Where("is_current", true)

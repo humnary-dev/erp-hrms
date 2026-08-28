@@ -61,6 +61,8 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "TERMINATION_EXPORT", label: "Termination Board Export (នាំចេញបញ្ចប់ការងារ / 离职导出)" },
   { value: "DISCIPLINARY_BOARD_REPORT", label: "Disciplinary Board Report (របាយការណ៍វិន័យ / 纪律处分报表)" },
   { value: "DISCIPLINARY_BOARD_EXPORT", label: "Disciplinary Board Export (នាំចេញវិន័យ / 纪律处分导出)" },
+  { value: "EMPLOYEE_UNION_REPORT", label: "Employee Union Board Report (របាយការណ៍សហជីព / 工会会员报表)" },
+  { value: "EMPLOYEE_UNION_EXPORT", label: "Employee Union Board Export (នាំចេញសហជីព / 工会会员导出)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four

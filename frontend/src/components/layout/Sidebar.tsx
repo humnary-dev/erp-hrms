@@ -58,6 +58,7 @@ const NAV_MODULES: NavModule[] = [
           { navKey: "employeeList", href: "/workforce" },
           { navKey: "terminations", href: "/workforce/terminations" },
           { navKey: "positionCompensation", href: "/workforce/positions-compensation" },
+          { navKey: "employeeUnions", href: "/workforce/unions" },
         ],
       },
       {

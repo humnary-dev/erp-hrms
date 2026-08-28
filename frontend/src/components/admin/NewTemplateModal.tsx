@@ -40,6 +40,8 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "TERMINATION_EXPORT", label: "Termination Board Export (នាំចេញបញ្ចប់ការងារ / 离职导出)" },
   { value: "DISCIPLINARY_BOARD_REPORT", label: "Disciplinary Board Report (របាយការណ៍វិន័យ / 纪律处分报表)" },
   { value: "DISCIPLINARY_BOARD_EXPORT", label: "Disciplinary Board Export (នាំចេញវិន័យ / 纪律处分导出)" },
+  { value: "EMPLOYEE_UNION_REPORT", label: "Employee Union Board Report (របាយការណ៍សហជីព / 工会会员报表)" },
+  { value: "EMPLOYEE_UNION_EXPORT", label: "Employee Union Board Export (នាំចេញសហជីព / 工会会员导出)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -327,6 +329,40 @@ violation_summary, status, issued_at
 
 Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
 
+const EMPLOYEE_UNION_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; }
+th { background: #0369a1; color: #fff; }
+</style></head>
+<body>
+  <h1>{{.CompanyName}} — Employee Union Board Report</h1>
+  <p>Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Plant</th><th>Union</th>
+      <th>Local No</th><th>Date Joined</th><th>Active</th><th>Contribute Fee</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Plant}}</td>
+        <td>{{.Union}}</td><td>{{.LocalNo}}</td><td>{{.DateOfJoined}}</td><td>{{.IsActive}}</td><td>{{.ContributeFee}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+const EMPLOYEE_UNION_EXPORT_SAMPLE = `Supported Header Columns (Row 1 of your Excel file):
+emp_code, full_name, department, plant,
+union, local_no, date_of_joined, is_active, contribute_fee
+
+Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
+
 const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   CONTRACT: CONTRACT_SAMPLE,
   TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
@@ -344,6 +380,8 @@ const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   TERMINATION_EXPORT: TERMINATION_EXPORT_SAMPLE,
   DISCIPLINARY_BOARD_REPORT: DISCIPLINARY_BOARD_REPORT_SAMPLE,
   DISCIPLINARY_BOARD_EXPORT: DISCIPLINARY_BOARD_EXPORT_SAMPLE,
+  EMPLOYEE_UNION_REPORT: EMPLOYEE_UNION_REPORT_SAMPLE,
+  EMPLOYEE_UNION_EXPORT: EMPLOYEE_UNION_EXPORT_SAMPLE,
 };
 
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {

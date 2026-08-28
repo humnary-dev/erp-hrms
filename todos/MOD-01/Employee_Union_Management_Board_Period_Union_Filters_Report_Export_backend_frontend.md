@@ -6,7 +6,7 @@ the two standing template rules already in memory ([[feedback_reports_need_templ
 [[feedback_exports_need_templates]]) — Report and Export both need to be template-backed from day
 one.
 
-**Status:** Open
+**Status:** Done
 
 ---
 

@@ -70,6 +70,15 @@ func (c *PositionCompensationController) EmployeeUnionPatch(ctx context.Context,
 func (c *PositionCompensationController) UnionList(ctx context.Context, req *v1.UnionListReq) (*v1.UnionListRes, error) {
 	return service.PositionCompensation().UnionList(ctx, req)
 }
+func (c *PositionCompensationController) EmployeeUnionBoardList(ctx context.Context, req *v1.EmployeeUnionBoardListReq) (*v1.EmployeeUnionBoardListRes, error) {
+	return service.PositionCompensation().EmployeeUnionBoardList(ctx, req)
+}
+func (c *PositionCompensationController) EmployeeUnionBoardExport(ctx context.Context, req *v1.EmployeeUnionBoardExportReq) (*v1.EmployeeUnionBoardExportRes, error) {
+	return service.PositionCompensation().EmployeeUnionBoardExport(ctx, req)
+}
+func (c *PositionCompensationController) EmployeeUnionBoardReport(ctx context.Context, req *v1.EmployeeUnionBoardReportReq) (*v1.EmployeeUnionBoardReportRes, error) {
+	return service.PositionCompensation().EmployeeUnionBoardReport(ctx, req)
+}
 func (c *PositionCompensationController) FamilyList(ctx context.Context, req *v1.FamilyListReq) (*v1.FamilyListRes, error) {
 	return service.PositionCompensation().FamilyList(ctx, req)
 }
