@@ -29,6 +29,14 @@ func (c *TrainingController) ProgrammeDelete(ctx context.Context, req *v1.Traini
 	return service.Training().ProgrammeDelete(ctx, req)
 }
 
+func (c *TrainingController) Stats(ctx context.Context, req *v1.TrainingStatsReq) (*v1.TrainingStatsRes, error) {
+	return service.Training().Stats(ctx, req)
+}
+
+func (c *TrainingController) NeverTrainedEmployees(ctx context.Context, req *v1.TrainingNeverTrainedEmployeesReq) (*v1.TrainingNeverTrainedEmployeesRes, error) {
+	return service.Training().NeverTrainedEmployees(ctx, req)
+}
+
 func (c *TrainingController) SessionList(ctx context.Context, req *v1.TrainingSessionListReq) (*v1.TrainingSessionListRes, error) {
 	return service.Training().SessionList(ctx, req)
 }

@@ -24,6 +24,7 @@ var (
 	phoneRegex       = regexp.MustCompile(`^\+?[0-9\s\-().]{6,20}$`)
 	bankAccountRegex = regexp.MustCompile(`^[0-9A-Za-z\-]{4,34}$`)
 	swiftCodeRegex   = regexp.MustCompile(`^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$`)
+	uuidRegex        = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 )
 
 func RegisterRules() {
@@ -33,6 +34,7 @@ func RegisterRules() {
 	gvalid.RegisterRule("phone", phoneRule)
 	gvalid.RegisterRule("bank-account", bankAccountRule)
 	gvalid.RegisterRule("swift-code", swiftCodeRule)
+	gvalid.RegisterRule("uuid", uuidRule)
 }
 
 // nationalIDLengthRule enforces profile_setting.national_id_length_restriction (§3.16) — an exact
@@ -184,6 +186,23 @@ func swiftCodeRule(ctx context.Context, in gvalid.RuleFuncInput) error {
 	}
 	if !swiftCodeRegex.MatchString(s) {
 		return fmt.Errorf("invalid SWIFT/BIC code %q (must be 8 or 11 alphanumeric characters)", s)
+	}
+	return nil
+}
+
+// uuidRule validates that a field is a canonical hyphenated UUID (any version), e.g.
+// "123e4567-e89b-12d3-a456-426614174000". GoFrame has no built-in "uuid" rule, so tags like
+// `v:"required|uuid"` must reference this custom rule rather than the bare string.
+func uuidRule(ctx context.Context, in gvalid.RuleFuncInput) error {
+	if in.Value.IsEmpty() {
+		return nil // `required` (if present) owns emptiness; this rule only checks format.
+	}
+	s := strings.TrimSpace(in.Value.String())
+	if s == "" {
+		return nil
+	}
+	if !uuidRegex.MatchString(s) {
+		return fmt.Errorf("invalid UUID format: %q", s)
 	}
 	return nil
 }

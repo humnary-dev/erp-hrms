@@ -59,15 +59,45 @@ type TrainingProgrammeDeleteRes struct {
 	g.Meta `mime:"application/json"`
 }
 
+// --- GET /training/stats ---
+
+type TrainingStatsReq struct {
+	g.Meta `path:"/training/stats" method:"get" tags:"Training Management" summary:"Board summary counts — total sessions, scheduled, programmes, employees never trained"`
+}
+
+type TrainingStatsRes struct {
+	g.Meta                `mime:"application/json"`
+	TotalSessions         int `json:"total_sessions"`
+	ScheduledSessions     int `json:"scheduled_sessions"`
+	ProgrammeCount        int `json:"programme_count"`
+	NeverTrainedEmployees int `json:"never_trained_employees"`
+}
+
+// --- GET /training/never-trained-employees ---
+
+type TrainingNeverTrainedEmployeesReq struct {
+	g.Meta `path:"/training/never-trained-employees" method:"get" tags:"Training Management" summary:"Employees who have never completed any training session"`
+	ListQuery
+	DepartmentID string `json:"department_id" in:"query"`
+	LineID       string `json:"line_id" in:"query"`
+	PositionID   string `json:"position_id" in:"query"`
+}
+
+type TrainingNeverTrainedEmployeesRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []TrainingEligibleEmployeeItem `json:"data"`
+	Page   PageMeta                       `json:"meta"`
+}
+
 // --- GET /training/sessions ---
 
 type TrainingSessionListReq struct {
-	g.Meta           `path:"/training/sessions" method:"get" tags:"Training Management" summary:"Training board — paginated session list"`
+	g.Meta `path:"/training/sessions" method:"get" tags:"Training Management" summary:"Training board — paginated session list"`
 	ListQuery
-	ProgrammeID      string `json:"programme_id" in:"query"`
-	SessionDateFrom  string `json:"session_date_from" in:"query"`
-	SessionDateTo    string `json:"session_date_to" in:"query"`
-	PositionID       string `json:"position_id" in:"query"`
+	ProgrammeID     string `json:"programme_id" in:"query"`
+	SessionDateFrom string `json:"session_date_from" in:"query"`
+	SessionDateTo   string `json:"session_date_to" in:"query"`
+	PositionID      string `json:"position_id" in:"query"`
 }
 
 type TrainingSessionListItem struct {
@@ -91,12 +121,12 @@ type TrainingSessionListRes struct {
 // --- POST /training/sessions ---
 
 type TrainingSessionCreateReq struct {
-	g.Meta       `path:"/training/sessions" method:"post" tags:"Training Management" summary:"Create a training session (wizard page 1)"`
-	ProgrammeID  string `json:"programme_id" v:"required|uuid"`
-	SessionDate  string `json:"session_date" v:"required|date"`
-	Location     string `json:"location"`
-	Trainer      string `json:"trainer"`
-	Description  string `json:"description"`
+	g.Meta      `path:"/training/sessions" method:"post" tags:"Training Management" summary:"Create a training session (wizard page 1)"`
+	ProgrammeID string `json:"programme_id" v:"required|uuid"`
+	SessionDate string `json:"session_date" v:"required|date"`
+	Location    string `json:"location"`
+	Trainer     string `json:"trainer"`
+	Description string `json:"description"`
 }
 
 type TrainingSessionCreateRes struct {
@@ -134,8 +164,8 @@ type TrainingSessionDeleteRes struct {
 // --- GET /training/sessions/:id/eligible-employees ---
 
 type TrainingEligibleEmployeesReq struct {
-	g.Meta       `path:"/training/sessions/:id/eligible-employees" method:"get" tags:"Training Management" summary:"Employees eligible for enrollment (wizard page 2)"`
-	ID           string `json:"id" in:"path" v:"required|uuid"`
+	g.Meta `path:"/training/sessions/:id/eligible-employees" method:"get" tags:"Training Management" summary:"Employees eligible for enrollment (wizard page 2)"`
+	ID     string `json:"id" in:"path" v:"required|uuid"`
 	ListQuery
 	DepartmentID string `json:"department_id" in:"query"`
 	LineID       string `json:"line_id" in:"query"`

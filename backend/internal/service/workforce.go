@@ -219,6 +219,8 @@ type ITraining interface {
 	ProgrammeCreate(ctx context.Context, req *v1.TrainingProgrammeCreateReq) (*v1.TrainingProgrammeCreateRes, error)
 	ProgrammeUpdate(ctx context.Context, req *v1.TrainingProgrammeUpdateReq) (*v1.TrainingProgrammeUpdateRes, error)
 	ProgrammeDelete(ctx context.Context, req *v1.TrainingProgrammeDeleteReq) (*v1.TrainingProgrammeDeleteRes, error)
+	Stats(ctx context.Context, req *v1.TrainingStatsReq) (*v1.TrainingStatsRes, error)
+	NeverTrainedEmployees(ctx context.Context, req *v1.TrainingNeverTrainedEmployeesReq) (*v1.TrainingNeverTrainedEmployeesRes, error)
 	SessionList(ctx context.Context, req *v1.TrainingSessionListReq) (*v1.TrainingSessionListRes, error)
 	SessionCreate(ctx context.Context, req *v1.TrainingSessionCreateReq) (*v1.TrainingSessionCreateRes, error)
 	SessionUpdate(ctx context.Context, req *v1.TrainingSessionUpdateReq) (*v1.TrainingSessionUpdateRes, error)

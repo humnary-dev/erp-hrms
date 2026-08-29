@@ -123,6 +123,10 @@ interface WorkforceState {
   isDuplicateQueueOpen: boolean;
   isColumnCustomizerOpen: boolean;
 
+  // Training wizard cross-page intent (not persisted)
+  trainingWizardOpen: boolean;
+  trainingWizardPresetEmployeeIds: string[];
+
   // Actions
   setSelectedRowIds: (ids: Set<string>) => void;
   toggleRowSelection: (id: string) => void;
@@ -145,6 +149,8 @@ interface WorkforceState {
   setReinstateModalOpen: (open: boolean) => void;
   setDuplicateQueueOpen: (open: boolean) => void;
   setColumnCustomizerOpen: (open: boolean) => void;
+  openTrainingWizardWithPreset: (employeeIds: string[]) => void;
+  clearTrainingWizardIntent: () => void;
 }
 
 export const useWorkforceStore = create<WorkforceState>()(
@@ -189,6 +195,8 @@ export const useWorkforceStore = create<WorkforceState>()(
       isReinstateModalOpen: false,
       isDuplicateQueueOpen: false,
       isColumnCustomizerOpen: false,
+      trainingWizardOpen: false,
+      trainingWizardPresetEmployeeIds: [],
 
       setSelectedRowIds: (ids) => set({ selectedRowIds: ids }),
       toggleRowSelection: (id) => set((state) => {
@@ -240,6 +248,10 @@ export const useWorkforceStore = create<WorkforceState>()(
       setReinstateModalOpen: (open) => set({ isReinstateModalOpen: open }),
       setDuplicateQueueOpen: (open) => set({ isDuplicateQueueOpen: open }),
       setColumnCustomizerOpen: (open) => set({ isColumnCustomizerOpen: open }),
+      openTrainingWizardWithPreset: (employeeIds) =>
+        set({ trainingWizardOpen: true, trainingWizardPresetEmployeeIds: employeeIds }),
+      clearTrainingWizardIntent: () =>
+        set({ trainingWizardOpen: false, trainingWizardPresetEmployeeIds: [] }),
     }),
     {
       name: THEME_STORAGE_KEY,

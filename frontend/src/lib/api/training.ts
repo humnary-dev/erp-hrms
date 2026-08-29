@@ -3,6 +3,7 @@ import {
   PaginatedDTO,
   TrainingEligibleEmployeeDTO,
   TrainingEligibleEmployeesQuery,
+  TrainingNeverTrainedEmployeesQuery,
   TrainingParticipantsAddRequest,
   TrainingParticipantsAddResponse,
   TrainingParticipantsListQuery,
@@ -19,6 +20,7 @@ import {
   TrainingSessionUpdateRequest,
   TrainingReportRequest,
   TrainingReportResponse,
+  TrainingStatsDTO,
 } from "./types";
 
 export async function fetchTrainingProgrammes(includeInactive = false) {
@@ -38,6 +40,17 @@ export async function updateTrainingProgramme(id: string, payload: TrainingProgr
 
 export async function deleteTrainingProgramme(id: string) {
   await apiFetch(`/training/programmes/${id}`, { method: "DELETE" });
+}
+
+export async function fetchTrainingStats() {
+  return apiFetch<TrainingStatsDTO>("/training/stats");
+}
+
+export async function fetchNeverTrainedEmployees(query: TrainingNeverTrainedEmployeesQuery = {}) {
+  const result = await apiFetch<PaginatedDTO<TrainingEligibleEmployeeDTO>>("/training/never-trained-employees", {
+    query: query as Record<string, string | number | boolean | undefined>,
+  });
+  return { items: result.data ?? [], meta: result.meta };
 }
 
 export async function fetchTrainingSessions(query: TrainingSessionListQuery = {}) {

@@ -6,10 +6,12 @@ import {
   createTrainingSession,
   deleteTrainingProgramme,
   deleteTrainingSession,
+  fetchNeverTrainedEmployees,
   fetchTrainingEligibleEmployees,
   fetchTrainingParticipants,
   fetchTrainingProgrammes,
   fetchTrainingSessions,
+  fetchTrainingStats,
   printTrainingSessionsPdf,
   reportCompletedTraining,
   updateTrainingParticipants,
@@ -19,6 +21,7 @@ import {
 import { workforceKeys } from "@/lib/api/queryKeys";
 import {
   TrainingEligibleEmployeesQuery,
+  TrainingNeverTrainedEmployeesQuery,
   TrainingParticipantsAddRequest,
   TrainingParticipantsListQuery,
   TrainingParticipantsUpdateRequest,
@@ -76,6 +79,21 @@ export function useDeleteTrainingProgrammeMutation() {
   });
 }
 
+export function useTrainingStatsQuery() {
+  return useQuery({
+    queryKey: [...workforceKeys.all, "training", "stats"],
+    queryFn: fetchTrainingStats,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useNeverTrainedEmployeesQuery(query: TrainingNeverTrainedEmployeesQuery) {
+  return useQuery({
+    queryKey: workforceKeys.trainingNeverTrainedEmployees(query),
+    queryFn: () => fetchNeverTrainedEmployees(query),
+  });
+}
+
 export function useTrainingSessionsQuery(query: TrainingSessionListQuery) {
   return useQuery({
     queryKey: workforceKeys.trainingSessions(query),
@@ -118,6 +136,8 @@ function invalidateTrainingSessionDetail(
 
 function invalidateTrainingSessions(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "sessions"] });
+  queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "stats"] });
+  queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "never-trained-employees"] });
 }
 
 export function useCreateTrainingSessionMutation() {

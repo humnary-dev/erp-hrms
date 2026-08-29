@@ -1,25 +1,26 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
-  Calendar,
-  Filter,
+  BookOpen,
+  CalendarClock,
   ClipboardCheck,
   GraduationCap,
   Pencil,
   Plus,
   Printer,
   RefreshCw,
-  Search,
   Settings,
   SlidersHorizontal,
   Trash2,
+  UserX,
   Users,
   X,
 } from "lucide-react";
-import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, usePrintTrainingSessionsMutation, useReportTrainingMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, usePrintTrainingSessionsMutation, useReportTrainingMutation, useTrainingSessionsQuery, useTrainingStatsQuery } from "@/hooks/useTraining";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
@@ -37,6 +38,53 @@ import TrainingSessionAttendanceModal from "./TrainingSessionAttendanceModal";
 import TrainingSessionWizard from "./TrainingSessionWizard";
 import { TrainingSessionListItemDTO } from "@/lib/api/types";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
+import { useWorkforceStore } from "@/store/useWorkforceStore";
+import type { LucideIcon } from "lucide-react";
+
+type StatAccent = "slate" | "blue" | "violet" | "rose";
+
+interface TrainingStatCardConfig {
+  label: string;
+  value: string | number;
+  icon: LucideIcon;
+  accent: StatAccent;
+  clickable?: boolean;
+  href?: string;
+}
+
+const STAT_ACCENT_STYLES: Record<
+  StatAccent,
+  { icon: string; label: string; border: string; bg: string; hoverBg: string }
+> = {
+  slate: {
+    icon: "text-slate-500 dark:text-slate-400",
+    label: "text-slate-500 dark:text-slate-400",
+    border: "border-slate-200 dark:border-slate-800",
+    bg: "bg-white dark:bg-slate-900/60",
+    hoverBg: "",
+  },
+  blue: {
+    icon: "text-blue-500 dark:text-blue-400",
+    label: "text-blue-600 dark:text-blue-400",
+    border: "border-slate-200 dark:border-slate-800",
+    bg: "bg-white dark:bg-slate-900/60",
+    hoverBg: "",
+  },
+  violet: {
+    icon: "text-violet-500 dark:text-violet-400",
+    label: "text-violet-600 dark:text-violet-400",
+    border: "border-slate-200 dark:border-slate-800",
+    bg: "bg-white dark:bg-slate-900/60",
+    hoverBg: "",
+  },
+  rose: {
+    icon: "text-rose-600 dark:text-rose-400",
+    label: "text-rose-700 dark:text-rose-300",
+    border: "border-rose-200 dark:border-rose-800",
+    bg: "bg-rose-500/10 dark:bg-rose-950/40",
+    hoverBg: "hover:bg-rose-500/15 dark:hover:bg-rose-950/60",
+  },
+};
 
 function yyyy(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -80,23 +128,68 @@ function formatDateLabel(iso: string): string {
 }
 
 export default function TrainingBoard() {
+  const router = useRouter();
   const { themeConfig } = useThemeConfig();
   const role = useUserRole();
+  const trainingWizardOpen = useWorkforceStore((s) => s.trainingWizardOpen);
+  const trainingWizardPresetEmployeeIds = useWorkforceStore((s) => s.trainingWizardPresetEmployeeIds);
+  const clearTrainingWizardIntent = useWorkforceStore((s) => s.clearTrainingWizardIntent);
   const canReport = hasPermission(role, "training:report");
   const confirm = useConfirm();
   const deleteSession = useDeleteTrainingSessionMutation();
   const printSessions = usePrintTrainingSessionsMutation();
   const reportMutation = useReportTrainingMutation();
+  const { data: stats } = useTrainingStatsQuery();
+
+  useEffect(() => {
+    if (trainingWizardOpen && trainingWizardPresetEmployeeIds.length > 0) {
+      setWizardPresetEmployeeIds(trainingWizardPresetEmployeeIds);
+      setIsWizardOpen(true);
+      clearTrainingWizardIntent();
+    }
+  }, [trainingWizardOpen, trainingWizardPresetEmployeeIds, clearTrainingWizardIntent]);
+
+  const statCards = useMemo<TrainingStatCardConfig[]>(
+    () => [
+      {
+        label: "Total Training",
+        value: stats?.total_sessions ?? "—",
+        icon: GraduationCap,
+        accent: "slate",
+      },
+      {
+        label: "Scheduled",
+        value: stats?.scheduled_sessions ?? "—",
+        icon: CalendarClock,
+        accent: "blue",
+      },
+      {
+        label: "Programme",
+        value: stats?.programme_count ?? "—",
+        icon: BookOpen,
+        accent: "violet",
+      },
+      {
+        label: "Never Trained",
+        value: stats?.never_trained_employees ?? "—",
+        icon: UserX,
+        accent: "rose",
+        clickable: true,
+        href: "/workforce/training/never-trained",
+      },
+    ],
+    [stats]
+  );
 
   const [programmeId, setProgrammeId] = useState("");
   const [positionId, setPositionId] = useState("");
   const [periodFilter, setPeriodFilter] = useState<PeriodBucket>("ALL");
   const [customDateFrom, setCustomDateFrom] = useState("");
   const [customDateTo, setCustomDateTo] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [wizardPresetEmployeeIds, setWizardPresetEmployeeIds] = useState<string[]>([]);
   const [isProgrammeSettingsOpen, setIsProgrammeSettingsOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<TrainingSessionListItemDTO | null>(null);
   const [attendanceSession, setAttendanceSession] = useState<TrainingSessionListItemDTO | null>(null);
@@ -133,12 +226,11 @@ export default function TrainingBoard() {
 
   const filterPayload = useMemo(
     () => ({
-      search: search || undefined,
       programme_id: programmeId || undefined,
       position_id: positionId || undefined,
       ...periodRange,
     }),
-    [search, programmeId, positionId, periodRange]
+    [programmeId, positionId, periodRange]
   );
 
   const boardQuery = useTrainingSessionsQuery({ page, page_size: 50, ...filterPayload });
@@ -282,34 +374,6 @@ export default function TrainingBoard() {
           </button>
           <button
             type="button"
-            onClick={() => boardQuery.refetch()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${boardQuery.isFetching ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={handlePrintSessions}
-            disabled={selectedSessionIds.length === 0 || printSessions.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Schedule Report ({selectedSessionIds.length})
-          </button>
-          {canReport && (
-            <button
-              type="button"
-              onClick={handleReport}
-              disabled={selectedSessionIds.length === 0 || reportMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              Training Report ({selectedSessionIds.length})
-            </button>
-          )}
-          <button
-            type="button"
             onClick={() => setIsWizardOpen(true)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} shadow-xs`}
           >
@@ -319,47 +383,58 @@ export default function TrainingBoard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        {[
-          { label: "Sessions (page)", value: items.length, icon: GraduationCap },
-          { label: "Listed total", value: meta?.total ?? "—", icon: Filter },
-          { label: "Page", value: meta ? `${meta.page} / ${meta.total_pages || 1}` : "—", icon: Calendar },
-        ].map(({ label, value, icon: Icon }) => (
-          <div
-            key={label}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 shadow-xs"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">
-                {label}
-              </span>
-              <Icon className="w-3.5 h-3.5 text-slate-400" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {statCards.map(({ label, value, icon: Icon, accent, clickable, href }) => {
+          const styles = STAT_ACCENT_STYLES[accent];
+          const className = [
+            "rounded-xl border p-3 shadow-xs text-left transition-colors",
+            styles.border,
+            styles.bg,
+            clickable ? `cursor-pointer ${styles.hoverBg}` : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+
+          const content = (
+            <>
+              <div className="flex items-center justify-between">
+                <span className={`text-[10px] uppercase tracking-wide font-semibold ${styles.label}`}>
+                  {label}
+                </span>
+                <Icon className={`w-3.5 h-3.5 ${styles.icon}`} />
+              </div>
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">{value}</p>
+            </>
+          );
+
+          if (clickable && href) {
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => router.push(href)}
+                className={className}
+                aria-label={`${label}: ${value}. View employee list.`}
+              >
+                {content}
+              </button>
+            );
+          }
+
+          return (
+            <div key={label} className={className}>
+              {content}
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">{value}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-[30%] min-w-[180px] flex-1">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search programme, location, trainer..."
-              className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-            />
-          </div>
-
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setIsFilterModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Filters
@@ -369,6 +444,36 @@ export default function TrainingBoard() {
               </span>
             )}
           </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => boardQuery.refetch()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${boardQuery.isFetching ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintSessions}
+              disabled={selectedSessionIds.length === 0 || printSessions.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Schedule Report ({selectedSessionIds.length})
+            </button>
+            {canReport && (
+              <button
+                type="button"
+                onClick={handleReport}
+                disabled={selectedSessionIds.length === 0 || reportMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Training Report ({selectedSessionIds.length})
+              </button>
+            )}
+          </div>
         </div>
 
         {(activeFiltersCount > 0 || dateRangeSummary) && (
@@ -586,7 +691,14 @@ export default function TrainingBoard() {
         positionsLoading={positionsQuery.isLoading}
       />
 
-      <TrainingSessionWizard isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+      <TrainingSessionWizard
+        isOpen={isWizardOpen}
+        onClose={() => {
+          setIsWizardOpen(false);
+          setWizardPresetEmployeeIds([]);
+        }}
+        presetEmployeeIds={wizardPresetEmployeeIds}
+      />
 
       <TrainingSessionEditModal session={editingSession} onClose={() => setEditingSession(null)} />
 

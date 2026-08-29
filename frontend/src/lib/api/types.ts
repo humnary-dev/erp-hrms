@@ -912,6 +912,15 @@ export interface TrainingEligibleEmployeesQuery {
   position_id?: string;
 }
 
+export interface TrainingNeverTrainedEmployeesQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  department_id?: string;
+  line_id?: string;
+  position_id?: string;
+}
+
 export interface TrainingParticipantsAddRequest {
   employee_ids: string[];
 }
@@ -964,6 +973,13 @@ export interface TrainingReportResponse {
   url: string;
   expires_in_seconds: number;
   row_count: number;
+}
+
+export interface TrainingStatsDTO {
+  total_sessions: number;
+  scheduled_sessions: number;
+  programme_count: number;
+  never_trained_employees: number;
 }
 
 /** GET /employee-documents — EmployeeDocumentBoardListItem. */

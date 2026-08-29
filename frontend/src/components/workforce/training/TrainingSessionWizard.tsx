@@ -29,12 +29,17 @@ import DateInput from "@/components/ui/DateInput";
 interface TrainingSessionWizardProps {
   isOpen: boolean;
   onClose: () => void;
+  presetEmployeeIds?: string[];
 }
 
 const selectClass =
   "w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100 disabled:opacity-50 focus:outline-none";
 
-export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessionWizardProps) {
+export default function TrainingSessionWizard({
+  isOpen,
+  onClose,
+  presetEmployeeIds = [],
+}: TrainingSessionWizardProps) {
   const { themeConfig } = useThemeConfig();
   useScrollLock(isOpen);
 
@@ -89,6 +94,16 @@ export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessi
   );
 
   const eligibleItems = eligibleQuery.data?.items ?? [];
+
+  useEffect(() => {
+    if (step === 2 && presetEmployeeIds.length > 0) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of presetEmployeeIds) next.add(id);
+        return next;
+      });
+    }
+  }, [step, presetEmployeeIds]);
 
   useEffect(() => {
     if (!isOpen) {
