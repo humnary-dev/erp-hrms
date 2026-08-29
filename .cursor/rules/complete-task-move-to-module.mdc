@@ -16,7 +16,7 @@ When a **`todos/*.md` task is fully implemented and verified**, finish the task 
    - (Use the next MOD folder that matches the feature domain when a new module is introduced.)
 3. **Never leave completed task files in the root `todos/` folder** — root is for **Open / not-yet-implemented** specs only (see `create-task-spec-only.mdc`).
 4. If both root and module copies exist after a move, **delete the stale copy** and keep exactly one file in `todos/MOD-0N/`.
-5. **Git commit** the task's changes — see `commit-after-task-done.mdc` (do not end the session without committing unless the user said not to).
+5. **Git commit** the task's changes — see `commit-after-task-done.mdc` (mandatory; do not end the session without committing unless the user said **do not commit**).
 
 ## Pair with AGENTS.md verification
 
