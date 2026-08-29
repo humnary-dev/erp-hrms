@@ -126,7 +126,12 @@ export default function BulkImportWizard() {
   let errorRows: Array<{ row?: number; message?: string; field?: string; [key: string]: unknown }> = [];
   if (status?.error_report) {
     try {
-      errorRows = JSON.parse(status.error_report);
+      // A job completed before the backend started normalizing nil slices to `[]` can still have
+      // the literal string "null" stored (json.Marshal(nil) === "null") — JSON.parse succeeds on
+      // that (it's valid JSON) and returns null, not an array, so it must be checked explicitly
+      // rather than assumed to be an array just because parsing didn't throw.
+      const parsed = JSON.parse(status.error_report);
+      errorRows = Array.isArray(parsed) ? parsed : [];
     } catch {
       errorRows = [];
     }
@@ -135,7 +140,8 @@ export default function BulkImportWizard() {
   let createdRefs: Array<{ entity_type?: string; name?: string; row?: number; id?: string }> = [];
   if (status?.created_refs) {
     try {
-      createdRefs = JSON.parse(status.created_refs);
+      const parsed = JSON.parse(status.created_refs);
+      createdRefs = Array.isArray(parsed) ? parsed : [];
     } catch {
       createdRefs = [];
     }

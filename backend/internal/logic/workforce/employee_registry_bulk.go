@@ -84,6 +84,16 @@ func (s *employeeRegistryService) BulkImportCreate(ctx context.Context, req *v1.
 
 	successCount, errorReport, createdRefs := processBulkImportRows(ctx, rows)
 
+	// json.Marshal on a nil slice (the zero-error/zero-created-ref case) produces the JSON literal
+	// `null`, not `[]` — the frontend does `JSON.parse(status.error_report).length` unconditionally,
+	// which throws on `null` ("null is not an object"). Normalize to an empty slice first so the
+	// stored JSON is always a real array.
+	if errorReport == nil {
+		errorReport = []bulkImportRowError{}
+	}
+	if createdRefs == nil {
+		createdRefs = []bulkImportCreatedRef{}
+	}
 	errorJSON, _ := json.Marshal(errorReport)
 	createdRefsJSON, _ := json.Marshal(createdRefs)
 	if err := dbkit.Transaction(ctx, func(ctx context.Context) error {

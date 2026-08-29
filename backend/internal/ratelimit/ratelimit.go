@@ -9,6 +9,8 @@ package ratelimit
 import (
 	"context"
 	"fmt"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -41,8 +43,21 @@ func BulkImportKey(tenantID string) string {
 }
 
 // BulkImportInterval is the §8-mandated cooldown: at most 1 bulk-import job per tenant per 5
-// minutes.
-const BulkImportInterval = 5 * time.Minute
+// minutes. Shortenable in local dev only, via BULK_IMPORT_INTERVAL_SECONDS (requires APP_ENV=dev
+// too, so a stray env var can never weaken this in staging/prod) — manually testing the import flow
+// repeatedly otherwise means either waiting out the real 5 minutes or deleting the Redis cooldown
+// key by hand every time, which is exactly the friction this exists to remove. Unset by default, so
+// dev gets the real 5-minute window too unless a developer explicitly opts into a shorter one.
+var BulkImportInterval = func() time.Duration {
+	if os.Getenv("APP_ENV") == "dev" {
+		if s := os.Getenv("BULK_IMPORT_INTERVAL_SECONDS"); s != "" {
+			if secs, err := strconv.Atoi(s); err == nil && secs > 0 {
+				return time.Duration(secs) * time.Second
+			}
+		}
+	}
+	return 5 * time.Minute
+}()
 
 // defaultLimiter backs the package-level convenience functions below, wired once at boot.
 var defaultLimiter *Limiter
