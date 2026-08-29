@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -102,4 +103,47 @@ func NewUser(tb testing.TB, ctx context.Context, tenantID, role string) (userID,
 		tb.Fatalf("testutil: mint token: %v", err)
 	}
 	return userID, tok
+}
+
+// ActiveContractID returns the ACTIVE tbl_employee_contract row id for an employee. Employee Create
+// now auto-inserts one initial contract row, so tests that need specific contract dates/fields
+// should patch that row via PatchActiveContract rather than inserting a second ACTIVE row.
+func ActiveContractID(tb testing.TB, ctx context.Context, tenantID, employeeID string) string {
+	tb.Helper()
+	var id string
+	err := dbkit.TransactionAsRole(ctx, tenantID, func(ctx context.Context) error {
+		row, err := dbkit.Model(ctx, "tbl_employee_contract").
+			Where("employee_id", employeeID).
+			Where("status", "ACTIVE").
+			One()
+		if err != nil {
+			return err
+		}
+		if row.IsEmpty() {
+			return fmt.Errorf("no ACTIVE contract for employee %s", employeeID)
+		}
+		id = row["id"].String()
+		return nil
+	})
+	if err != nil {
+		tb.Fatalf("testutil: active contract id: %v", err)
+	}
+	return id
+}
+
+// PatchActiveContract updates the auto-created ACTIVE contract row for an employee and returns its id.
+func PatchActiveContract(tb testing.TB, ctx context.Context, tenantID, employeeID string, patch g.Map) string {
+	tb.Helper()
+	id := ActiveContractID(tb, ctx, tenantID, employeeID)
+	err := dbkit.TransactionAsRole(ctx, tenantID, func(ctx context.Context) error {
+		_, err := dbkit.Model(ctx, "tbl_employee_contract").
+			Where("id", id).
+			Data(patch).
+			Update()
+		return err
+	})
+	if err != nil {
+		tb.Fatalf("testutil: patch active contract: %v", err)
+	}
+	return id
 }

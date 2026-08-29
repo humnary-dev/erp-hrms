@@ -39,7 +39,7 @@ func TestContractNextSuggestion_ReadsExistingActiveContract(t *testing.T) {
 		}
 		_, err := dbkit.Model(ctx, "tbl_employment_contract").Data(g.Map{
 			"id": probationID, "tenant_id": tenant.ID, "code": "PROBATION", "name": "Probation",
-			"next_employment_contract_id": fdcID, "is_active": true, "display_order": 2,
+			"default_duration_months": 2, "next_employment_contract_id": fdcID, "is_active": true, "display_order": 2,
 		}).Insert()
 		return err
 	})
@@ -64,21 +64,11 @@ func TestContractNextSuggestion_ReadsExistingActiveContract(t *testing.T) {
 	}
 	testutil.DecodeData(t, createEnv, &created)
 
-	// Create() never inserts a tbl_employee_contract row itself (that gap is what
-	// hack/backfill-contract-history exists to close) — insert one directly here to simulate an
-	// employee who already has real history, ending 10 days ago (overdue for renewal).
+	// Create auto-inserts an initial ACTIVE contract row — patch contract_to to simulate overdue renewal.
 	contractTo := time.Now().AddDate(0, 0, -10).Format("2006-01-02")
-	err = dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"tenant_id": tenant.ID, "employee_id": created.ID, "employment_contract_id": probationID,
-			"contract_from": joinDate, "contract_to": contractTo, "duration": 2, "status": "ACTIVE",
-			"basic_salary": 200.0, "created_by": hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	testutil.PatchActiveContract(t, ctx, tenant.ID, created.ID, g.Map{
+		"contract_to": contractTo, "updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed active contract row: %v", err)
-	}
 
 	sugEnv := testutil.Request(t, "GET", "/api/v1/workforce/employees/"+created.ID+"/contracts/next", hrAdminToken, nil)
 	if sugEnv.Code != 0 {

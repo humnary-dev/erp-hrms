@@ -71,20 +71,11 @@ func TestContractsPrintMerged_ReusesStoredReport(t *testing.T) {
 		t.Fatalf("seed stored report in storage: %v", err)
 	}
 
-	contractID := uuid.NewString()
-	err = dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"id": contractID, "tenant_id": tenant.ID, "employee_id": emp.ID,
-			"employment_contract_id": contractTypeID, "contract_from": joinDateStr, "contract_to": contractToStr,
-			"duration": 6, "status": "ACTIVE", "basic_salary": 200.0,
-			"report_file_url": reportKey,
-			"created_by":      hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	testutil.PatchActiveContract(t, ctx, tenant.ID, emp.ID, g.Map{
+		"contract_from": joinDateStr, "contract_to": contractToStr,
+		"duration": 6, "basic_salary": 200.0, "report_file_url": reportKey,
+		"updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed active contract with pre-generated report: %v", err)
-	}
 
 	mergeEnv := testutil.Request(t, "POST", "/api/v1/workforce/employees/contracts/print-merged", hrAdminToken, map[string]any{
 		"employee_ids": []string{emp.ID},

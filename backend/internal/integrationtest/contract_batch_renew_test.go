@@ -80,19 +80,10 @@ func TestContractBatchRenew_BridgeWindowGetsAFiniteEndDate(t *testing.T) {
 	}
 	testutil.DecodeData(t, createEnv, &created)
 
-	contractID := uuid.NewString()
-	err = dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"id": contractID, "tenant_id": tenant.ID, "employee_id": created.ID,
-			"employment_contract_id": fdcID, "contract_from": joinDateStr, "contract_to": contractToStr,
-			"duration": 25, "status": "ACTIVE", "basic_salary": 200.0,
-			"created_by": hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	contractID := testutil.PatchActiveContract(t, ctx, tenant.ID, created.ID, g.Map{
+		"contract_from": joinDateStr, "contract_to": contractToStr,
+		"duration": 25, "basic_salary": 200.0, "updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed active contract row: %v", err)
-	}
 
 	startDate := contractTo.AddDate(0, 0, 1).Format("2006-01-02")
 
@@ -192,19 +183,10 @@ func TestContractBatchRenew_FloorsBasicWageAtTargetContractTypeDefault(t *testin
 	var emp1 struct{ ID string `json:"id"` }
 	testutil.DecodeData(t, createEnv1, &emp1)
 
-	contractID1 := uuid.NewString()
-	err = dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"id": contractID1, "tenant_id": tenant.ID, "employee_id": emp1.ID,
-			"employment_contract_id": targetContractTypeID, "contract_from": joinDateStr, "contract_to": contractToStr,
-			"duration": 6, "status": "ACTIVE", "basic_salary": 200.0,
-			"created_by": hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	contractID1 := testutil.PatchActiveContract(t, ctx, tenant.ID, emp1.ID, g.Map{
+		"contract_from": joinDateStr, "contract_to": contractToStr,
+		"duration": 6, "basic_salary": 200.0, "updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed active contract 1: %v", err)
-	}
 
 	// Employee 2: Current wage 350.0 (above default 280.0) -> should remain 350.0
 	createEnv2 := testutil.Request(t, "POST", "/api/v1/workforce/employees", hrAdminToken, map[string]any{
@@ -219,19 +201,10 @@ func TestContractBatchRenew_FloorsBasicWageAtTargetContractTypeDefault(t *testin
 	var emp2 struct{ ID string `json:"id"` }
 	testutil.DecodeData(t, createEnv2, &emp2)
 
-	contractID2 := uuid.NewString()
-	err = dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"id": contractID2, "tenant_id": tenant.ID, "employee_id": emp2.ID,
-			"employment_contract_id": targetContractTypeID, "contract_from": joinDateStr, "contract_to": contractToStr,
-			"duration": 6, "status": "ACTIVE", "basic_salary": 350.0,
-			"created_by": hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	contractID2 := testutil.PatchActiveContract(t, ctx, tenant.ID, emp2.ID, g.Map{
+		"contract_from": joinDateStr, "contract_to": contractToStr,
+		"duration": 6, "basic_salary": 350.0, "updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed active contract 2: %v", err)
-	}
 
 	startDate := contractTo.AddDate(0, 0, 1).Format("2006-01-02")
 	renewEnv := testutil.Request(t, "POST", "/api/v1/workforce/contracts/batch-renew", hrAdminToken, map[string]any{

@@ -67,6 +67,88 @@ func (s *positionCompensationService) ContractList(ctx context.Context, req *v1.
 	return &v1.ContractHistoryListRes{Data: items}, nil
 }
 
+// InsertEmployeeContractInput carries the fields needed to insert one tbl_employee_contract row.
+// Callers must already be inside a dbkit.Transaction.
+type InsertEmployeeContractInput struct {
+	EmployeeID           string
+	EmploymentContractID string
+	ContractFrom         string
+	DurationMonths       int
+	BasicSalary          float64
+	OtherName            string
+	SupersedePrevious    bool
+	AutoPromoteWage      bool
+}
+
+// InsertEmployeeContract inserts one ACTIVE tbl_employee_contract row, optionally end-dating any
+// prior ACTIVE row and optionally running MaybeAutoPromoteWage. Shared by manual ContractCreate and
+// employee Create's initial hire contract row.
+func InsertEmployeeContract(ctx context.Context, in InsertEmployeeContractInput) (id string, contractTo string, err error) {
+	contractFrom := parseDateOrNow(in.ContractFrom)
+	if in.DurationMonths > 0 {
+		derived, err := DeriveContractEndDate(ctx, contractFrom, in.DurationMonths)
+		if err != nil {
+			return "", "", err
+		}
+		contractTo = derived.Format("2006-01-02")
+	}
+
+	id = uuid.NewString()
+	data := g.Map{
+		"id":                     id,
+		"employee_id":            in.EmployeeID,
+		"employment_contract_id": in.EmploymentContractID,
+		"contract_from":          in.ContractFrom,
+		"duration":               nullableIntZero(in.DurationMonths),
+		"status":                 "ACTIVE",
+		"basic_salary":           in.BasicSalary,
+		"other_name":             in.OtherName,
+		"created_by":             reqctx.UserID(ctx),
+		"updated_by":             reqctx.UserID(ctx),
+		"tenant_id":              reqctx.TenantID(ctx),
+	}
+	if contractTo != "" {
+		data["contract_to"] = contractTo
+	}
+	if _, err := dbkit.Model(ctx, "tbl_employee_contract").Data(data).Insert(); err != nil {
+		return "", "", fmt.Errorf("create contract: %w", err)
+	}
+
+	if in.SupersedePrevious {
+		// End-dates any previously ACTIVE contract row for this employee — a new contract
+		// supersedes the old one rather than the two coexisting as both ACTIVE.
+		if _, err := dbkit.Model(ctx, "tbl_employee_contract").
+			Where("employee_id", in.EmployeeID).
+			Where("status", "ACTIVE").
+			Where("id != ?", id).
+			Data(g.Map{"status": "RENEWED", "updated_by": reqctx.UserID(ctx)}).
+			Update(); err != nil {
+			return "", "", fmt.Errorf("supersede previous contract: %w", err)
+		}
+	}
+
+	if in.AutoPromoteWage {
+		if err := MaybeAutoPromoteWage(ctx, in.EmployeeID, in.EmploymentContractID, contractFrom); err != nil {
+			return "", "", err
+		}
+	}
+
+	return id, contractTo, nil
+}
+
+func lookupEmploymentContractDefaultDuration(ctx context.Context, employmentContractID string) (int, error) {
+	val, err := dbkit.Model(ctx, "tbl_employment_contract").
+		Where("id", employmentContractID).
+		Value("default_duration_months")
+	if err != nil {
+		return 0, fmt.Errorf("load employment contract default duration: %w", err)
+	}
+	if val.IsEmpty() || val.IsNil() {
+		return 0, nil
+	}
+	return val.Int(), nil
+}
+
 func (s *positionCompensationService) ContractCreate(ctx context.Context, req *v1.ContractHistoryCreateReq) (*v1.ContractHistoryCreateRes, error) {
 	var res v1.ContractHistoryCreateRes
 	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
@@ -74,49 +156,17 @@ func (s *positionCompensationService) ContractCreate(ctx context.Context, req *v
 			return apierr.Conflict(err.Error())
 		}
 
-		contractFrom := parseDateOrNow(req.ContractFrom)
-		var contractTo string
-		if req.DurationMonths > 0 {
-			derived, err := DeriveContractEndDate(ctx, contractFrom, req.DurationMonths)
-			if err != nil {
-				return apierr.Validation(err.Error())
-			}
-			contractTo = derived.Format("2006-01-02")
-		}
-
-		id := uuid.NewString()
-		data := g.Map{
-			"id":                     id,
-			"employee_id":            req.ID,
-			"employment_contract_id": req.EmploymentContractID,
-			"contract_from":          req.ContractFrom,
-			"duration":               nullableIntZero(req.DurationMonths),
-			"status":                 "ACTIVE",
-			"basic_salary":           req.BasicSalary,
-			"other_name":             req.OtherName,
-			"created_by":             reqctx.UserID(ctx),
-			"updated_by":             reqctx.UserID(ctx),
-			"tenant_id":              reqctx.TenantID(ctx),
-		}
-		if contractTo != "" {
-			data["contract_to"] = contractTo
-		}
-		if _, err := dbkit.Model(ctx, "tbl_employee_contract").Data(data).Insert(); err != nil {
-			return fmt.Errorf("create contract: %w", err)
-		}
-
-		// End-dates any previously ACTIVE contract row for this employee — a new contract
-		// supersedes the old one rather than the two coexisting as both ACTIVE.
-		if _, err := dbkit.Model(ctx, "tbl_employee_contract").
-			Where("employee_id", req.ID).
-			Where("status", "ACTIVE").
-			Where("id != ?", id).
-			Data(g.Map{"status": "RENEWED", "updated_by": reqctx.UserID(ctx)}).
-			Update(); err != nil {
-			return fmt.Errorf("supersede previous contract: %w", err)
-		}
-
-		if err := MaybeAutoPromoteWage(ctx, req.ID, req.EmploymentContractID, contractFrom); err != nil {
+		id, contractTo, err := InsertEmployeeContract(ctx, InsertEmployeeContractInput{
+			EmployeeID:           req.ID,
+			EmploymentContractID: req.EmploymentContractID,
+			ContractFrom:         req.ContractFrom,
+			DurationMonths:       req.DurationMonths,
+			BasicSalary:          req.BasicSalary,
+			OtherName:            req.OtherName,
+			SupersedePrevious:    true,
+			AutoPromoteWage:      true,
+		})
+		if err != nil {
 			return apierr.Validation(err.Error())
 		}
 

@@ -309,6 +309,22 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 			return err
 		}
 
+		durationMonths, err := lookupEmploymentContractDefaultDuration(ctx, req.EmploymentContractID)
+		if err != nil {
+			return err
+		}
+		if _, _, err := InsertEmployeeContract(ctx, InsertEmployeeContractInput{
+			EmployeeID:           id,
+			EmploymentContractID: req.EmploymentContractID,
+			ContractFrom:         req.JoinDate,
+			DurationMonths:       durationMonths,
+			BasicSalary:          req.BasicWageMonthly,
+			SupersedePrevious:    false,
+			AutoPromoteWage:      false, // wage was just set explicitly at hire — skip auto-promote
+		}); err != nil {
+			return fmt.Errorf("create employee: initial contract: %w", err)
+		}
+
 		if acknowledgedDuplicateOf != "" {
 			if _, err := dbkit.Model(ctx, "duplicate_queue").Data(g.Map{
 				"tenant_id":           reqctx.TenantID(ctx),

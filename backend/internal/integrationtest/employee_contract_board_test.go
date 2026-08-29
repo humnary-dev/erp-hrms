@@ -1,15 +1,12 @@
 package integrationtest
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/google/uuid"
 
 	"github.com/factoryhrms/hrms-backend/internal/consts"
-	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/testutil"
 )
 
@@ -31,20 +28,11 @@ func TestEmployeeContractBoardListExportReport(t *testing.T) {
 
 	contractFrom := time.Now().AddDate(0, -6, 0).Format("2006-01-02")
 	contractTo := time.Now().AddDate(0, 0, 20).Format("2006-01-02")
-	contractID := uuid.NewString()
-	err := dbkit.TransactionAsRole(ctx, tenant.ID, func(ctx context.Context) error {
-		_, err := dbkit.Model(ctx, "tbl_employee_contract").Data(g.Map{
-			"id": contractID, "tenant_id": tenant.ID, "employee_id": created.ID,
-			"employment_contract_id": tenant.EmploymentContractID,
-			"contract_from": contractFrom, "contract_to": contractTo,
-			"duration": 6, "status": "ACTIVE", "basic_salary": 250.0,
-			"created_by": hrAdminID, "updated_by": hrAdminID,
-		}).Insert()
-		return err
+	contractID := testutil.PatchActiveContract(t, ctx, tenant.ID, created.ID, g.Map{
+		"contract_from": contractFrom, "contract_to": contractTo,
+		"duration": 6, "basic_salary": 250.0,
+		"updated_by": hrAdminID,
 	})
-	if err != nil {
-		t.Fatalf("seed contract row: %v", err)
-	}
 
 	listEnv := testutil.Request(t, "GET", "/api/v1/workforce/employee-contracts?search=ECON1&status=ACTIVE", hrAdminToken, nil)
 	if listEnv.Code != 0 {
