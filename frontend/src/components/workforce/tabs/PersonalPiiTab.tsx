@@ -32,6 +32,11 @@ import { EmployeePatchRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { isValidPhone } from "@/lib/phone";
+import {
+  CAMBODIA_PROVINCES,
+  autoDetectProvince,
+  getProvincePostalCode,
+} from "@/lib/cambodiaProvinces";
 
 const COUNTRIES = [
   { code: "KH", name: "Cambodia" },
@@ -44,34 +49,6 @@ const COUNTRIES = [
   { code: "ID", name: "Indonesia" },
   { code: "PH", name: "Philippines" },
   { code: "OTHER", name: "Other" },
-];
-
-const CAMBODIA_PROVINCES = [
-  "Phnom Penh",
-  "Kandal",
-  "Kampong Cham",
-  "Kampong Chhnang",
-  "Kampong Speu",
-  "Kampong Thom",
-  "Kampot",
-  "Kep",
-  "Koh Kong",
-  "Kratie",
-  "Mondulkiri",
-  "Oddar Meanchey",
-  "Pailin",
-  "Preah Vihear",
-  "Preah Sihanouk",
-  "Prey Veng",
-  "Pursat",
-  "Ratanakiri",
-  "Siem Reap",
-  "Stung Treng",
-  "Svay Rieng",
-  "Takeo",
-  "Tbong Khmum",
-  "Banteay Meanchey",
-  "Battambang",
 ];
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "UNKNOWN"];
@@ -142,17 +119,6 @@ interface EditState {
   changeReason: string;
 }
 
-function autoDetectProvince(addressText: string): string | null {
-  if (!addressText) return null;
-  const lower = addressText.toLowerCase();
-  for (const prov of CAMBODIA_PROVINCES) {
-    if (lower.includes(prov.toLowerCase())) {
-      return prov;
-    }
-  }
-  return null;
-}
-
 function initEditState(employee: Employee): EditState {
   const primaryName = `${employee.lastName || ""} ${employee.firstName || ""}`.trim();
   const currentAddr = employee.addressLine1 || employee.currentAddress || "";
@@ -181,7 +147,7 @@ function initEditState(employee: Employee): EditState {
     country: "Cambodia",
     state: detectedProv,
     city: employee.city || detectedProv,
-    postalCode: employee.postalCode || "",
+    postalCode: employee.postalCode || getProvincePostalCode(detectedProv),
     laborBookNo: employee.laborBookNo || "",
     payFrequency: employee.payFrequency || "MONTHLY",
     reportsToId: employee.supervisorId || "",
@@ -269,6 +235,7 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
     if (detected && (!form.state || form.state === "Phnom Penh")) {
       updated.state = detected;
       updated.city = detected;
+      updated.postalCode = getProvincePostalCode(detected);
     }
     setForm(updated);
   };
@@ -832,7 +799,15 @@ export default function PersonalPiiTab({ employee }: { employee: Employee }) {
                 <select
                   className={inputCls}
                   value={form.state}
-                  onChange={(e) => setForm({ ...form, state: e.target.value, city: e.target.value })}
+                  onChange={(e) => {
+                    const prov = e.target.value;
+                    setForm({
+                      ...form,
+                      state: prov,
+                      city: prov,
+                      postalCode: getProvincePostalCode(prov),
+                    });
+                  }}
                 >
                   {CAMBODIA_PROVINCES.map((p) => (
                     <option key={p} value={p}>
