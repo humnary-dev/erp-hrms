@@ -481,8 +481,8 @@ export default function TrainingBoard() {
       </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsFilterModalOpen(true)}
@@ -496,32 +496,17 @@ export default function TrainingBoard() {
                 </span>
               )}
             </button>
-            <div className="flex flex-wrap items-center gap-2">
+
+            {activeFiltersCount > 0 && (
               <button
                 type="button"
-                onClick={handlePrintSessions}
-                disabled={selectedSessionIds.length === 0 || printSessions.isPending}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                onClick={handleResetFilters}
+                className="text-[10px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline"
               >
-                <Printer className="w-3.5 h-3.5" />
-                Schedule Report ({selectedSessionIds.length})
-              </button>
-            {canReport && (
-              <button
-                type="button"
-                onClick={handleReport}
-                disabled={selectedSessionIds.length === 0 || reportMutation.isPending}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Training Report ({selectedSessionIds.length})
+                Clear all filters
               </button>
             )}
-          </div>
-        </div>
 
-        {(activeFiltersCount > 0 || dateRangeSummary) && (
-          <div className="flex flex-wrap items-center gap-2">
             {selectedProgrammeName && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                 Programme: {selectedProgrammeName}
@@ -543,17 +528,30 @@ export default function TrainingBoard() {
                 Period: {dateRangeSummary}
               </span>
             )}
-            {activeFiltersCount > 0 && (
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrintSessions}
+              disabled={selectedSessionIds.length === 0 || printSessions.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Schedule Report ({selectedSessionIds.length})
+            </button>
+            {canReport && (
               <button
                 type="button"
-                onClick={handleResetFilters}
-                className="text-[10px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline"
+                onClick={handleReport}
+                disabled={selectedSessionIds.length === 0 || reportMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Clear all filters
+                <Printer className="w-3.5 h-3.5" />
+                Training Report ({selectedSessionIds.length})
               </button>
             )}
           </div>
-        )}
         </div>
 
         {boardQuery.isError && (
