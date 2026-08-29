@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Pencil,
   Plus,
+  Printer,
   RefreshCw,
   Search,
   Settings,
@@ -17,7 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, usePrintTrainingSessionsMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
 import { useConfirm } from "@/hooks/useConfirmDialog";
 import { fetchPositions } from "@/lib/api/masterData";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -31,6 +32,7 @@ import TrainingProgrammeSettingsModal from "./TrainingProgrammeSettingsModal";
 import TrainingSessionEditModal from "./TrainingSessionEditModal";
 import TrainingSessionWizard from "./TrainingSessionWizard";
 import { TrainingSessionListItemDTO } from "@/lib/api/types";
+import PdfViewerModal from "@/components/ui/PdfViewerModal";
 
 function yyyy(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -77,6 +79,7 @@ export default function TrainingBoard() {
   const { themeConfig } = useThemeConfig();
   const confirm = useConfirm();
   const deleteSession = useDeleteTrainingSessionMutation();
+  const printSessions = usePrintTrainingSessionsMutation();
 
   const [programmeId, setProgrammeId] = useState("");
   const [positionId, setPositionId] = useState("");
@@ -89,6 +92,23 @@ export default function TrainingBoard() {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isProgrammeSettingsOpen, setIsProgrammeSettingsOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<TrainingSessionListItemDTO | null>(null);
+  const [selectedSessionIds, setSelectedSessionIds] = useState<string[]>([]);
+  const [pdfModalState, setPdfModalState] = useState<{
+    isOpen: boolean;
+    url: string | null;
+    title: string;
+    subtitle: string;
+    filename: string;
+    isLoading: boolean;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    url: null,
+    title: "Training Schedule",
+    subtitle: "",
+    filename: "training_schedule.pdf",
+    isLoading: false,
+  });
 
   const programmesQuery = useTrainingProgrammesQuery();
 
@@ -163,6 +183,45 @@ export default function TrainingBoard() {
 
   const canManageSession = (status: string) => status === "SCHEDULED";
 
+  const handleSelectAll = (checked: boolean) => {
+    setSelectedSessionIds(checked ? items.map((item) => item.id) : []);
+  };
+
+  const handleToggleSession = (sessionId: string, checked: boolean) => {
+    setSelectedSessionIds((prev) =>
+      checked ? [...prev, sessionId] : prev.filter((id) => id !== sessionId)
+    );
+  };
+
+  const handlePrintSessions = async () => {
+    if (selectedSessionIds.length === 0) return;
+
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: "Training Schedule & Trainee List",
+      subtitle: `${selectedSessionIds.length} selected session${selectedSessionIds.length === 1 ? "" : "s"}`,
+      filename: `Training_Schedule_${selectedSessionIds.length}_Sessions.pdf`,
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const result = await printSessions.mutateAsync(selectedSessionIds);
+      setPdfModalState((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+      }));
+    } catch (err) {
+      setPdfModalState((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to generate training schedule PDF.",
+      }));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1600px] mx-auto w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -191,6 +250,15 @@ export default function TrainingBoard() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${boardQuery.isFetching ? "animate-spin" : ""}`} />
             Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintSessions}
+            disabled={selectedSessionIds.length === 0 || printSessions.isPending}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Print ({selectedSessionIds.length})
           </button>
           <button
             type="button"
@@ -305,6 +373,15 @@ export default function TrainingBoard() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800">
               <tr>
+                <th className="px-3 py-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={items.length > 0 && selectedSessionIds.length === items.length}
+                    onChange={(e) => handleSelectAll(e.target.checked)}
+                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                    aria-label="Select all sessions on this page"
+                  />
+                </th>
                 <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Date
                 </th>
@@ -331,19 +408,28 @@ export default function TrainingBoard() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {boardQuery.isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     Loading sessions...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     No training sessions found. Click &quot;Add new&quot; to schedule one.
                   </td>
                 </tr>
               ) : (
                 items.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
+                    <td className="px-3 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedSessionIds.includes(item.id)}
+                        onChange={(e) => handleToggleSession(item.id, e.target.checked)}
+                        className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                        aria-label={`Select session on ${formatDateLabel(item.session_date)}`}
+                      />
+                    </td>
                     <td className="px-4 py-3 text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {formatDateLabel(item.session_date)}
                     </td>
@@ -445,6 +531,17 @@ export default function TrainingBoard() {
       <TrainingProgrammeSettingsModal
         isOpen={isProgrammeSettingsOpen}
         onClose={() => setIsProgrammeSettingsOpen(false)}
+      />
+
+      <PdfViewerModal
+        isOpen={pdfModalState.isOpen}
+        onClose={() => setPdfModalState((prev) => ({ ...prev, isOpen: false }))}
+        url={pdfModalState.url}
+        title={pdfModalState.title}
+        subtitle={pdfModalState.subtitle}
+        filename={pdfModalState.filename}
+        isLoading={pdfModalState.isLoading}
+        errorMessage={pdfModalState.errorMessage}
       />
     </div>
   );

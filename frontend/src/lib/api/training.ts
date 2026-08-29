@@ -11,6 +11,7 @@ import {
   TrainingSessionCreateRequest,
   TrainingSessionListItemDTO,
   TrainingSessionListQuery,
+  TrainingSessionPrintPdfResponse,
   TrainingSessionUpdateRequest,
 } from "./types";
 
@@ -75,5 +76,12 @@ export async function addTrainingParticipants(sessionId: string, payload: Traini
   return apiFetch<TrainingParticipantsAddResponse>(`/training/sessions/${sessionId}/participants`, {
     method: "POST",
     body: payload,
+  });
+}
+
+export async function printTrainingSessionsPdf(sessionIds: string[]) {
+  return apiFetch<TrainingSessionPrintPdfResponse>("/training/sessions/print", {
+    method: "POST",
+    body: { session_ids: sessionIds },
   });
 }

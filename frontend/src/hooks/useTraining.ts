@@ -8,6 +8,7 @@ import {
   fetchTrainingEligibleEmployees,
   fetchTrainingProgrammes,
   fetchTrainingSessions,
+  printTrainingSessionsPdf,
   updateTrainingProgramme,
   updateTrainingSession,
 } from "@/lib/api/training";
@@ -127,5 +128,11 @@ export function useAddTrainingParticipantsMutation(sessionId: string) {
         queryKey: [...workforceKeys.all, "training", "sessions", sessionId, "eligible-employees"],
       });
     },
+  });
+}
+
+export function usePrintTrainingSessionsMutation() {
+  return useMutation({
+    mutationFn: (sessionIds: string[]) => printTrainingSessionsPdf(sessionIds),
   });
 }

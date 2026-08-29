@@ -920,6 +920,11 @@ export interface TrainingParticipantsAddResponse {
   added: number;
 }
 
+export interface TrainingSessionPrintPdfResponse {
+  url: string;
+  expires_in_seconds: number;
+}
+
 /** GET /employee-documents — EmployeeDocumentBoardListItem. */
 export interface EmployeeDocumentBoardListItemDTO {
   id: string;

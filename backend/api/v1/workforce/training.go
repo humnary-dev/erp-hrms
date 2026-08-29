@@ -170,3 +170,15 @@ type TrainingParticipantsAddRes struct {
 	g.Meta `mime:"application/json"`
 	Added  int `json:"added"`
 }
+
+// --- POST /training/sessions/print ---
+
+type TrainingSessionPrintPdfReq struct {
+	g.Meta     `path:"/training/sessions/print" method:"post" tags:"Training Management" summary:"Generate PDF of training schedule and trainee list for selected sessions"`
+	SessionIDs []string `json:"session_ids" v:"required"`
+}
+
+type TrainingSessionPrintPdfRes struct {
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
