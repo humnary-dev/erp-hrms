@@ -836,6 +836,83 @@ export interface DisciplinaryBoardReportResponse {
   row_count: number;
 }
 
+/** GET /training/programmes — TrainingProgrammeItem. */
+export interface TrainingProgrammeDTO {
+  id: string;
+  name: string;
+  category?: string;
+  is_active?: boolean;
+}
+
+export interface TrainingProgrammeCreateRequest {
+  name: string;
+  category?: string;
+}
+
+export interface TrainingProgrammeUpdateRequest {
+  name?: string;
+  category?: string;
+  is_active?: boolean;
+}
+
+/** GET /training/sessions — TrainingSessionListItem. */
+export interface TrainingSessionListItemDTO {
+  id: string;
+  session_date: string;
+  programme?: RefDTO;
+  location?: string;
+  trainer?: string;
+  description?: string;
+  status: string;
+  participant_count: number;
+  created_at?: string;
+}
+
+export interface TrainingSessionListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  programme_id?: string;
+  session_date_from?: string;
+  session_date_to?: string;
+  position_id?: string;
+}
+
+export interface TrainingSessionCreateRequest {
+  programme_id: string;
+  session_date: string;
+  location?: string;
+  trainer?: string;
+  description?: string;
+}
+
+export interface TrainingEligibleEmployeeDTO {
+  id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  line?: RefDTO;
+  position?: RefDTO;
+}
+
+export interface TrainingEligibleEmployeesQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  department_id?: string;
+  line_id?: string;
+  position_id?: string;
+}
+
+export interface TrainingParticipantsAddRequest {
+  employee_ids: string[];
+}
+
+export interface TrainingParticipantsAddResponse {
+  added: number;
+}
+
 /** GET /employee-documents — EmployeeDocumentBoardListItem. */
 export interface EmployeeDocumentBoardListItemDTO {
   id: string;

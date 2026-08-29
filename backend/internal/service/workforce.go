@@ -214,6 +214,30 @@ func RegisterDisciplinary(i IDisciplinary) {
 	localDisciplinary = i
 }
 
+type ITraining interface {
+	ProgrammeList(ctx context.Context, req *v1.TrainingProgrammeListReq) (*v1.TrainingProgrammeListRes, error)
+	ProgrammeCreate(ctx context.Context, req *v1.TrainingProgrammeCreateReq) (*v1.TrainingProgrammeCreateRes, error)
+	ProgrammeUpdate(ctx context.Context, req *v1.TrainingProgrammeUpdateReq) (*v1.TrainingProgrammeUpdateRes, error)
+	ProgrammeDelete(ctx context.Context, req *v1.TrainingProgrammeDeleteReq) (*v1.TrainingProgrammeDeleteRes, error)
+	SessionList(ctx context.Context, req *v1.TrainingSessionListReq) (*v1.TrainingSessionListRes, error)
+	SessionCreate(ctx context.Context, req *v1.TrainingSessionCreateReq) (*v1.TrainingSessionCreateRes, error)
+	EligibleEmployees(ctx context.Context, req *v1.TrainingEligibleEmployeesReq) (*v1.TrainingEligibleEmployeesRes, error)
+	ParticipantsAdd(ctx context.Context, req *v1.TrainingParticipantsAddReq) (*v1.TrainingParticipantsAddRes, error)
+}
+
+var localTraining ITraining
+
+func Training() ITraining {
+	if localTraining == nil {
+		panic("ITraining implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localTraining
+}
+
+func RegisterTraining(i ITraining) {
+	localTraining = i
+}
+
 type IOrgStructure interface {
 	DepartmentTree(ctx context.Context, req *v1.DepartmentTreeReq) (*v1.DepartmentTreeRes, error)
 	CreateDepartment(ctx context.Context, req *v1.DepartmentCreateReq) (*v1.DepartmentCreateRes, error)
@@ -340,6 +364,42 @@ func RegisterPlantTransportationAllowance(i IPlantTransportationAllowance) {
 	localPlantTransportationAllowance = i
 }
 
+type IPlantNotificationRules interface {
+	Get(ctx context.Context, req *v1.PlantNotificationRulesGetReq) (*v1.PlantNotificationRulesGetRes, error)
+	Put(ctx context.Context, req *v1.PlantNotificationRulesPutReq) (*v1.PlantNotificationRulesPutRes, error)
+}
+
+var localPlantNotificationRules IPlantNotificationRules
+
+func PlantNotificationRules() IPlantNotificationRules {
+	if localPlantNotificationRules == nil {
+		panic("IPlantNotificationRules implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPlantNotificationRules
+}
+
+func RegisterPlantNotificationRules(i IPlantNotificationRules) {
+	localPlantNotificationRules = i
+}
+
+type IPlantChildTaxDependent interface {
+	Get(ctx context.Context, req *v1.PlantChildTaxDependentGetReq) (*v1.PlantChildTaxDependentGetRes, error)
+	Put(ctx context.Context, req *v1.PlantChildTaxDependentPutReq) (*v1.PlantChildTaxDependentPutRes, error)
+}
+
+var localPlantChildTaxDependent IPlantChildTaxDependent
+
+func PlantChildTaxDependent() IPlantChildTaxDependent {
+	if localPlantChildTaxDependent == nil {
+		panic("IPlantChildTaxDependent implementation not registered — missing blank import of internal/logic/workforce?")
+	}
+	return localPlantChildTaxDependent
+}
+
+func RegisterPlantChildTaxDependent(i IPlantChildTaxDependent) {
+	localPlantChildTaxDependent = i
+}
+
 type IUserTableSettings interface {
 	Get(ctx context.Context, req *v1.UserTableSettingGetReq) (*v1.UserTableSettingGetRes, error)
 	Put(ctx context.Context, req *v1.UserTableSettingPutReq) (*v1.UserTableSettingPutRes, error)
@@ -365,6 +425,7 @@ type INotifications interface {
 	NotificationMarkAllRead(ctx context.Context, req *v1.NotificationMarkAllReadReq) (*v1.NotificationMarkAllReadRes, error)
 	NotificationRulesGet(ctx context.Context, req *v1.NotificationRulesGetReq) (*v1.NotificationRulesGetRes, error)
 	NotificationRulesPut(ctx context.Context, req *v1.NotificationRulesPutReq) (*v1.NotificationRulesPutRes, error)
+	NotificationSummary(ctx context.Context, req *v1.NotificationSummaryReq) (*v1.NotificationSummaryRes, error)
 }
 
 var localNotifications INotifications

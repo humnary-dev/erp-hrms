@@ -1,0 +1,46 @@
+package workforce
+
+import (
+	"context"
+
+	v1 "github.com/factoryhrms/hrms-backend/api/v1/workforce"
+	"github.com/factoryhrms/hrms-backend/internal/service"
+)
+
+type TrainingController struct{}
+
+func NewTrainingController() *TrainingController {
+	return &TrainingController{}
+}
+
+func (c *TrainingController) ProgrammeList(ctx context.Context, req *v1.TrainingProgrammeListReq) (*v1.TrainingProgrammeListRes, error) {
+	return service.Training().ProgrammeList(ctx, req)
+}
+
+func (c *TrainingController) ProgrammeCreate(ctx context.Context, req *v1.TrainingProgrammeCreateReq) (*v1.TrainingProgrammeCreateRes, error) {
+	return service.Training().ProgrammeCreate(ctx, req)
+}
+
+func (c *TrainingController) ProgrammeUpdate(ctx context.Context, req *v1.TrainingProgrammeUpdateReq) (*v1.TrainingProgrammeUpdateRes, error) {
+	return service.Training().ProgrammeUpdate(ctx, req)
+}
+
+func (c *TrainingController) ProgrammeDelete(ctx context.Context, req *v1.TrainingProgrammeDeleteReq) (*v1.TrainingProgrammeDeleteRes, error) {
+	return service.Training().ProgrammeDelete(ctx, req)
+}
+
+func (c *TrainingController) SessionList(ctx context.Context, req *v1.TrainingSessionListReq) (*v1.TrainingSessionListRes, error) {
+	return service.Training().SessionList(ctx, req)
+}
+
+func (c *TrainingController) SessionCreate(ctx context.Context, req *v1.TrainingSessionCreateReq) (*v1.TrainingSessionCreateRes, error) {
+	return service.Training().SessionCreate(ctx, req)
+}
+
+func (c *TrainingController) EligibleEmployees(ctx context.Context, req *v1.TrainingEligibleEmployeesReq) (*v1.TrainingEligibleEmployeesRes, error) {
+	return service.Training().EligibleEmployees(ctx, req)
+}
+
+func (c *TrainingController) ParticipantsAdd(ctx context.Context, req *v1.TrainingParticipantsAddReq) (*v1.TrainingParticipantsAddRes, error) {
+	return service.Training().ParticipantsAdd(ctx, req)
+}

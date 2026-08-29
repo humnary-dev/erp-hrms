@@ -1,0 +1,66 @@
+import { apiFetch } from "./client";
+import {
+  PaginatedDTO,
+  TrainingEligibleEmployeeDTO,
+  TrainingEligibleEmployeesQuery,
+  TrainingParticipantsAddRequest,
+  TrainingParticipantsAddResponse,
+  TrainingProgrammeCreateRequest,
+  TrainingProgrammeDTO,
+  TrainingProgrammeUpdateRequest,
+  TrainingSessionCreateRequest,
+  TrainingSessionListItemDTO,
+  TrainingSessionListQuery,
+} from "./types";
+
+export async function fetchTrainingProgrammes(includeInactive = false) {
+  const result = await apiFetch<{ data: TrainingProgrammeDTO[] }>("/training/programmes", {
+    query: includeInactive ? { include_inactive: true } : undefined,
+  });
+  return result.data ?? [];
+}
+
+export async function createTrainingProgramme(payload: TrainingProgrammeCreateRequest) {
+  return apiFetch<{ id: string }>("/training/programmes", { method: "POST", body: payload });
+}
+
+export async function updateTrainingProgramme(id: string, payload: TrainingProgrammeUpdateRequest) {
+  await apiFetch(`/training/programmes/${id}`, { method: "PATCH", body: payload });
+}
+
+export async function deleteTrainingProgramme(id: string) {
+  await apiFetch(`/training/programmes/${id}`, { method: "DELETE" });
+}
+
+export async function fetchTrainingSessions(query: TrainingSessionListQuery = {}) {
+  const result = await apiFetch<PaginatedDTO<TrainingSessionListItemDTO>>("/training/sessions", {
+    query: query as Record<string, string | number | boolean | undefined>,
+  });
+  return { items: result.data ?? [], meta: result.meta };
+}
+
+export async function createTrainingSession(payload: TrainingSessionCreateRequest) {
+  const result = await apiFetch<{ data: TrainingSessionListItemDTO }>("/training/sessions", {
+    method: "POST",
+    body: payload,
+  });
+  return result.data;
+}
+
+export async function fetchTrainingEligibleEmployees(
+  sessionId: string,
+  query: TrainingEligibleEmployeesQuery = {}
+) {
+  const result = await apiFetch<PaginatedDTO<TrainingEligibleEmployeeDTO>>(
+    `/training/sessions/${sessionId}/eligible-employees`,
+    { query: query as Record<string, string | number | boolean | undefined> }
+  );
+  return { items: result.data ?? [], meta: result.meta };
+}
+
+export async function addTrainingParticipants(sessionId: string, payload: TrainingParticipantsAddRequest) {
+  return apiFetch<TrainingParticipantsAddResponse>(`/training/sessions/${sessionId}/participants`, {
+    method: "POST",
+    body: payload,
+  });
+}

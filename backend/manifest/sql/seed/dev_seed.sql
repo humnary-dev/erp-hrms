@@ -135,6 +135,15 @@ INSERT INTO tbl_union (id, tenant_id, name, other_name, local_no, contribute_fee
 VALUES ('00000000-0000-0000-0000-000000000a01', '00000000-0000-0000-0000-000000000001', 'Free Trade Union of Workers of Kingdom of Cambodia (FTUWKC)', 'សហជីពសេរីកម្មកររាជាណាចក្រកម្ពុជា', 'FTU-PPSEZ-01', 1.00)
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO tbl_training_programme (id, tenant_id, name, category, is_active)
+VALUES
+  ('00000000-0000-0000-0000-000000000901', '00000000-0000-0000-0000-000000000001', 'Fire Safety & Evacuation', 'Safety', TRUE),
+  ('00000000-0000-0000-0000-000000000902', '00000000-0000-0000-0000-000000000001', 'First Aid & Workplace Injury Response', 'Safety', TRUE),
+  ('00000000-0000-0000-0000-000000000903', '00000000-0000-0000-0000-000000000001', 'Sewing Machine Operation', 'Vocational', TRUE),
+  ('00000000-0000-0000-0000-000000000904', '00000000-0000-0000-0000-000000000001', 'Quality Inspection Standards', 'Vocational', TRUE),
+  ('00000000-0000-0000-0000-000000000905', '00000000-0000-0000-0000-000000000001', 'Labour Law & Code of Conduct', 'Compliance', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO tbl_leave_type (id, tenant_id, name, other_name, abbreviation, payment_by_percentage, deduct_from_annual_leave_entitle)
 VALUES
   ('00000000-0000-0000-0000-000000000f01', '00000000-0000-0000-0000-000000000001', 'Annual Leave', 'ច្បាប់ឈប់សម្រាកប្រចាំឆ្នាំ', 'AL', 100.00, TRUE),

@@ -1,4 +1,4 @@
-import { EmployeeListQuery, DisciplinaryBoardListQuery, EmployeeContractBoardListQuery, EmployeeDocumentBoardListQuery, EmployeeFamilyBoardListQuery, EmployeeUnionBoardListQuery, PositionCompensationBoardListQuery, TerminationListQuery, TransferListQuery } from "./types";
+import { EmployeeListQuery, DisciplinaryBoardListQuery, EmployeeContractBoardListQuery, EmployeeDocumentBoardListQuery, EmployeeFamilyBoardListQuery, EmployeeUnionBoardListQuery, PositionCompensationBoardListQuery, TerminationListQuery, TrainingEligibleEmployeesQuery, TrainingSessionListQuery, TransferListQuery } from "./types";
 
 // Authenticated-user profile + avatar query keys (/users/me). Separate namespace from
 // workforceKeys since these are about the actor, not workforce records.
@@ -60,6 +60,12 @@ export const workforceKeys = {
     [...workforceKeys.all, "transfers", query] as const,
   disciplinaryBoard: (query?: DisciplinaryBoardListQuery) =>
     [...workforceKeys.all, "disciplinary-board", query] as const,
+  trainingProgrammes: () => [...workforceKeys.all, "training", "programmes"] as const,
+  trainingProgrammesSettings: () => [...workforceKeys.all, "training", "programmes", "settings"] as const,
+  trainingSessions: (query?: TrainingSessionListQuery) =>
+    [...workforceKeys.all, "training", "sessions", query] as const,
+  trainingEligibleEmployees: (sessionId: string, query?: TrainingEligibleEmployeesQuery) =>
+    [...workforceKeys.all, "training", "sessions", sessionId, "eligible-employees", query] as const,
   employeeDocumentBoard: (query?: EmployeeDocumentBoardListQuery) =>
     [...workforceKeys.all, "employee-document-board", query] as const,
   employeeContractBoard: (query?: EmployeeContractBoardListQuery) =>

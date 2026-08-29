@@ -1,0 +1,400 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  Calendar,
+  Filter,
+  GraduationCap,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Users,
+  X,
+} from "lucide-react";
+import { useTrainingProgrammesQuery, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { fetchPositions } from "@/lib/api/masterData";
+import { workforceKeys } from "@/lib/api/queryKeys";
+import { useThemeConfig } from "@/hooks/useThemeConfig";
+import { formatLabel } from "@/lib/formatters";
+import TrainingFilterModal, {
+  type PeriodBucket,
+  type TrainingFilterValues,
+} from "./TrainingFilterModal";
+import TrainingProgrammeSettingsModal from "./TrainingProgrammeSettingsModal";
+import TrainingSessionWizard from "./TrainingSessionWizard";
+
+function yyyy(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function sessionPeriodToRange(
+  bucket: PeriodBucket,
+  customFrom?: string,
+  customTo?: string
+): { session_date_from?: string; session_date_to?: string } {
+  const today = new Date();
+  switch (bucket) {
+    case "this_month":
+      return {
+        session_date_from: yyyy(new Date(today.getFullYear(), today.getMonth(), 1)),
+        session_date_to: yyyy(today),
+      };
+    case "last_month": {
+      const from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const to = new Date(today.getFullYear(), today.getMonth(), 0);
+      return { session_date_from: yyyy(from), session_date_to: yyyy(to) };
+    }
+    case "last_15_days": {
+      const from = new Date(today);
+      from.setDate(from.getDate() - 14);
+      return { session_date_from: yyyy(from), session_date_to: yyyy(today) };
+    }
+    case "custom":
+      return {
+        session_date_from: customFrom || undefined,
+        session_date_to: customTo || undefined,
+      };
+    default:
+      return {};
+  }
+}
+
+function formatDateLabel(iso: string): string {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+export default function TrainingBoard() {
+  const { themeConfig } = useThemeConfig();
+
+  const [programmeId, setProgrammeId] = useState("");
+  const [positionId, setPositionId] = useState("");
+  const [periodFilter, setPeriodFilter] = useState<PeriodBucket>("ALL");
+  const [customDateFrom, setCustomDateFrom] = useState("");
+  const [customDateTo, setCustomDateTo] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [isProgrammeSettingsOpen, setIsProgrammeSettingsOpen] = useState(false);
+
+  const programmesQuery = useTrainingProgrammesQuery();
+
+  const positionsQuery = useQuery({
+    queryKey: [...workforceKeys.all, "master", "positions"],
+    queryFn: fetchPositions,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const periodRange = useMemo(
+    () => sessionPeriodToRange(periodFilter, customDateFrom, customDateTo),
+    [periodFilter, customDateFrom, customDateTo]
+  );
+
+  const filterPayload = useMemo(
+    () => ({
+      search: search || undefined,
+      programme_id: programmeId || undefined,
+      position_id: positionId || undefined,
+      ...periodRange,
+    }),
+    [search, programmeId, positionId, periodRange]
+  );
+
+  const boardQuery = useTrainingSessionsQuery({ page, page_size: 50, ...filterPayload });
+
+  const items = boardQuery.data?.items ?? [];
+  const meta = boardQuery.data?.meta;
+
+  const dateRangeSummary = useMemo(() => {
+    const { session_date_from: from, session_date_to: to } = periodRange;
+    if (from && to) return `${formatDateLabel(from)} – ${formatDateLabel(to)}`;
+    if (from) return `From ${formatDateLabel(from)}`;
+    if (to) return `Until ${formatDateLabel(to)}`;
+    return null;
+  }, [periodRange]);
+
+  const activeFiltersCount =
+    (programmeId !== "" ? 1 : 0) + (positionId !== "" ? 1 : 0) + (periodFilter !== "ALL" ? 1 : 0);
+
+  const handleFilterChange = (patch: Partial<TrainingFilterValues>) => {
+    if ("programmeId" in patch) setProgrammeId(patch.programmeId ?? "");
+    if ("positionId" in patch) setPositionId(patch.positionId ?? "");
+    if ("periodFilter" in patch) setPeriodFilter(patch.periodFilter ?? "ALL");
+    if ("customDateFrom" in patch) setCustomDateFrom(patch.customDateFrom ?? "");
+    if ("customDateTo" in patch) setCustomDateTo(patch.customDateTo ?? "");
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setProgrammeId("");
+    setPositionId("");
+    setPeriodFilter("ALL");
+    setCustomDateFrom("");
+    setCustomDateTo("");
+    setPage(1);
+  };
+
+  const selectedProgrammeName = programmesQuery.data?.find((p) => p.id === programmeId)?.name;
+  const selectedPositionName = positionsQuery.data?.find((p) => p.id === positionId)?.name;
+
+  return (
+    <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1600px] mx-auto w-full">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <GraduationCap className={`w-5 h-5 ${themeConfig.textAccent}`} />
+            Training Management
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Schedule training sessions and enroll employees by department, line, and position.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={() => setIsProgrammeSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Programmes
+          </button>
+          <button
+            type="button"
+            onClick={() => boardQuery.refetch()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${boardQuery.isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsWizardOpen(true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} shadow-xs`}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add new
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {[
+          { label: "Sessions (page)", value: items.length, icon: GraduationCap },
+          { label: "Listed total", value: meta?.total ?? "—", icon: Filter },
+          { label: "Page", value: meta ? `${meta.page} / ${meta.total_pages || 1}` : "—", icon: Calendar },
+        ].map(({ label, value, icon: Icon }) => (
+          <div
+            key={label}
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 shadow-xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">
+                {label}
+              </span>
+              <Icon className="w-3.5 h-3.5 text-slate-400" />
+            </div>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-[30%] min-w-[180px] flex-1">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search programme, location, trainer..."
+              className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsFilterModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Filters
+            {activeFiltersCount > 0 && (
+              <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${themeConfig.bgButton} text-white`}>
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {(activeFiltersCount > 0 || dateRangeSummary) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedProgrammeName && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Programme: {selectedProgrammeName}
+                <button type="button" onClick={() => setProgrammeId("")} aria-label="Clear programme filter">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {selectedPositionName && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Position: {selectedPositionName}
+                <button type="button" onClick={() => setPositionId("")} aria-label="Clear position filter">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {dateRangeSummary && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Period: {dateRangeSummary}
+              </span>
+            )}
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="text-[10px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline"
+              >
+                Clear all filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {boardQuery.isError && (
+        <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <p className="text-xs text-red-700 dark:text-red-300">
+            {boardQuery.error instanceof Error ? boardQuery.error.message : "Failed to load training sessions."}
+          </p>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Programme
+                </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Location
+                </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Trainer
+                </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Participants
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {boardQuery.isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                    Loading sessions...
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                    No training sessions found. Click &quot;Add new&quot; to schedule one.
+                  </td>
+                </tr>
+              ) : (
+                items.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
+                    <td className="px-4 py-3 text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {formatDateLabel(item.session_date)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-900 dark:text-slate-100">
+                      {item.programme?.name ?? "—"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{item.location || "—"}</td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{item.trainer || "—"}</td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        {formatLabel(item.status)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5 text-slate-400" />
+                        {item.participant_count}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {meta && meta.total_pages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Page {meta.page} of {meta.total_pages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= meta.total_pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
+
+      <TrainingFilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        filters={{
+          programmeId,
+          positionId,
+          periodFilter,
+          customDateFrom,
+          customDateTo,
+        }}
+        onChange={handleFilterChange}
+        onReset={handleResetFilters}
+        programmes={programmesQuery.data ?? []}
+        programmesLoading={programmesQuery.isLoading}
+        positions={positionsQuery.data ?? []}
+        positionsLoading={positionsQuery.isLoading}
+      />
+
+      <TrainingSessionWizard isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+
+      <TrainingProgrammeSettingsModal
+        isOpen={isProgrammeSettingsOpen}
+        onClose={() => setIsProgrammeSettingsOpen(false)}
+      />
+    </div>
+  );
+}

@@ -76,7 +76,10 @@ const NAV_MODULES: NavModule[] = [
       },
       {
         sectionKey: "conductGrowth",
-        items: [{ navKey: "disciplinary", href: "/workforce/disciplinary" }],
+        items: [
+          { navKey: "disciplinary", href: "/workforce/disciplinary" },
+          { navKey: "training", href: "/workforce/training" },
+        ],
       },
     ],
   },
