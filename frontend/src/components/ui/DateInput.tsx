@@ -39,10 +39,16 @@ export default function DateInput({
       revertToValue();
       return;
     }
+    const previousValue = value ?? "";
     onChange(e);
     // Safari (and some WebKit builds) keep native date inputs visually "active" after a
     // calendar pick until focus moves elsewhere — blur once a full date is committed.
-    if (isCompleteDateValue(nextValue)) {
+    // Skip when the value was already complete so keyboard segment edits on a populated field
+    // do not jump focus to the next control mid-edit.
+    if (
+      isCompleteDateValue(nextValue) &&
+      !isCompleteDateValue(previousValue)
+    ) {
       requestAnimationFrame(() => {
         inputRef.current?.blur();
       });
