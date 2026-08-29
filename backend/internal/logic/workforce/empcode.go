@@ -102,6 +102,47 @@ func Generate(ctx context.Context, lineID string) (GeneratedCode, error) {
 	return GeneratedCode{EmpCode: formatCode(cfg, linePrefix, seqNo), SeqNo: seqNo}, nil
 }
 
+// PeekNext returns what Generate would produce right now, without incrementing the counter — a
+// non-authoritative preview for UI display only. Deliberately reads the same
+// employee_code_counters row Generate locks, but with a plain SELECT (no FOR UPDATE, no upsert),
+// so it never blocks a concurrent real Generate and never itself consumes a sequence number. The
+// actual code assigned at Create time can differ from this preview if another employee is created
+// (or the counter otherwise advances) in between — callers must not treat this as reserved.
+func PeekNext(ctx context.Context, lineID string) (string, error) {
+	cfg, err := loadEmployeeCodeConfig(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	var (
+		counterLineID any
+		linePrefix    string
+	)
+	if cfg.Scheme == SchemePrefixLineScopedNumber {
+		if lineID == "" {
+			return "", fmt.Errorf("empcode: scheme %s requires a line_id", cfg.Scheme)
+		}
+		counterLineID = lineID
+		linePrefix, err = lookupLineCode(ctx, lineID)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	model := dbkit.Model(ctx, "employee_code_counters").Where("tenant_id", cfg.TenantID)
+	if counterLineID == nil {
+		model = model.Where("line_id IS NULL")
+	} else {
+		model = model.Where("line_id", counterLineID)
+	}
+	lastSeqNo, err := model.Value("last_seq_no")
+	if err != nil {
+		return "", fmt.Errorf("empcode: peek counter: %w", err)
+	}
+
+	return formatCode(cfg, linePrefix, lastSeqNo.Int()+1), nil
+}
+
 func lookupLineCode(ctx context.Context, lineID string) (string, error) {
 	v, err := dbkit.Model(ctx, "production_lines").Where("id", lineID).Value("code")
 	if err != nil {

@@ -13,7 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
-import { useTenantSettingsQuery } from "@/hooks/useSettings";
+import { useProfileSettingQuery } from "@/hooks/useSettings";
 import {
   useCreatePositionChangeMutation,
 } from "@/hooks/useEmployeeMutations";
@@ -36,12 +36,12 @@ const MAX_BACKDATE_DAYS = 90;
 
 export default function CompensationHistoryTab({ employee }: { employee: Employee }) {
   const role = useUserRole();
-  const { data: tenantSettings } = useTenantSettingsQuery();
+  const { data: profileSetting } = useProfileSettingQuery();
   const createPositionChange = useCreatePositionChangeMutation();
   const { data: positionHistory } = useEmployeePositionsQuery(employee.id);
   const activeCurrency = employee.currency || positionHistory?.[0]?.currency || "USD";
 
-  const MAX_BASIC_WAGE = tenantSettings?.max_basic_wage_monthly ?? 1000000;
+  const MAX_BASIC_WAGE = profileSetting?.max_basic_wage_monthly ?? 3000;
   const canBackdateFreely = role === "SYSTEM_ADMIN";
 
   // Master Data list for position/grade/skill dropdowns

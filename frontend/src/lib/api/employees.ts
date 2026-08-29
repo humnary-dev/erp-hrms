@@ -67,7 +67,6 @@ import {
   ReinstateEmployeeRequest,
   ReportPrintDTO,
   RefDTO,
-  TenantSettingsDTO,
   TerminateEmployeeRequest,
 } from "./types";
 
@@ -86,6 +85,21 @@ export async function fetchEmployeeCount(query: Pick<EmployeeListQuery, "employe
     query: { ...query, page: 1, page_size: 1, fields: "id" },
   });
   return result.meta.total;
+}
+
+/**
+ * GET /employees/next-code — a non-authoritative preview of what the backend's counter-based
+ * generator (internal/logic/workforce/empcode.go's Generate) would assign right now. Do not derive
+ * this from employeeCount + 1 client-side again: the real counter (employee_code_counters) only
+ * ever increments and never tracks the active employee count, so any employee ever archived/
+ * removed makes employeeCount undercount and the guessed preview collides with an already-issued
+ * code — confirmed live (a user saw "EMP-00056", already taken, then got "EMP-00057" on save).
+ */
+export async function fetchEmployeeCodePreview(lineId?: string): Promise<string> {
+  const res = await apiFetch<{ emp_code: string }>("/employees/next-code", {
+    query: lineId ? { line_id: lineId } : undefined,
+  });
+  return res.emp_code;
 }
 
 export async function fetchEmployee(id: string): Promise<Employee> {
@@ -471,20 +485,6 @@ export async function fetchEmployeeAuditLog(employeeId: string, query?: Employee
     },
   });
   return { entries: (res.data ?? []).map(mapAuditLogEntry), meta: res.meta };
-}
-
-/**
- * §4.2 has no `GET /settings/profile-settings` (tenant national-id-length/age/wage-ceiling/
- * contract-end-pattern policy) route — see types.ts's TenantSettingsDTO doc comment. Short-circuits
- * so consumers' `?? fallback` defaults kick in immediately instead of after a doomed network round
- * trip.
- */
-export async function fetchTenantSettings(): Promise<TenantSettingsDTO> {
-  throw new ApiError(
-    "Tenant profile settings have no backend endpoint yet — MOD-01 §4.2 lists no GET /settings/profile-settings route. Falling back to client-side defaults.",
-    -1,
-    501
-  );
 }
 
 export async function fetchEmployeeCodeConfig(): Promise<EmployeeCodeConfigDTO> {

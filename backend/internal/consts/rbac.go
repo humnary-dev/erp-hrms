@@ -48,6 +48,7 @@ var RoutePermissions = map[string][]string{
 	"POST:/api/v1/workforce/employee-unions/export":                  {RoleHRAdmin, RolePayrollManager, RoleSystemAdmin},
 	"POST:/api/v1/workforce/employee-unions/report":                  {RoleHRAdmin, RoleHROfficer, RolePayrollManager, RoleSystemAdmin},
 	"POST:/api/v1/workforce/employees":                               {RoleHRAdmin, RoleHROfficer},
+	"GET:/api/v1/workforce/employees/next-code":                      {RoleHRAdmin, RoleHROfficer}, // mirrors POST /employees — same roles that can create
 	"GET:/api/v1/workforce/employees/:id":                            {RoleHRAdmin, RoleHROfficer, RoleSupervisor},
 	"PATCH:/api/v1/workforce/employees/:id":                          {RoleHRAdmin, RoleHROfficer},
 	"PATCH:/api/v1/workforce/employees/:id/national-id":              {RoleHRAdmin, RoleHROfficer}, // backfill national_id from a confirmed doc upload — mirrors PATCH /employees/:id

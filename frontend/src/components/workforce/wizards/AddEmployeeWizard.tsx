@@ -4,13 +4,14 @@ import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useCreateEmployeeMutation } from "@/hooks/useEmployeeMutations";
-import { useEmployeeCountQuery, useNationalitiesQuery } from "@/hooks/useEmployees";
-import { useEmployeeCodeConfigQuery, useTenantSettingsQuery } from "@/hooks/useSettings";
+import { useEmployeeCodePreviewQuery, useNationalitiesQuery } from "@/hooks/useEmployees";
+import { useEmployeeCodeConfigQuery, useProfileSettingQuery } from "@/hooks/useSettings";
 import NumericInput from "@/components/ui/NumericInput";
 import PhoneInput from "@/components/ui/PhoneInput";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import { isValidPhone } from "@/lib/phone";
 import { usePlantsQuery, useDepartmentTreeQuery, useShiftsQuery, flattenDepartmentTree } from "@/hooks/useOrgStructure";
-import { formatEmployeeCode } from "@/lib/empcode";
+import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { fetchProductionLines } from "@/lib/api/lines";
 import { fetchPositions, fetchSkills, fetchGrades } from "@/lib/api/masterData";
 import { UserPlus, CheckCircle2, ChevronRight, ChevronLeft, Loader2, AlertTriangle, Lock, X } from "lucide-react";
@@ -21,11 +22,6 @@ import {
   autoDetectProvince,
   getProvincePostalCode,
 } from "@/lib/cambodiaProvinces";
-
-const EMPLOYMENT_CONTRACT_OPTIONS = [
-  { id: "00000000-0000-0000-0000-000000000601", label: "Permanent", code: "PERMANENT" },
-  { id: "00000000-0000-0000-0000-000000000602", label: "Probation", code: "PROBATION" },
-];
 
 const GENDERS = [
   { value: "MALE", label: "Male" },
@@ -43,17 +39,20 @@ const MARITAL_STATUSES = [
 const inputClass =
   "w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded p-2 text-slate-900 dark:text-slate-200";
 const labelClass = "block text-slate-600 dark:text-slate-400 mb-1";
+// Marks a field required to advance/submit — optional fields get no suffix at all (plain label),
+// so the asterisk is the only signal for "this blocks Next/Save until filled in".
+const Required = () => <span className="text-rose-500 dark:text-rose-400"> *</span>;
 
 export default function AddEmployeeWizard() {
   const { isAddModalOpen, setIsAddModalOpen } = useWorkforceStore();
   useScrollLock(isAddModalOpen);
   const createEmployee = useCreateEmployeeMutation();
-  const { data: tenantSettings } = useTenantSettingsQuery();
+  const { data: profileSetting } = useProfileSettingQuery();
   const { data: codeConfig } = useEmployeeCodeConfigQuery();
-  const { data: employeeCount } = useEmployeeCountQuery({});
   const { data: plants } = usePlantsQuery();
   const { data: departmentTree } = useDepartmentTreeQuery();
   const { data: shifts } = useShiftsQuery();
+  const { data: employmentContracts } = useEmploymentContractsQuery();
   const { data: nationalities } = useNationalitiesQuery();
   const departments = departmentTree ? flattenDepartmentTree(departmentTree) : [];
   const [step, setStep] = useState(1);
@@ -66,6 +65,8 @@ export default function AddEmployeeWizard() {
   const [badgeNo, setBadgeNo] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [nationalIdExpiry, setNationalIdExpiry] = useState("");
+  const [nssfNo, setNssfNo] = useState("");
+  const [laborBookNo, setLaborBookNo] = useState("");
   const [mobilePhone, setMobilePhone] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("1995-05-15");
   const [placeOfBirth, setPlaceOfBirth] = useState("");
@@ -82,19 +83,28 @@ export default function AddEmployeeWizard() {
   const [skillId, setSkillId] = useState("");
   const [gradeId, setGradeId] = useState("");
   const [shiftId, setShiftId] = useState("");
-  const [employmentContractId, setEmploymentContractId] = useState(EMPLOYMENT_CONTRACT_OPTIONS[0].id);
+  const [employmentContractId, setEmploymentContractId] = useState("");
   const [basicWage, setBasicWage] = useState(0);
   const [overtimeWage, setOvertimeWage] = useState(0);
 
   const [nationalIdError, setNationalIdError] = useState("");
+  const [nssfError, setNssfError] = useState("");
   const [ageError, setAgeError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [hardBlockDuplicate, setHardBlockDuplicate] = useState<string | null>(null);
   const [softDuplicateWarning, setSoftDuplicateWarning] = useState(false);
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
 
-  const effectivePlantId = plantId || plants?.[0]?.id || "";
-  const effectiveDepartmentId = departmentId || departments[0]?.id || "";
+  // Defaulting to plants[0] is wrong here: plants aren't returned in any department-aware order,
+  // and a plant with zero departments (e.g. a newly registered plant) would default-select fine
+  // while leaving Department stuck empty and the production-line query permanently mismatched
+  // (plant_id from an empty plant + department_id from whatever plant the user actually picked
+  // never both resolve to real lines — that's why production line always showed "None" here).
+  // Defaulting from the first available department's plant instead guarantees Plant and
+  // Department start in agreement.
+  const effectivePlantId = plantId || departments[0]?.plantId || plants?.[0]?.id || "";
+  const departmentsForPlant = departments.filter((d) => d.plantId === effectivePlantId);
+  const effectiveDepartmentId = departmentId || departmentsForPlant[0]?.id || "";
 
   const { data: productionLines } = useQuery({
     queryKey: ["production-lines", effectivePlantId, departmentId],
@@ -123,10 +133,14 @@ export default function AddEmployeeWizard() {
     enabled: isAddModalOpen,
   });
 
+  const effectiveEmploymentContractId = employmentContractId || employmentContracts?.[0]?.id || "";
+
   const effectiveLineId = useMemo(() => {
     if (!lineId) return "";
     return productionLines?.some((l) => l.id === lineId) ? lineId : "";
   }, [lineId, productionLines]);
+
+  const { data: previewCode } = useEmployeeCodePreviewQuery(effectiveLineId, isAddModalOpen);
 
   if (!isAddModalOpen) return null;
 
@@ -146,8 +160,9 @@ export default function AddEmployeeWizard() {
       ? "Li"
       : "Chea";
 
-  const NATIONAL_ID_LENGTH = tenantSettings?.national_id_length_restriction ?? 12;
-  const MIN_AGE = tenantSettings?.age_restriction ?? 18;
+  const NATIONAL_ID_LENGTH = profileSetting?.national_id_length_restriction ?? 8;
+  const NSSF_ID_LENGTH = profileSetting?.nssf_id_length_restriction ?? 14;
+  const MIN_AGE = profileSetting?.age_restriction ?? 18;
 
   const selectedPosition = positions?.find((p) => p.id === positionId);
   const selectedSkill = skills?.find((s) => s.id === skillId);
@@ -189,6 +204,18 @@ export default function AddEmployeeWizard() {
     } else {
       setHardBlockDuplicate(null);
     }
+  };
+
+  const handleNssfBlur = () => {
+    if (!nssfNo) {
+      setNssfError("");
+      return;
+    }
+    if (nssfNo.length !== NSSF_ID_LENGTH) {
+      setNssfError(`NSSF ID must be exactly ${NSSF_ID_LENGTH} digits (tenant setting restriction).`);
+      return;
+    }
+    setNssfError("");
   };
 
   const handleMobileBlur = () => {
@@ -240,6 +267,7 @@ export default function AddEmployeeWizard() {
     firstName.trim() &&
     lastName.trim() &&
     nationalId.length === NATIONAL_ID_LENGTH &&
+    !nssfError &&
     dateOfBirth &&
     calculateAge(dateOfBirth) >= MIN_AGE &&
     !hardBlockDuplicate &&
@@ -247,11 +275,6 @@ export default function AddEmployeeWizard() {
     (!softDuplicateWarning || duplicateAcknowledged);
 
   const canAdvanceStep2 = Boolean(effectivePlantId && effectiveDepartmentId && badgeNo.trim());
-
-  const previewCode =
-    codeConfig && employeeCount !== undefined
-      ? formatEmployeeCode(codeConfig, departments.find((d) => d.id === effectiveDepartmentId)?.label ?? "", employeeCount + 1)
-      : undefined;
 
   const handleFinish = (e: React.FormEvent) => {
     e.preventDefault();
@@ -265,6 +288,8 @@ export default function AddEmployeeWizard() {
         national_id: nationalId,
         national_id_expiry: nationalIdExpiry || undefined,
         place_of_birth: placeOfBirth || undefined,
+        nssf_no: nssfNo || undefined,
+        labor_book_no: laborBookNo || undefined,
         date_of_birth: dateOfBirth,
         mobile_primary: mobilePhone,
         address_line1: currentAddress || undefined,
@@ -272,7 +297,7 @@ export default function AddEmployeeWizard() {
         state: state || undefined,
         postal_code: postalCode || undefined,
         nationality_id: nationalityId || undefined,
-        employment_contract_id: employmentContractId,
+        employment_contract_id: effectiveEmploymentContractId,
         basic_wage_monthly: basicWage,
         overtime_basic_wage_monthly: overtimeWage || undefined,
         join_date: joinDate,
@@ -324,28 +349,29 @@ export default function AddEmployeeWizard() {
           {step === 1 && (
             <div className={`${gridClass} text-xs`}>
               <div>
-                <label className={labelClass}>First Name</label>
+                <label className={labelClass}>First Name<Required /></label>
                 <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputClass} placeholder={firstNamePlaceholder} required />
               </div>
               <div>
-                <label className={labelClass}>Last Name</label>
+                <label className={labelClass}>Last Name<Required /></label>
                 <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputClass} placeholder={lastNamePlaceholder} required />
               </div>
               <div>
-                <label className={labelClass}>Preferred Name (optional)</label>
-                <input type="text" value={preferredName} onChange={(e) => setPreferredName(e.target.value)} className={inputClass} placeholder="Nickname" />
+                <label className={labelClass}>Preferred Name</label>
+                <input type="text" value={preferredName} onChange={(e) => setPreferredName(e.target.value)} className={inputClass} />
               </div>
               <div>
-                <label className={labelClass}>Sex (optional)</label>
-                <select value={gender} onChange={(e) => setGender(e.target.value)} className={inputClass}>
-                  <option value="">— Select —</option>
-                  {GENDERS.map((g) => (
-                    <option key={g.value} value={g.value}>{g.label}</option>
-                  ))}
-                </select>
+                <label className={labelClass}>Sex</label>
+                <SearchableSelect
+                  options={GENDERS.map((g) => ({ id: g.value, label: g.label }))}
+                  value={gender}
+                  onChange={setGender}
+                  placeholder="— Select —"
+                  emptyMessage="No matches"
+                />
               </div>
               <div>
-                <label className={labelClass}>Date of Birth (Min Age: {MIN_AGE})</label>
+                <label className={labelClass}>Date of Birth (Min Age: {MIN_AGE})<Required /></label>
                 <DateInput
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
@@ -356,16 +382,17 @@ export default function AddEmployeeWizard() {
                 {ageError && <p className="text-xs text-rose-500 dark:text-rose-400 mt-1">{ageError}</p>}
               </div>
               <div>
-                <label className={labelClass}>Marital Status (optional)</label>
-                <select value={maritalStatus} onChange={(e) => setMaritalStatus(e.target.value)} className={inputClass}>
-                  <option value="">— Select —</option>
-                  {MARITAL_STATUSES.map((s) => (
-                    <option key={s.value} value={s.value}>{s.label}</option>
-                  ))}
-                </select>
+                <label className={labelClass}>Marital Status</label>
+                <SearchableSelect
+                  options={MARITAL_STATUSES.map((s) => ({ id: s.value, label: s.label }))}
+                  value={maritalStatus}
+                  onChange={setMaritalStatus}
+                  placeholder="— Select —"
+                  emptyMessage="No matches"
+                />
               </div>
               <div>
-                <label className={labelClass}>National ID ({NATIONAL_ID_LENGTH}-Digit)</label>
+                <label className={labelClass}>National ID ({NATIONAL_ID_LENGTH}-Digit)<Required /></label>
                 <input
                   type="text"
                   maxLength={NATIONAL_ID_LENGTH}
@@ -379,11 +406,35 @@ export default function AddEmployeeWizard() {
                 {nationalIdError && <p className="text-xs text-rose-500 dark:text-rose-400 mt-1">{nationalIdError}</p>}
               </div>
               <div>
-                <label className={labelClass}>National ID Expiry (optional)</label>
+                <label className={labelClass}>National ID Expiry</label>
                 <DateInput value={nationalIdExpiry} onChange={(e) => setNationalIdExpiry(e.target.value)} className={`${inputClass} font-mono`} />
               </div>
               <div>
-                <label className={labelClass}>Mobile Primary Phone</label>
+                <label className={labelClass}>NSSF No. ({NSSF_ID_LENGTH}-Digit)</label>
+                <input
+                  type="text"
+                  maxLength={NSSF_ID_LENGTH}
+                  value={nssfNo}
+                  onChange={(e) => setNssfNo(e.target.value)}
+                  onBlur={handleNssfBlur}
+                  className={`${inputClass} font-mono`}
+                  placeholder="10012345678901"
+                />
+                {nssfError && <p className="text-xs text-rose-500 dark:text-rose-400 mt-1">{nssfError}</p>}
+              </div>
+              <div>
+                <label className={labelClass}>Labor Book Certification No.</label>
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={laborBookNo}
+                  onChange={(e) => setLaborBookNo(e.target.value)}
+                  className={inputClass}
+                  placeholder="LB-2026-0001"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Mobile Primary Phone<Required /></label>
                 <PhoneInput
                   value={mobilePhone}
                   onChange={(val) => {
@@ -400,16 +451,17 @@ export default function AddEmployeeWizard() {
                 {phoneError && <p className="text-xs text-rose-500 dark:text-rose-400 mt-1">{phoneError}</p>}
               </div>
               <div>
-                <label className={labelClass}>Nationality (optional)</label>
-                <select value={nationalityId} onChange={(e) => setNationalityId(e.target.value)} className={inputClass}>
-                  <option value="">— Select —</option>
-                  {(nationalities ?? []).map((n) => (
-                    <option key={n.id} value={n.id}>{n.name}</option>
-                  ))}
-                </select>
+                <label className={labelClass}>Nationality</label>
+                <SearchableSelect
+                  options={(nationalities ?? []).map((n) => ({ id: n.id, label: n.name }))}
+                  value={nationalityId}
+                  onChange={setNationalityId}
+                  placeholder="Search nationalities…"
+                  emptyMessage="No nationalities found"
+                />
               </div>
               <div className="col-span-2">
-                <label className={labelClass}>Place of Birth (optional)</label>
+                <label className={labelClass}>Place of Birth</label>
                 <input type="text" value={placeOfBirth} onChange={(e) => setPlaceOfBirth(e.target.value)} className={inputClass} placeholder="City, Province" />
               </div>
 
@@ -443,8 +495,8 @@ export default function AddEmployeeWizard() {
                   <label className={labelClass}>
                     Current Residential Address (House, Street, Phum, Sangkat, Khan, Province)
                   </label>
-                  <textarea
-                    rows={2}
+                  <input
+                    type="text"
                     value={currentAddress}
                     onChange={(e) => handleCurrentAddressChange(e.target.value)}
                     className={inputClass}
@@ -453,12 +505,13 @@ export default function AddEmployeeWizard() {
                 </div>
                 <div>
                   <label className={labelClass}>Province / State</label>
-                  <select value={state} onChange={(e) => handleProvinceChange(e.target.value)} className={inputClass}>
-                    <option value="">— Select —</option>
-                    {CAMBODIA_PROVINCES.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect
+                    options={CAMBODIA_PROVINCES.map((p) => ({ id: p, label: p }))}
+                    value={state}
+                    onChange={handleProvinceChange}
+                    placeholder="Search provinces…"
+                    emptyMessage="No provinces found"
+                  />
                 </div>
               </div>
             </div>
@@ -468,101 +521,100 @@ export default function AddEmployeeWizard() {
             <div className="space-y-4 text-xs">
               <div className={gridClass}>
                 <div>
-                  <label className={labelClass}>Badge No.</label>
+                  <label className={labelClass}>Badge No.<Required /></label>
                   <input type="text" value={badgeNo} onChange={(e) => setBadgeNo(e.target.value)} maxLength={8} className={`${inputClass} font-mono`} placeholder="14412099" required />
                 </div>
                 <div>
-                  <label className={labelClass}>Join Date</label>
+                  <label className={labelClass}>Join Date<Required /></label>
                   <DateInput value={joinDate} onChange={(e) => setJoinDate(e.target.value)} className={`${inputClass} font-mono`} required />
                 </div>
                 <div>
-                  <label className={labelClass}>Plant</label>
-                  <select
+                  <label className={labelClass}>Plant<Required /></label>
+                  <SearchableSelect
+                    options={(plants ?? []).map((p) => ({ id: p.id, label: p.name, sublabel: p.code }))}
                     value={effectivePlantId}
-                    onChange={(e) => {
-                      setPlantId(e.target.value);
+                    onChange={(id) => {
+                      setPlantId(id);
+                      setDepartmentId("");
                       setLineId("");
                     }}
-                    className={inputClass}
-                  >
-                    {(plants ?? []).map((p) => (
-                      <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
-                    ))}
-                  </select>
+                    placeholder="Search plants…"
+                    emptyMessage="No plants found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Department</label>
-                  <select
+                  <label className={labelClass}>Department<Required /></label>
+                  <SearchableSelect
+                    options={departmentsForPlant.map((d) => ({ id: d.id, label: d.label }))}
                     value={departmentId}
-                    onChange={(e) => {
-                      setDepartmentId(e.target.value);
+                    onChange={(id) => {
+                      setDepartmentId(id);
                       setLineId("");
                     }}
-                    className={inputClass}
-                  >
-                    <option value="">— Select —</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.label}</option>
-                    ))}
-                  </select>
+                    placeholder="Search departments…"
+                    emptyMessage="No departments found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Production Line (optional)</label>
-                  <select
+                  <label className={labelClass}>Production Line</label>
+                  <SearchableSelect
+                    options={(productionLines ?? []).map((l) => ({ id: l.id, label: l.name, sublabel: l.code }))}
                     value={effectiveLineId}
-                    onChange={(e) => setLineId(e.target.value)}
-                    className={`${inputClass} disabled:opacity-60 disabled:cursor-not-allowed`}
+                    onChange={setLineId}
+                    placeholder={departmentId ? "Search production lines…" : "Select a department first"}
+                    emptyMessage="No production lines found"
                     disabled={!departmentId}
-                  >
-                    <option value="">{departmentId ? "— None —" : "Select a department first"}</option>
-                    {(productionLines ?? []).map((l) => (
-                      <option key={l.id} value={l.id}>{l.name} ({l.code})</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Position (optional)</label>
-                  <select value={positionId} onChange={(e) => setPositionId(e.target.value)} className={inputClass}>
-                    <option value="">— None —</option>
-                    {(positions ?? []).map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
+                  <label className={labelClass}>Position</label>
+                  <SearchableSelect
+                    options={(positions ?? []).map((p) => ({ id: p.id, label: p.name }))}
+                    value={positionId}
+                    onChange={setPositionId}
+                    placeholder="Search positions…"
+                    emptyMessage="No positions found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Grade (optional)</label>
-                  <select value={gradeId} onChange={(e) => handleGradeChange(e.target.value)} className={inputClass}>
-                    <option value="">— None —</option>
-                    {(grades ?? []).map((g) => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
+                  <label className={labelClass}>Grade</label>
+                  <SearchableSelect
+                    options={(grades ?? []).map((g) => ({ id: g.id, label: g.name }))}
+                    value={gradeId}
+                    onChange={handleGradeChange}
+                    placeholder="Search grades…"
+                    emptyMessage="No grades found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Skill (optional)</label>
-                  <select value={skillId} onChange={(e) => setSkillId(e.target.value)} className={inputClass}>
-                    <option value="">— None —</option>
-                    {(skills ?? []).map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
+                  <label className={labelClass}>Skill</label>
+                  <SearchableSelect
+                    options={(skills ?? []).map((s) => ({ id: s.id, label: s.name }))}
+                    value={skillId}
+                    onChange={setSkillId}
+                    placeholder="Search skills…"
+                    emptyMessage="No skills found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Shift (optional)</label>
-                  <select value={shiftId} onChange={(e) => setShiftId(e.target.value)} className={inputClass}>
-                    <option value="">— None —</option>
-                    {(shifts ?? []).map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ""}</option>
-                    ))}
-                  </select>
+                  <label className={labelClass}>Shift</label>
+                  <SearchableSelect
+                    options={(shifts ?? []).map((s) => ({ id: s.id, label: s.name, sublabel: s.code }))}
+                    value={shiftId}
+                    onChange={setShiftId}
+                    placeholder="Search shifts…"
+                    emptyMessage="No shifts found"
+                  />
                 </div>
                 <div>
-                  <label className={labelClass}>Employment Contract Type</label>
-                  <select value={employmentContractId} onChange={(e) => setEmploymentContractId(e.target.value)} className={inputClass}>
-                    {EMPLOYMENT_CONTRACT_OPTIONS.map((c) => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
+                  <label className={labelClass}>Employment Contract Type<Required /></label>
+                  <SearchableSelect
+                    options={(employmentContracts ?? []).map((c) => ({ id: c.id, label: c.name }))}
+                    value={effectiveEmploymentContractId}
+                    onChange={setEmploymentContractId}
+                    placeholder="Search contract types…"
+                    emptyMessage="No contract types found"
+                  />
                 </div>
               </div>
 
@@ -570,7 +622,7 @@ export default function AddEmployeeWizard() {
                 <h4 className="font-semibold text-slate-900 dark:text-slate-200">Wage & Onboarding Summary</h4>
                 <div className={gridClass}>
                   <div>
-                    <label className={labelClass}>Initial Monthly Basic Wage</label>
+                    <label className={labelClass}>Initial Monthly Basic Wage<Required /></label>
                     <NumericInput
                       value={basicWage}
                       onChange={(val) => setBasicWage(val)}
@@ -584,7 +636,7 @@ export default function AddEmployeeWizard() {
                     )}
                   </div>
                   <div>
-                    <label className={labelClass}>Overtime Basic Wage — Monthly (optional)</label>
+                    <label className={labelClass}>Overtime Basic Wage — Monthly</label>
                     <NumericInput
                       value={overtimeWage}
                       onChange={(val) => setOvertimeWage(val)}
@@ -621,7 +673,7 @@ export default function AddEmployeeWizard() {
                 </div>
                 <p className="text-slate-800 dark:text-slate-200"><strong>Name:</strong> {lastName} {firstName}{preferredName ? ` (${preferredName})` : ""}</p>
                 <p className="text-slate-800 dark:text-slate-200"><strong>Badge No:</strong> {badgeNo}</p>
-                <p className="text-slate-800 dark:text-slate-200"><strong>Contract Type:</strong> {EMPLOYMENT_CONTRACT_OPTIONS.find((c) => c.id === employmentContractId)?.label}</p>
+                <p className="text-slate-800 dark:text-slate-200"><strong>Contract Type:</strong> {employmentContracts?.find((c) => c.id === effectiveEmploymentContractId)?.name}</p>
                 <p className="text-slate-800 dark:text-slate-200"><strong>Initial Monthly Wage:</strong> {basicWage.toLocaleString()}</p>
                 {overtimeWage > 0 && (
                   <p className="text-slate-800 dark:text-slate-200"><strong>Overtime Basic Wage (Monthly):</strong> {overtimeWage.toLocaleString()}</p>

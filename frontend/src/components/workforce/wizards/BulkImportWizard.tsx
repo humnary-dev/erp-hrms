@@ -199,41 +199,77 @@ export default function BulkImportWizard() {
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragOver(true);
-              }}
-              onDragLeave={() => setIsDragOver(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDragOver(false);
-                handleFile(e.dataTransfer.files?.[0]);
-              }}
-              onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed p-8 rounded-lg text-center cursor-pointer transition-colors ${isDragOver ? "border-blue-500 bg-blue-50 dark:bg-blue-950/20" : "border-slate-300 dark:border-slate-700 hover:border-blue-500/60 bg-slate-50 dark:bg-slate-950/60"}`}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
-              <Upload className="w-10 h-10 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
-              {file ? (
-                <>
-                  <p className="font-semibold text-slate-900 dark:text-slate-200 text-sm">{file.name}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{(file.size / 1024).toFixed(1)} KB — click or drop to replace</p>
-                </>
-              ) : (
-                <>
-                  <p className="font-semibold text-slate-900 dark:text-slate-200 text-sm">Drag & Drop CSV File</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">UTF-8 CSV with header row: {BULK_IMPORT_TEMPLATE_HEADERS.join(", ")}</p>
-                </>
-              )}
-            </div>
+          <div className="space-y-5">
+            {/* Step 1 — template download must come before file selection (import modal standard). */}
+            <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">1</span>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Download Template</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Download the CSV template, fill in your employee rows, then upload the completed file in step 2.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={downloadBulkImportTemplate}
+                className="w-full sm:w-auto px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center gap-2 text-xs font-semibold shadow-xs transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Download CSV Template
+              </button>
+              <p className="text-[10px] text-slate-400 font-mono break-all">
+                Required columns: {BULK_IMPORT_TEMPLATE_HEADERS.join(", ")}
+              </p>
+            </section>
+
+            {/* Step 2 — native file picker only from inside this modal. */}
+            <section className="space-y-3">
+              <div className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center justify-center">2</span>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Upload Filled CSV</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Select or drop your completed UTF-8 CSV file to start the import.
+                  </p>
+                </div>
+              </div>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragOver(true);
+                }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragOver(false);
+                  handleFile(e.dataTransfer.files?.[0]);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                className={`border-2 border-dashed p-8 rounded-lg text-center cursor-pointer transition-colors ${isDragOver ? "border-blue-500 bg-blue-50 dark:bg-blue-950/20" : "border-slate-300 dark:border-slate-700 hover:border-blue-500/60 bg-slate-50 dark:bg-slate-950/60"}`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv"
+                  className="hidden"
+                  onChange={(e) => handleFile(e.target.files?.[0])}
+                />
+                <Upload className="w-10 h-10 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
+                {file ? (
+                  <>
+                    <p className="font-semibold text-slate-900 dark:text-slate-200 text-sm">{file.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{(file.size / 1024).toFixed(1)} KB — click or drop to replace</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-slate-900 dark:text-slate-200 text-sm">Drag & Drop CSV File</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Or click to browse files</p>
+                  </>
+                )}
+              </div>
+            </section>
 
             {startImport.isError && !isRateLimitError(startImport.error) && (
               <p className="text-xs text-rose-400 flex items-center gap-1.5">
@@ -242,25 +278,16 @@ export default function BulkImportWizard() {
               </p>
             )}
 
-            <div className="flex justify-between items-center gap-2 text-xs pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-end items-center gap-2 text-xs pt-3 border-t border-slate-200 dark:border-slate-800">
+              <button onClick={close} className="px-3.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-colors">Cancel</button>
               <button
-                onClick={downloadBulkImportTemplate}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors font-semibold"
+                onClick={handleStart}
+                disabled={!file || startImport.isPending}
+                className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
               >
-                <Download className="w-3.5 h-3.5" />
-                Download Template
+                {startImport.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {startImport.isPending ? "Uploading…" : "Start Import"}
               </button>
-              <div className="flex gap-2">
-                <button onClick={close} className="px-3.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-colors">Cancel</button>
-                <button
-                  onClick={handleStart}
-                  disabled={!file || startImport.isPending}
-                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
-                >
-                  {startImport.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {startImport.isPending ? "Uploading…" : "Start Import"}
-                </button>
-              </div>
             </div>
           </div>
         )}

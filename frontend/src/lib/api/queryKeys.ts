@@ -30,7 +30,7 @@ export const workforceKeys = {
     [...workforceKeys.all, "employees", id, "audit-log", filters] as const,
   employeePaymentSettings: (id: string) => [...workforceKeys.all, "employees", id, "payment-settings"] as const,
   auditLog: () => [...workforceKeys.all, "audit-log"] as const,
-  tenantSettings: () => [...workforceKeys.all, "settings", "tenant"] as const,
+  profileSetting: () => [...workforceKeys.all, "settings", "profile"] as const,
   employeeCodeConfig: () => [...workforceKeys.all, "settings", "employee-code-config"] as const,
   paymentSettings: () => [...workforceKeys.all, "settings", "payment-settings"] as const,
   annualLeavePayment: () => [...workforceKeys.all, "settings", "annual-leave-payment"] as const,

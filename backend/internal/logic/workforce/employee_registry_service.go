@@ -182,6 +182,14 @@ func (s *employeeRegistryService) List(ctx context.Context, req *v1.EmployeeList
 	}, nil
 }
 
+func (s *employeeRegistryService) NextCodePreview(ctx context.Context, req *v1.EmployeeNextCodePreviewReq) (*v1.EmployeeNextCodePreviewRes, error) {
+	empCode, err := PeekNext(ctx, req.LineID)
+	if err != nil {
+		return nil, err
+	}
+	return &v1.EmployeeNextCodePreviewRes{EmpCode: empCode}, nil
+}
+
 func orDefault(v, fallback int) int {
 	if v <= 0 {
 		return fallback
@@ -223,48 +231,53 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 
 		id := uuid.NewString()
 		insertData := g.Map{
-			"id":                          id,
-			"emp_code":                    gen.EmpCode,
-			"emp_code_seq_no":             gen.SeqNo,
-			"badge_no":                    req.BadgeNo,
-			"full_name":                   req.FullName,
-			"preferred_name":              nullableString(req.PreferredName),
-			"date_of_birth":               req.DateOfBirth,
-			"gender":                      nullableString(req.Gender),
-			"blood_type":                  nullableString(req.BloodType),
-			"national_id":                 req.NationalID,
-			"national_id_hash":            crypto.HashForLookup(req.NationalID),
-			"mobile_primary":              req.MobilePrimary,
-			"mobile_primary_hash":         crypto.HashForLookup(req.MobilePrimary),
-			"mobile_secondary":            nullableString(req.MobileSecondary),
-			"mobile_secondary_hash":       mobileHashOrNil(req.MobileSecondary),
+			"id":                             id,
+			"emp_code":                       gen.EmpCode,
+			"emp_code_seq_no":                gen.SeqNo,
+			"badge_no":                       req.BadgeNo,
+			"full_name":                      req.FullName,
+			"preferred_name":                 nullableString(req.PreferredName),
+			"date_of_birth":                  req.DateOfBirth,
+			"gender":                         nullableString(req.Gender),
+			"blood_type":                     nullableString(req.BloodType),
+			"national_id":                    req.NationalID,
+			"national_id_hash":               crypto.HashForLookup(req.NationalID),
+			"national_id_expiry":             nullableString(req.NationalIDExpiry),
+			"place_of_birth":                 nullableString(req.PlaceOfBirth),
+			"nssf_no":                        nullableString(req.NssfNo),
+			"labor_book_no":                  nullableString(req.LaborBookNo),
+			"marital_status":                 nullableString(req.MaritalStatus),
+			"mobile_primary":                 req.MobilePrimary,
+			"mobile_primary_hash":            crypto.HashForLookup(req.MobilePrimary),
+			"mobile_secondary":               nullableString(req.MobileSecondary),
+			"mobile_secondary_hash":          mobileHashOrNil(req.MobileSecondary),
 			"emergency_contact_name":         nullableString(req.EmergencyContactName),
 			"emergency_contact_mobile":       nullableString(req.EmergencyContactMobile),
 			"emergency_contact_relationship": nullableString(req.EmergencyContactRelationship),
 			"address_line1":                  nullableString(req.AddressLine1),
-			"address_line2":               nullableString(req.AddressLine2),
-			"city":                        nullableString(req.City),
-			"state":                       nullableString(req.State),
-			"postal_code":                 nullableString(req.PostalCode),
-			"nationality_id":              nullableString(req.NationalityID),
-			"employment_contract_id":      req.EmploymentContractID,
-			"basic_wage_monthly":          req.BasicWageMonthly,
-			"overtime_basic_wage_monthly": req.OvertimeBasicWageMonthly,
-			"join_date":                   req.JoinDate,
-			"probation_end_date":          nullableString(req.ProbationEndDate),
-			"pay_frequency":               defaultString(req.PayFrequency, "MONTHLY"),
-			"currency":                    defaultString(req.Currency, "USD"),
-			"plant_id":                    req.PlantID,
-			"department_id":               req.DepartmentID,
-			"line_id":                     nullableString(req.LineID),
-			"shift_id":                    nullableString(req.ShiftID),
-			"grade_id":                    nullableString(req.GradeID),
-			"reports_to_id":               nullableString(req.ReportsToID),
-			"hazardous_duty_flag":         req.HazardousDutyFlag,
-			"employee_status":             "ACTIVE",
-			"created_by":                  reqctx.UserID(ctx),
-			"updated_by":                  reqctx.UserID(ctx),
-			"tenant_id":                   reqctx.TenantID(ctx),
+			"address_line2":                  nullableString(req.AddressLine2),
+			"city":                           nullableString(req.City),
+			"state":                          nullableString(req.State),
+			"postal_code":                    nullableString(req.PostalCode),
+			"nationality_id":                 nullableString(req.NationalityID),
+			"employment_contract_id":         req.EmploymentContractID,
+			"basic_wage_monthly":             req.BasicWageMonthly,
+			"overtime_basic_wage_monthly":    req.OvertimeBasicWageMonthly,
+			"join_date":                      req.JoinDate,
+			"probation_end_date":             nullableString(req.ProbationEndDate),
+			"pay_frequency":                  defaultString(req.PayFrequency, "MONTHLY"),
+			"currency":                       defaultString(req.Currency, "USD"),
+			"plant_id":                       req.PlantID,
+			"department_id":                  req.DepartmentID,
+			"line_id":                        nullableString(req.LineID),
+			"shift_id":                       nullableString(req.ShiftID),
+			"grade_id":                       nullableString(req.GradeID),
+			"reports_to_id":                  nullableString(req.ReportsToID),
+			"hazardous_duty_flag":            req.HazardousDutyFlag,
+			"employee_status":                "ACTIVE",
+			"created_by":                     reqctx.UserID(ctx),
+			"updated_by":                     reqctx.UserID(ctx),
+			"tenant_id":                      reqctx.TenantID(ctx),
 		}
 		if _, err := dbkit.Model(ctx, "employees").Data(insertData).Insert(); err != nil {
 			return fmt.Errorf("create employee: insert: %w", err)
@@ -275,6 +288,7 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 		}
 
 		basicWage, overtimeWage := req.BasicWageMonthly, req.OvertimeBasicWageMonthly
+		positionBonus, skillBonus := lookupDefaultBonuses(ctx, req.PositionID, req.SkillID)
 		if err := ApplyPositionChange(ctx, PositionChangeInput{
 			EmployeeID:               id,
 			ValidFrom:                parseDateOrNow(req.JoinDate),
@@ -283,9 +297,13 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 			LineID:                   req.LineID,
 			ShiftID:                  req.ShiftID,
 			GradeID:                  req.GradeID,
+			PositionID:               req.PositionID,
+			SkillID:                  req.SkillID,
 			ReportsToID:              req.ReportsToID,
 			BasicWageMonthly:         &basicWage,
 			OvertimeBasicWageMonthly: &overtimeWage,
+			PositionBonus:            positionBonus,
+			SkillBonus:               skillBonus,
 			ChangeReason:             "INITIAL_HIRE",
 		}); err != nil {
 			return err
@@ -416,6 +434,8 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 		setBoolIfPresent(patch, newValues, "hazardous_duty_flag", req.HazardousDutyFlag)
 		setIfPresent(patch, newValues, "nssf_no", req.NssfNo)
 		setIfPresent(patch, newValues, "marital_status", req.MaritalStatus)
+		setIfPresent(patch, newValues, "national_id_expiry", req.NationalIDExpiry)
+		setIfPresent(patch, newValues, "place_of_birth", req.PlaceOfBirth)
 		setIfPresent(patch, newValues, "emergency_contact_relationship", req.EmergencyContactRelationship)
 		setIfPresent(patch, newValues, "education_school_name", req.EducationSchoolName)
 		setIfPresent(patch, newValues, "education_degree", req.EducationDegree)
@@ -637,4 +657,23 @@ func (s *employeeRegistryService) NationalityList(ctx context.Context, req *v1.N
 		return nil, err
 	}
 	return &v1.NationalityListRes{Data: out}, nil
+}
+
+// lookupDefaultBonuses resolves position/skill master default bonus values for initial hire.
+func lookupDefaultBonuses(ctx context.Context, positionID, skillID string) (positionBonus, skillBonus *float64) {
+	if positionID != "" {
+		row, err := dbkit.Model(ctx, "tbl_position").Where("id", positionID).One()
+		if err == nil && !row.IsEmpty() {
+			v := row["default_position_bonus"].Float64()
+			positionBonus = &v
+		}
+	}
+	if skillID != "" {
+		row, err := dbkit.Model(ctx, "tbl_skill").Where("id", skillID).One()
+		if err == nil && !row.IsEmpty() {
+			v := row["default_skill_bonus"].Float64()
+			skillBonus = &v
+		}
+	}
+	return positionBonus, skillBonus
 }

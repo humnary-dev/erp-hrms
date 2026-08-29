@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Employee } from "@/types/workforce";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { FileText, CalendarClock, Loader2, Eye } from "lucide-react";
-import { useTenantSettingsQuery } from "@/hooks/useSettings";
+import { useProfileSettingQuery } from "@/hooks/useSettings";
 import { deriveContractEndDate } from "@/lib/contractEndDate";
 import { useEmployeeContractsQuery, useContractPrintMutation, useCreateContractHistoryMutation } from "@/hooks/useEmployeeSubResources";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -20,7 +20,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
   const queryClient = useQueryClient();
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
   const [extendMonths, setExtendMonths] = useState(12);
-  const { data: tenantSettings } = useTenantSettingsQuery();
+  const { data: profileSetting } = useProfileSettingQuery();
   const { data: contracts, isLoading: contractsLoading } = useEmployeeContractsQuery(employee.id);
   const activeContract = contracts?.[0];
   const printMutation = useContractPrintMutation();
@@ -111,8 +111,8 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
   };
 
   const previewEndDate =
-    activeContract && tenantSettings
-      ? deriveContractEndDate(new Date(activeContract.toDate), extendMonths, tenantSettings.contract_end_pattern)
+    activeContract && profileSetting
+      ? deriveContractEndDate(new Date(activeContract.toDate), extendMonths, profileSetting.contract_end_pattern)
       : null;
 
   // contracts is ordered contract_from DESC (see fetchContractHistory), so everything after index 0
@@ -310,7 +310,7 @@ export default function ContractHistoryTab({ employee }: { employee: Employee })
                   {previewEndDate ? formatDate(previewEndDate.toISOString()) : "—"}
                 </p>
                 <p className="text-[10px] text-slate-500 mt-1 font-mono">
-                  End-of-month alignment: {tenantSettings?.contract_end_pattern || "STANDARD_CALENDAR"}
+                  End-of-month alignment: {profileSetting?.contract_end_pattern || "NORMAL"}
                 </p>
               </div>
             </div>

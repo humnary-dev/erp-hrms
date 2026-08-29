@@ -589,7 +589,12 @@ export interface CreateEmployeeRequest {
   date_of_birth: string;
   gender?: string;
   blood_type?: string;
+  marital_status?: string;
   national_id: string;
+  national_id_expiry?: string;
+  place_of_birth?: string;
+  nssf_no?: string;
+  labor_book_no?: string;
   mobile_primary: string;
   mobile_secondary?: string;
   emergency_contact_name?: string;
@@ -612,6 +617,8 @@ export interface CreateEmployeeRequest {
   line_id?: string;
   shift_id?: string;
   grade_id?: string;
+  position_id?: string;
+  skill_id?: string;
   reports_to_id?: string;
   hazardous_duty_flag?: boolean;
   acknowledge_duplicate_warning?: boolean;
@@ -1310,6 +1317,8 @@ export interface EmployeePatchRequest {
   blood_type?: string;
   nationality_id?: string;
   marital_status?: string;
+  national_id_expiry?: string;
+  place_of_birth?: string;
   nssf_no?: string;
   mobile_primary?: string;
   mobile_secondary?: string;
@@ -1383,23 +1392,6 @@ export interface PatchBankAccountRequest {
   split_pct?: number;
   is_primary?: boolean;
   is_active?: boolean;
-}
-
-/**
- * §4.2 has no `GET /settings/profile-settings` (tenant national-id-length/age/wage-ceiling/
- * contract-end-pattern policy) and no `POST /employees/:id/erase-pii` route — both were built in
- * Phase 6 against mocks with no backend counterpart at all (not just an unbuilt stub — the real
- * §4.2 route table and backend/internal/consts/rbac.go's RoutePermissions simply have no entry for
- * either). Kept as a typed shape here so the UI that reads it (with graceful `?? fallback` defaults)
- * keeps compiling; the fetch functions in employees.ts short-circuit with a clear error instead of
- * making a network call. Flagged as a genuine backend contract gap, not a frontend bug — see the
- * Phase 7 todo notes.
- */
-export interface TenantSettingsDTO {
-  national_id_length_restriction: number;
-  age_restriction: number;
-  max_basic_wage_monthly: number;
-  contract_end_pattern: "NORMAL" | "ROUND_DOWN_MONTH_END" | "DAY_THRESHOLD_SPLIT";
 }
 
 /**

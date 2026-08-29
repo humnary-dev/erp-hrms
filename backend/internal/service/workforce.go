@@ -12,6 +12,7 @@ import (
 type IEmployeeRegistry interface {
 	List(ctx context.Context, req *v1.EmployeeListReq) (*v1.EmployeeListRes, error)
 	Create(ctx context.Context, req *v1.EmployeeCreateReq) (*v1.EmployeeCreateRes, error)
+	NextCodePreview(ctx context.Context, req *v1.EmployeeNextCodePreviewReq) (*v1.EmployeeNextCodePreviewRes, error)
 	Get(ctx context.Context, req *v1.EmployeeGetReq) (*v1.EmployeeGetRes, error)
 	Patch(ctx context.Context, req *v1.EmployeePatchReq) (*v1.EmployeePatchRes, error)
 	PatchNationalID(ctx context.Context, req *v1.EmployeeNationalIDPatchReq) (*v1.EmployeeNationalIDPatchRes, error)

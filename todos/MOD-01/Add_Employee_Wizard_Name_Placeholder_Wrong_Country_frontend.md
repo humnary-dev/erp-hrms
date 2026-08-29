@@ -4,7 +4,7 @@
 you can use plant's address as principle to calculate 'Local Name' format." Task file only, no
 code changed yet.
 
-**Status:** Open
+**Status:** Done
 
 ---
 

@@ -1,4 +1,4 @@
-import { TenantSettingsDTO } from "@/lib/api/types";
+import { ProfileSettingDTO } from "@/lib/api/types";
 
 /** Mirrors backend/internal/logic/workforce/profilevalidation.go's lastDayOfMonth/addMonthsClamped. */
 function lastDayOfMonth(date: Date): Date {
@@ -16,13 +16,13 @@ function addMonthsClamped(date: Date, months: number): Date {
 
 /**
  * Mirrors DeriveContractEndDate's three contract_end_pattern rules. `dayThreshold` isn't yet
- * exposed on TenantSettingsDTO (Phase 4's config endpoint is unbuilt) — defaults to 15, a common
- * mid-month split point, until the real value can be read from tenant settings.
+ * wired to ProfileSettingDTO.contract_end_day_threshold at call sites — defaults to 15, a common
+ * mid-month split point, until callers pass the real configured value through.
  */
 export function deriveContractEndDate(
   contractFrom: Date,
   durationMonths: number,
-  pattern: TenantSettingsDTO["contract_end_pattern"],
+  pattern: ProfileSettingDTO["contract_end_pattern"],
   dayThreshold = 15
 ): Date {
   switch (pattern) {

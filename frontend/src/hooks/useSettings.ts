@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchEmployeeCodeConfig, fetchPaymentSettings, fetchTenantSettings } from "@/lib/api/employees";
+import { fetchEmployeeCodeConfig, fetchPaymentSettings } from "@/lib/api/employees";
 import {
+  fetchProfileSetting,
   fetchAnnualLeavePaymentSetting,
   updateAnnualLeavePaymentSetting,
   fetchAnnualLeaveEntitleTiers,
@@ -30,15 +31,17 @@ import {
 } from "@/lib/api/settings";
 import { workforceKeys } from "@/lib/api/queryKeys";
 
-/** Always errors against the real backend (see employees.ts's fetchTenantSettings doc comment) —
- *  retry:false so it fails once and lets every `tenantSettings?.field ?? fallback` call site fall
- *  back to its hardcoded default immediately instead of retrying a route that will never exist. */
-export function useTenantSettingsQuery() {
+/** GET /settings/profile — the tenant-configurable national ID length, age restriction, wage
+ *  ceiling, and contract-end-pattern policy (the same values Plants → Profile Setting edits via
+ *  ProfileSettingsModal). Do not reintroduce a client-side-only fallback source for these: a
+ *  hardcoded default that silently diverges from this tenant's actual configured policy is exactly
+ *  what caused national-ID-length validation to disagree between the wizard and the real backend
+ *  rule (nationalIDLengthRule) before this hook existed. */
+export function useProfileSettingQuery() {
   return useQuery({
-    queryKey: workforceKeys.tenantSettings(),
-    queryFn: fetchTenantSettings,
+    queryKey: workforceKeys.profileSetting(),
+    queryFn: fetchProfileSetting,
     staleTime: 5 * 60 * 1000,
-    retry: false,
   });
 }
 

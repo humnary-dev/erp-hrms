@@ -85,9 +85,12 @@ export function useShiftsQuery() {
 /** Flattens the department tree (GET /org/departments) into a single {id, name, code} list for a
  *  plain <select>, since it can nest arbitrarily deep (plant > department > sub-department, per
  *  DepartmentTreeNode.children) but the Add-Employee wizard just needs a flat picker. */
-export function flattenDepartmentTree(nodes: DepartmentTreeNodeDTO[], depth = 0): { id: string; label: string }[] {
+export function flattenDepartmentTree(
+  nodes: DepartmentTreeNodeDTO[],
+  depth = 0
+): { id: string; label: string; plantId: string }[] {
   return nodes.flatMap((node) => [
-    { id: node.id, label: `${"— ".repeat(depth)}${node.name} (${node.code})` },
+    { id: node.id, label: `${"— ".repeat(depth)}${node.name} (${node.code})`, plantId: node.plant_id },
     ...flattenDepartmentTree(node.children ?? [], depth + 1),
   ]);
 }

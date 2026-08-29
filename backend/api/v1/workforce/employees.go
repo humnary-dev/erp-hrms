@@ -47,6 +47,8 @@ type EmployeeDetail struct {
 	Gender                       string                 `json:"gender,omitempty"`
 	BloodType                    string                 `json:"blood_type,omitempty"`
 	NationalID                   string                 `json:"national_id"`
+	NationalIDExpiry             string                 `json:"national_id_expiry,omitempty"`
+	PlaceOfBirth                 string                 `json:"place_of_birth,omitempty"`
 	MobileSecondary              string                 `json:"mobile_secondary,omitempty"`
 	EmergencyContactName         string                 `json:"emergency_contact_name,omitempty"`
 	EmergencyContactMobile       string                 `json:"emergency_contact_mobile,omitempty"`
@@ -146,9 +148,14 @@ type EmployeeCreateReq struct {
 	FullName                     string  `json:"full_name" v:"required"`
 	PreferredName                string  `json:"preferred_name"`
 	DateOfBirth                  string  `json:"date_of_birth" v:"required|date|min-age:join_date"`
-	Gender                       string  `json:"gender"`
+	Gender                       string  `json:"gender" v:"in:MALE,FEMALE,OTHER"`
 	BloodType                    string  `json:"blood_type"`
+	MaritalStatus                string  `json:"marital_status" v:"in:SINGLE,MARRIED,DIVORCED,WIDOWED"`
 	NationalID                   string  `json:"national_id" v:"required|national-id-length"`
+	NationalIDExpiry             string  `json:"national_id_expiry" v:"date"`
+	PlaceOfBirth                 string  `json:"place_of_birth"`
+	NssfNo                       string  `json:"nssf_no" v:"nssf-id-length"`
+	LaborBookNo                  string  `json:"labor_book_no"`
 	MobilePrimary                string  `json:"mobile_primary" v:"required|phone"`
 	MobileSecondary              string  `json:"mobile_secondary" v:"phone"`
 	EmergencyContactName         string  `json:"emergency_contact_name"`
@@ -172,6 +179,8 @@ type EmployeeCreateReq struct {
 	LineID                       string  `json:"line_id"`
 	ShiftID                      string  `json:"shift_id"`
 	GradeID                      string  `json:"grade_id"`
+	PositionID                   string  `json:"position_id"`
+	SkillID                      string  `json:"skill_id"`
 	ReportsToID                  string  `json:"reports_to_id"`
 	HazardousDutyFlag            bool    `json:"hazardous_duty_flag"`
 	AcknowledgeDuplicateWarning  bool    `json:"acknowledge_duplicate_warning"` // must be true if a soft (mobile) duplicate match exists — §5.2
@@ -179,6 +188,20 @@ type EmployeeCreateReq struct {
 
 type EmployeeCreateRes struct {
 	ID      string `json:"id"`
+	EmpCode string `json:"emp_code"`
+}
+
+// --- GET /employees/next-code ---
+
+// EmployeeNextCodePreviewReq is a non-authoritative preview of what Generate would assign right
+// now — for the Add Employee wizard's live code display only. The actually-assigned code at Create
+// time can differ if the counter advances in between (e.g. another employee created concurrently).
+type EmployeeNextCodePreviewReq struct {
+	g.Meta `path:"/employees/next-code" method:"get" tags:"Employee Registry" summary:"Preview the next employee code (non-authoritative)"`
+	LineID string `json:"line_id" in:"query"` // required only under the PREFIX_LINE_SCOPED_NUMBER scheme
+}
+
+type EmployeeNextCodePreviewRes struct {
 	EmpCode string `json:"emp_code"`
 }
 
@@ -220,6 +243,8 @@ type EmployeePatchReq struct {
 	HazardousDutyFlag            *bool   `json:"hazardous_duty_flag"`
 	NssfNo                       *string `json:"nssf_no" v:"nssf-id-length"`
 	MaritalStatus                *string `json:"marital_status" v:"in:SINGLE,MARRIED,DIVORCED,WIDOWED"`
+	NationalIDExpiry             *string `json:"national_id_expiry" v:"date"`
+	PlaceOfBirth                 *string `json:"place_of_birth"`
 	EmergencyContactRelationship *string `json:"emergency_contact_relationship" v:"in:SPOUSE,PARENT,CHILD,SIBLING,RELATIVE,FRIEND,OTHER"`
 	IsNonExpat                   *bool   `json:"is_non_expat"`
 	EducationSchoolName          *string `json:"education_school_name"`

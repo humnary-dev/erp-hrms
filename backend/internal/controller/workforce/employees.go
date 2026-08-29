@@ -23,6 +23,10 @@ func (c *EmployeeRegistryController) Create(ctx context.Context, req *v1.Employe
 	return service.EmployeeRegistry().Create(ctx, req)
 }
 
+func (c *EmployeeRegistryController) NextCodePreview(ctx context.Context, req *v1.EmployeeNextCodePreviewReq) (*v1.EmployeeNextCodePreviewRes, error) {
+	return service.EmployeeRegistry().NextCodePreview(ctx, req)
+}
+
 func (c *EmployeeRegistryController) Get(ctx context.Context, req *v1.EmployeeGetReq) (*v1.EmployeeGetRes, error) {
 	return service.EmployeeRegistry().Get(ctx, req)
 }
