@@ -7,8 +7,8 @@ import { useBulkImportStatusQuery, useStartBulkImportMutation, isRateLimitError 
 import { useScrollLock } from "@/hooks/useScrollLock";
 
 // Must match bulkImportColumns in employee_registry_bulk.go, in order — same field set as
-// AddEmployeeWizard (personal info, then assignment & wage). Lookup columns use EmployeeCreateReq
-// JSON names and expect raw UUIDs, matching what the wizard posts.
+// AddEmployeeWizard (personal info, then assignment & wage). Lookup columns use human-readable
+// *_name headers; the backend resolves them to IDs (auto-creating most master data when missing).
 const BULK_IMPORT_TEMPLATE_HEADERS = [
   // Step 1 — Personal
   "full_name",
@@ -21,7 +21,7 @@ const BULK_IMPORT_TEMPLATE_HEADERS = [
   "nssf_no",
   "labor_book_no",
   "mobile_primary",
-  "nationality_id",
+  "nationality_name",
   "place_of_birth",
   "address_line1",
   "city",
@@ -30,14 +30,14 @@ const BULK_IMPORT_TEMPLATE_HEADERS = [
   // Step 2 — Assignment & Wage
   "badge_no",
   "join_date",
-  "plant_id",
-  "department_id",
-  "line_id",
-  "position_id",
-  "grade_id",
-  "skill_id",
-  "shift_id",
-  "employment_contract_id",
+  "plant_name",
+  "department_name",
+  "production_line_name",
+  "position_name",
+  "grade_name",
+  "skill_name",
+  "shift_name",
+  "employment_contract_name",
   "basic_wage_monthly",
   "overtime_basic_wage_monthly",
 ];
@@ -49,9 +49,9 @@ const BULK_IMPORT_REQUIRED_HEADERS = new Set([
   "mobile_primary",
   "badge_no",
   "join_date",
-  "plant_id",
-  "department_id",
-  "employment_contract_id",
+  "plant_name",
+  "department_name",
+  "employment_contract_name",
   "basic_wage_monthly",
 ]);
 
@@ -123,12 +123,21 @@ export default function BulkImportWizard() {
     return `${m}m ${s < 10 ? "0" : ""}${s}s`;
   };
 
-  let errorRows: Array<{ row?: number; message?: string; [key: string]: unknown }> = [];
+  let errorRows: Array<{ row?: number; message?: string; field?: string; [key: string]: unknown }> = [];
   if (status?.error_report) {
     try {
       errorRows = JSON.parse(status.error_report);
     } catch {
       errorRows = [];
+    }
+  }
+
+  let createdRefs: Array<{ entity_type?: string; name?: string; row?: number; id?: string }> = [];
+  if (status?.created_refs) {
+    try {
+      createdRefs = JSON.parse(status.created_refs);
+    } catch {
+      createdRefs = [];
     }
   }
 
@@ -218,6 +227,23 @@ export default function BulkImportWizard() {
               )}
             </div>
 
+            {createdRefs.length > 0 && (
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded p-3 space-y-1.5 max-h-48 overflow-y-auto">
+                <p className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5" /> Auto-Created Reference Data
+                </p>
+                <p className="text-[10px] text-amber-700/80 dark:text-amber-200/80 normal-case font-sans">
+                  These master-data records did not exist before this import and were created from CSV names.
+                </p>
+                {createdRefs.map((ref, idx) => (
+                  <div key={idx} className="text-[11px] text-amber-900/90 dark:text-amber-100/90 font-mono">
+                    {ref.row !== undefined ? `Row ${ref.row}: ` : ""}
+                    {ref.entity_type ?? "entity"} &quot;{ref.name ?? "?"}"{ref.id ? ` (${ref.id.slice(0, 8)}…)` : ""}
+                  </div>
+                ))}
+              </div>
+            )}
+
             {errorRows.length > 0 && (
               <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 rounded p-3 space-y-1.5 max-h-48 overflow-y-auto">
                 <p className="font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
@@ -270,9 +296,13 @@ export default function BulkImportWizard() {
                   {BULK_IMPORT_OPTIONAL_LIST.join(", ")}
                 </p>
                 <p className="text-slate-500 dark:text-slate-500 normal-case font-sans">
-                  Lookup columns (<code className="font-mono">plant_id</code>,{" "}
-                  <code className="font-mono">department_id</code>, etc.) expect UUIDs — export from
-                  Settings or an existing employee list if needed.
+                  Use human-readable names for lookup columns (e.g.{" "}
+                  <code className="font-mono">plant_name</code>,{" "}
+                  <code className="font-mono">department_name</code>). Unmatched plant, department,
+                  production line, shift, grade, position, skill, and nationality names are created
+                  automatically. An unmatched{" "}
+                  <code className="font-mono">employment_contract_name</code> fails the row — create
+                  contract types in Settings first.
                 </p>
               </div>
             </section>

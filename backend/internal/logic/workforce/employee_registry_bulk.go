@@ -20,16 +20,16 @@ import (
 
 // bulkImportColumns is the CSV header the downloadable template uses, in order — aligned with
 // AddEmployeeWizard's two-step field set (personal info, then assignment & wage). Lookup columns
-// still carry EmployeeCreateReq's JSON names and expect raw UUIDs (same as the wizard's API
-// payload); human-readable code resolution is a follow-up tracked in the bulk-import task spec.
+// use human-readable *_name headers; employee_registry_bulk_resolve.go resolves them to IDs
+// (auto-creating Tier-1/2 master data when missing, hard-failing on unknown contract types).
 var bulkImportColumns = []string{
 	// Step 1 — Personal
 	"full_name", "preferred_name", "gender", "date_of_birth", "marital_status",
 	"national_id", "national_id_expiry", "nssf_no", "labor_book_no", "mobile_primary",
-	"nationality_id", "place_of_birth", "address_line1", "city", "state", "postal_code",
+	"nationality_name", "place_of_birth", "address_line1", "city", "state", "postal_code",
 	// Step 2 — Assignment & Wage
-	"badge_no", "join_date", "plant_id", "department_id", "line_id", "position_id",
-	"grade_id", "skill_id", "shift_id", "employment_contract_id",
+	"badge_no", "join_date", "plant_name", "department_name", "production_line_name", "position_name",
+	"grade_name", "skill_name", "shift_name", "employment_contract_name",
 	"basic_wage_monthly", "overtime_basic_wage_monthly",
 }
 
@@ -82,9 +82,10 @@ func (s *employeeRegistryService) BulkImportCreate(ctx context.Context, req *v1.
 		return nil, apierr.Internal("create import job: " + err.Error())
 	}
 
-	successCount, errorReport := processBulkImportRows(ctx, rows)
+	successCount, errorReport, createdRefs := processBulkImportRows(ctx, rows)
 
 	errorJSON, _ := json.Marshal(errorReport)
+	createdRefsJSON, _ := json.Marshal(createdRefs)
 	if err := dbkit.Transaction(ctx, func(ctx context.Context) error {
 		_, err := dbkit.Model(ctx, "bulk_import_jobs").Where("id", jobID).Data(g.Map{
 			"status":         "COMPLETED",
@@ -92,6 +93,7 @@ func (s *employeeRegistryService) BulkImportCreate(ctx context.Context, req *v1.
 			"success_count":  successCount,
 			"error_count":    len(errorReport),
 			"error_report":   string(errorJSON),
+			"created_refs":   string(createdRefsJSON),
 			"completed_at":   nowSQL(),
 		}).Update()
 		return err
@@ -130,7 +132,7 @@ func parseBulkImportCSV(r io.Reader) ([]map[string]string, error) {
 
 // processBulkImportRows drives Create per row, inside its own transaction (a bad row must not roll
 // back rows that already succeeded) and accumulates failures instead of aborting the whole batch.
-func bulkImportRowToCreateReq(row map[string]string) *v1.EmployeeCreateReq {
+func bulkImportRowToCreateReq(row map[string]string, refs *bulkImportResolvedIDs) *v1.EmployeeCreateReq {
 	basicWage, _ := strconv.ParseFloat(row["basic_wage_monthly"], 64)
 	overtimeWage, _ := strconv.ParseFloat(row["overtime_basic_wage_monthly"], 64)
 	return &v1.EmployeeCreateReq{
@@ -150,32 +152,45 @@ func bulkImportRowToCreateReq(row map[string]string) *v1.EmployeeCreateReq {
 		City:                     row["city"],
 		State:                    row["state"],
 		PostalCode:               row["postal_code"],
-		NationalityID:            row["nationality_id"],
-		EmploymentContractID:     row["employment_contract_id"],
+		NationalityID:            refs.NationalityID,
+		EmploymentContractID:     refs.EmploymentContractID,
 		BasicWageMonthly:         basicWage,
 		OvertimeBasicWageMonthly: overtimeWage,
 		JoinDate:                 row["join_date"],
-		PlantID:                  row["plant_id"],
-		DepartmentID:             row["department_id"],
-		LineID:                   row["line_id"],
-		ShiftID:                  row["shift_id"],
-		GradeID:                  row["grade_id"],
-		PositionID:               row["position_id"],
-		SkillID:                  row["skill_id"],
+		PlantID:                  refs.PlantID,
+		DepartmentID:             refs.DepartmentID,
+		LineID:                   refs.LineID,
+		ShiftID:                  refs.ShiftID,
+		GradeID:                  refs.GradeID,
+		PositionID:               refs.PositionID,
+		SkillID:                  refs.SkillID,
 	}
 }
 
-func processBulkImportRows(ctx context.Context, rows []map[string]string) (successCount int, errors []bulkImportRowError) {
+func processBulkImportRows(ctx context.Context, rows []map[string]string) (successCount int, errors []bulkImportRowError, createdRefs []bulkImportCreatedRef) {
+	tenantID := reqctx.TenantID(ctx)
+	cache := newBulkImportRefCache(tenantID)
 	svc := &employeeRegistryService{}
 	for i, row := range rows {
-		createReq := bulkImportRowToCreateReq(row)
+		rowNum := i + 2 // 1-indexed data row, plus header row
+		var resolved *bulkImportResolvedIDs
+		err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+			var resolveErr error
+			resolved, resolveErr = cache.resolveRow(ctx, row, rowNum)
+			return resolveErr
+		})
+		if err != nil {
+			errors = append(errors, bulkImportRowError{Row: rowNum, Message: err.Error()})
+			continue
+		}
+		createReq := bulkImportRowToCreateReq(row, resolved)
 		if _, err := svc.Create(ctx, createReq); err != nil {
-			errors = append(errors, bulkImportRowError{Row: i + 2, Message: err.Error()}) // +2: 1-indexed, plus header row
+			errors = append(errors, bulkImportRowError{Row: rowNum, Message: err.Error()})
 			continue
 		}
 		successCount++
 	}
-	return successCount, errors
+	return successCount, errors, cache.created
 }
 
 func (s *employeeRegistryService) BulkImportStatus(ctx context.Context, req *v1.BulkImportStatusReq) (*v1.BulkImportStatusRes, error) {
@@ -196,6 +211,7 @@ func (s *employeeRegistryService) BulkImportStatus(ctx context.Context, req *v1.
 			SuccessCount:  row["success_count"].Int(),
 			ErrorCount:    row["error_count"].Int(),
 			ErrorReport:   row["error_report"].String(),
+			CreatedRefs:   row["created_refs"].String(),
 			CreatedAt:     row["created_at"].String(),
 			CompletedAt:   row["completed_at"].String(),
 		}

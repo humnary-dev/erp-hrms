@@ -339,7 +339,8 @@ type BulkImportStatusRes struct {
 	ProcessedRows int    `json:"processed_rows"`
 	SuccessCount  int    `json:"success_count"`
 	ErrorCount    int    `json:"error_count"`
-	ErrorReport   string `json:"error_report,omitempty"` // raw JSON array, passed through as-is
+	ErrorReport   string `json:"error_report,omitempty"`  // raw JSON array, passed through as-is
+	CreatedRefs   string `json:"created_refs,omitempty"`  // raw JSON array of auto-created reference objects
 	CreatedAt     string `json:"created_at"`
 	CompletedAt   string `json:"completed_at,omitempty"`
 }

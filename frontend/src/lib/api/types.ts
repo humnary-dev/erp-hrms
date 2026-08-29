@@ -484,6 +484,13 @@ export interface DuplicateListItemDTO {
 
 // --- Bulk import (POST /employees/bulk-import, GET /employees/bulk-import/:jobId) ---
 
+export interface BulkImportCreatedRefDTO {
+  entity_type: string;
+  name: string;
+  row: number;
+  id?: string;
+}
+
 export interface BulkImportStatusDTO {
   job_id: string;
   status: string;
@@ -492,6 +499,7 @@ export interface BulkImportStatusDTO {
   success_count: number;
   error_count: number;
   error_report?: string; // raw JSON array, passed through as-is
+  created_refs?: string; // raw JSON array of BulkImportCreatedRefDTO
   created_at: string;
   completed_at?: string;
 }
