@@ -18,14 +18,19 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/reqctx"
 )
 
-// bulkImportColumns is the CSV header this importer accepts, in order — a deliberately small
-// subset of EmployeeCreateReq's full field set (the columns §5's business rules actually gate:
-// duplicate detection, wage ceiling, employment contract). A production import would likely accept
-// every EmployeeCreateReq field; this covers what's needed to prove the per-row-reuses-Create
-// path and error-report accumulation the Phase 4 todo calls for.
+// bulkImportColumns is the CSV header the downloadable template uses, in order — aligned with
+// AddEmployeeWizard's two-step field set (personal info, then assignment & wage). Lookup columns
+// still carry EmployeeCreateReq's JSON names and expect raw UUIDs (same as the wizard's API
+// payload); human-readable code resolution is a follow-up tracked in the bulk-import task spec.
 var bulkImportColumns = []string{
-	"badge_no", "full_name", "date_of_birth", "national_id", "mobile_primary",
-	"employment_contract_id", "basic_wage_monthly", "join_date", "plant_id", "department_id",
+	// Step 1 — Personal
+	"full_name", "preferred_name", "gender", "date_of_birth", "marital_status",
+	"national_id", "national_id_expiry", "nssf_no", "labor_book_no", "mobile_primary",
+	"nationality_id", "place_of_birth", "address_line1", "city", "state", "postal_code",
+	// Step 2 — Assignment & Wage
+	"badge_no", "join_date", "plant_id", "department_id", "line_id", "position_id",
+	"grade_id", "skill_id", "shift_id", "employment_contract_id",
+	"basic_wage_monthly", "overtime_basic_wage_monthly",
 }
 
 type bulkImportRowError struct {
@@ -125,22 +130,45 @@ func parseBulkImportCSV(r io.Reader) ([]map[string]string, error) {
 
 // processBulkImportRows drives Create per row, inside its own transaction (a bad row must not roll
 // back rows that already succeeded) and accumulates failures instead of aborting the whole batch.
+func bulkImportRowToCreateReq(row map[string]string) *v1.EmployeeCreateReq {
+	basicWage, _ := strconv.ParseFloat(row["basic_wage_monthly"], 64)
+	overtimeWage, _ := strconv.ParseFloat(row["overtime_basic_wage_monthly"], 64)
+	return &v1.EmployeeCreateReq{
+		BadgeNo:                  row["badge_no"],
+		FullName:                 row["full_name"],
+		PreferredName:            row["preferred_name"],
+		DateOfBirth:              row["date_of_birth"],
+		Gender:                   row["gender"],
+		MaritalStatus:            row["marital_status"],
+		NationalID:               row["national_id"],
+		NationalIDExpiry:         row["national_id_expiry"],
+		PlaceOfBirth:             row["place_of_birth"],
+		NssfNo:                   row["nssf_no"],
+		LaborBookNo:              row["labor_book_no"],
+		MobilePrimary:            row["mobile_primary"],
+		AddressLine1:             row["address_line1"],
+		City:                     row["city"],
+		State:                    row["state"],
+		PostalCode:               row["postal_code"],
+		NationalityID:            row["nationality_id"],
+		EmploymentContractID:     row["employment_contract_id"],
+		BasicWageMonthly:         basicWage,
+		OvertimeBasicWageMonthly: overtimeWage,
+		JoinDate:                 row["join_date"],
+		PlantID:                  row["plant_id"],
+		DepartmentID:             row["department_id"],
+		LineID:                   row["line_id"],
+		ShiftID:                  row["shift_id"],
+		GradeID:                  row["grade_id"],
+		PositionID:               row["position_id"],
+		SkillID:                  row["skill_id"],
+	}
+}
+
 func processBulkImportRows(ctx context.Context, rows []map[string]string) (successCount int, errors []bulkImportRowError) {
 	svc := &employeeRegistryService{}
 	for i, row := range rows {
-		wage, _ := strconv.ParseFloat(row["basic_wage_monthly"], 64)
-		createReq := &v1.EmployeeCreateReq{
-			BadgeNo:              row["badge_no"],
-			FullName:             row["full_name"],
-			DateOfBirth:          row["date_of_birth"],
-			NationalID:           row["national_id"],
-			MobilePrimary:        row["mobile_primary"],
-			EmploymentContractID: row["employment_contract_id"],
-			BasicWageMonthly:     wage,
-			JoinDate:             row["join_date"],
-			PlantID:              row["plant_id"],
-			DepartmentID:         row["department_id"],
-		}
+		createReq := bulkImportRowToCreateReq(row)
 		if _, err := svc.Create(ctx, createReq); err != nil {
 			errors = append(errors, bulkImportRowError{Row: i + 2, Message: err.Error()}) // +2: 1-indexed, plus header row
 			continue

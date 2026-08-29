@@ -6,20 +6,61 @@ import { FileSpreadsheet, Upload, Clock, CheckCircle, XCircle, Loader2, AlertTri
 import { useBulkImportStatusQuery, useStartBulkImportMutation, isRateLimitError } from "@/hooks/useBulkImport";
 import { useScrollLock } from "@/hooks/useScrollLock";
 
-// Must match the header row employee_registry_bulk.go's CSV parser expects, in order — these are
-// exactly the fields EmployeeCreateReq marks v:"required" (api/v1/workforce/employees.go).
+// Must match bulkImportColumns in employee_registry_bulk.go, in order — same field set as
+// AddEmployeeWizard (personal info, then assignment & wage). Lookup columns use EmployeeCreateReq
+// JSON names and expect raw UUIDs, matching what the wizard posts.
 const BULK_IMPORT_TEMPLATE_HEADERS = [
+  // Step 1 — Personal
+  "full_name",
+  "preferred_name",
+  "gender",
+  "date_of_birth",
+  "marital_status",
+  "national_id",
+  "national_id_expiry",
+  "nssf_no",
+  "labor_book_no",
+  "mobile_primary",
+  "nationality_id",
+  "place_of_birth",
+  "address_line1",
+  "city",
+  "state",
+  "postal_code",
+  // Step 2 — Assignment & Wage
   "badge_no",
+  "join_date",
+  "plant_id",
+  "department_id",
+  "line_id",
+  "position_id",
+  "grade_id",
+  "skill_id",
+  "shift_id",
+  "employment_contract_id",
+  "basic_wage_monthly",
+  "overtime_basic_wage_monthly",
+];
+
+const BULK_IMPORT_REQUIRED_HEADERS = new Set([
   "full_name",
   "date_of_birth",
   "national_id",
   "mobile_primary",
-  "employment_contract_id",
-  "basic_wage_monthly",
+  "badge_no",
   "join_date",
   "plant_id",
   "department_id",
-];
+  "employment_contract_id",
+  "basic_wage_monthly",
+]);
+
+const BULK_IMPORT_REQUIRED_LIST = BULK_IMPORT_TEMPLATE_HEADERS.filter((h) =>
+  BULK_IMPORT_REQUIRED_HEADERS.has(h),
+);
+const BULK_IMPORT_OPTIONAL_LIST = BULK_IMPORT_TEMPLATE_HEADERS.filter(
+  (h) => !BULK_IMPORT_REQUIRED_HEADERS.has(h),
+);
 
 function downloadBulkImportTemplate() {
   const blob = new Blob([BULK_IMPORT_TEMPLATE_HEADERS.join(",") + "\n"], { type: "text/csv;charset=utf-8;" });
@@ -219,9 +260,21 @@ export default function BulkImportWizard() {
                 <Download className="w-4 h-4" />
                 Download CSV Template
               </button>
-              <p className="text-[10px] text-slate-400 font-mono break-all">
-                Required columns: {BULK_IMPORT_TEMPLATE_HEADERS.join(", ")}
-              </p>
+              <div className="text-[10px] text-slate-400 font-mono space-y-1">
+                <p className="break-all">
+                  <span className="text-slate-500 dark:text-slate-500">Required:</span>{" "}
+                  {BULK_IMPORT_REQUIRED_LIST.join(", ")}
+                </p>
+                <p className="break-all">
+                  <span className="text-slate-500 dark:text-slate-500">Optional:</span>{" "}
+                  {BULK_IMPORT_OPTIONAL_LIST.join(", ")}
+                </p>
+                <p className="text-slate-500 dark:text-slate-500 normal-case font-sans">
+                  Lookup columns (<code className="font-mono">plant_id</code>,{" "}
+                  <code className="font-mono">department_id</code>, etc.) expect UUIDs — export from
+                  Settings or an existing employee list if needed.
+                </p>
+              </div>
             </section>
 
             {/* Step 2 — native file picker only from inside this modal. */}
