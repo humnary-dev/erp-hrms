@@ -11,6 +11,7 @@ import {
   TrainingSessionCreateRequest,
   TrainingSessionListItemDTO,
   TrainingSessionListQuery,
+  TrainingSessionUpdateRequest,
 } from "./types";
 
 export async function fetchTrainingProgrammes(includeInactive = false) {
@@ -45,6 +46,18 @@ export async function createTrainingSession(payload: TrainingSessionCreateReques
     body: payload,
   });
   return result.data;
+}
+
+export async function updateTrainingSession(id: string, payload: TrainingSessionUpdateRequest) {
+  const result = await apiFetch<{ data: TrainingSessionListItemDTO }>(`/training/sessions/${id}`, {
+    method: "PATCH",
+    body: payload,
+  });
+  return result.data;
+}
+
+export async function deleteTrainingSession(id: string) {
+  await apiFetch(`/training/sessions/${id}`, { method: "DELETE" });
 }
 
 export async function fetchTrainingEligibleEmployees(

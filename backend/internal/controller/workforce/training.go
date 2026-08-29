@@ -37,6 +37,14 @@ func (c *TrainingController) SessionCreate(ctx context.Context, req *v1.Training
 	return service.Training().SessionCreate(ctx, req)
 }
 
+func (c *TrainingController) SessionUpdate(ctx context.Context, req *v1.TrainingSessionUpdateReq) (*v1.TrainingSessionUpdateRes, error) {
+	return service.Training().SessionUpdate(ctx, req)
+}
+
+func (c *TrainingController) SessionDelete(ctx context.Context, req *v1.TrainingSessionDeleteReq) (*v1.TrainingSessionDeleteRes, error) {
+	return service.Training().SessionDelete(ctx, req)
+}
+
 func (c *TrainingController) EligibleEmployees(ctx context.Context, req *v1.TrainingEligibleEmployeesReq) (*v1.TrainingEligibleEmployeesRes, error) {
 	return service.Training().EligibleEmployees(ctx, req)
 }

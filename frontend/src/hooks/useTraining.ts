@@ -4,10 +4,12 @@ import {
   createTrainingProgramme,
   createTrainingSession,
   deleteTrainingProgramme,
+  deleteTrainingSession,
   fetchTrainingEligibleEmployees,
   fetchTrainingProgrammes,
   fetchTrainingSessions,
   updateTrainingProgramme,
+  updateTrainingSession,
 } from "@/lib/api/training";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import {
@@ -17,6 +19,7 @@ import {
   TrainingProgrammeUpdateRequest,
   TrainingSessionCreateRequest,
   TrainingSessionListQuery,
+  TrainingSessionUpdateRequest,
 } from "@/lib/api/types";
 
 function invalidateTrainingProgrammes(queryClient: ReturnType<typeof useQueryClient>) {
@@ -85,13 +88,32 @@ export function useTrainingEligibleEmployeesQuery(
   });
 }
 
+function invalidateTrainingSessions(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "sessions"] });
+}
+
 export function useCreateTrainingSessionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: TrainingSessionCreateRequest) => createTrainingSession(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "sessions"] });
-    },
+    onSuccess: () => invalidateTrainingSessions(queryClient),
+  });
+}
+
+export function useUpdateTrainingSessionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: TrainingSessionUpdateRequest }) =>
+      updateTrainingSession(id, data),
+    onSuccess: () => invalidateTrainingSessions(queryClient),
+  });
+}
+
+export function useDeleteTrainingSessionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteTrainingSession(id),
+    onSuccess: () => invalidateTrainingSessions(queryClient),
   });
 }
 
@@ -100,7 +122,7 @@ export function useAddTrainingParticipantsMutation(sessionId: string) {
   return useMutation({
     mutationFn: (payload: TrainingParticipantsAddRequest) => addTrainingParticipants(sessionId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "sessions"] });
+      invalidateTrainingSessions(queryClient);
       queryClient.invalidateQueries({
         queryKey: [...workforceKeys.all, "training", "sessions", sessionId, "eligible-employees"],
       });

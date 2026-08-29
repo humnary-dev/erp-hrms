@@ -104,6 +104,33 @@ type TrainingSessionCreateRes struct {
 	Data   TrainingSessionListItem `json:"data"`
 }
 
+// --- PATCH /training/sessions/:id ---
+
+type TrainingSessionUpdateReq struct {
+	g.Meta      `path:"/training/sessions/:id" method:"patch" tags:"Training Management" summary:"Update a training session"`
+	ID          string  `json:"id" in:"path" v:"required|uuid"`
+	SessionDate *string `json:"session_date" v:"date"`
+	Location    *string `json:"location" v:"max-length:200"`
+	Trainer     *string `json:"trainer" v:"max-length:120"`
+	Description *string `json:"description"`
+}
+
+type TrainingSessionUpdateRes struct {
+	g.Meta `mime:"application/json"`
+	Data   TrainingSessionListItem `json:"data"`
+}
+
+// --- DELETE /training/sessions/:id ---
+
+type TrainingSessionDeleteReq struct {
+	g.Meta `path:"/training/sessions/:id" method:"delete" tags:"Training Management" summary:"Cancel a training session"`
+	ID     string `json:"id" in:"path" v:"required|uuid"`
+}
+
+type TrainingSessionDeleteRes struct {
+	g.Meta `mime:"application/json"`
+}
+
 // --- GET /training/sessions/:id/eligible-employees ---
 
 type TrainingEligibleEmployeesReq struct {

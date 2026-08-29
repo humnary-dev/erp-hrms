@@ -886,6 +886,13 @@ export interface TrainingSessionCreateRequest {
   description?: string;
 }
 
+export interface TrainingSessionUpdateRequest {
+  session_date?: string;
+  location?: string;
+  trainer?: string;
+  description?: string;
+}
+
 export interface TrainingEligibleEmployeeDTO {
   id: string;
   emp_code: string;

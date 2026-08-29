@@ -30,6 +30,8 @@ var RoutePermissions = map[string][]string{
 	"DELETE:/api/v1/workforce/training/programmes/:id":        {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
 	"GET:/api/v1/workforce/training/sessions":                 {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
 	"POST:/api/v1/workforce/training/sessions":                {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
+	"PATCH:/api/v1/workforce/training/sessions/:id":           {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
+	"DELETE:/api/v1/workforce/training/sessions/:id":          {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
 	"GET:/api/v1/workforce/training/sessions/:id/eligible-employees": {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
 	"POST:/api/v1/workforce/training/sessions/:id/participants":    {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},
 	"GET:/api/v1/workforce/disciplinary-board":                {RoleHRAdmin, RoleHROfficer, RoleSystemAdmin},

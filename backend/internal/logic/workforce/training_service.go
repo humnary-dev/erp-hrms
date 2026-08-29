@@ -174,6 +174,108 @@ func (s *trainingService) SessionCreate(ctx context.Context, req *v1.TrainingSes
 	return &v1.TrainingSessionCreateRes{Data: item}, nil
 }
 
+func (s *trainingService) SessionUpdate(ctx context.Context, req *v1.TrainingSessionUpdateReq) (*v1.TrainingSessionUpdateRes, error) {
+	if req.SessionDate == nil && req.Location == nil && req.Trainer == nil && req.Description == nil {
+		return nil, apierr.Validation("at least one field is required")
+	}
+
+	var item v1.TrainingSessionListItem
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		row, err := dbkit.Model(ctx, "tbl_training_session").
+			Where("id", req.ID).
+			Fields("id", "status").
+			One()
+		if err != nil {
+			return fmt.Errorf("load training session: %w", err)
+		}
+		if row.IsEmpty() {
+			return apierr.NotFound("training session not found")
+		}
+		if row["status"].String() != "SCHEDULED" {
+			return apierr.Validation("only scheduled sessions can be updated")
+		}
+
+		data := g.Map{}
+		if req.SessionDate != nil {
+			data["session_date"] = *req.SessionDate
+		}
+		if req.Location != nil {
+			data["location"] = *req.Location
+		}
+		if req.Trainer != nil {
+			data["trainer"] = *req.Trainer
+		}
+		if req.Description != nil {
+			data["description"] = *req.Description
+		}
+
+		_, err = dbkit.Model(ctx, "tbl_training_session").Where("id", req.ID).Data(data).Update()
+		if err != nil {
+			return fmt.Errorf("update training session: %w", err)
+		}
+
+		updated, err := dbkit.Model(ctx, "tbl_training_session s").
+			LeftJoin("tbl_training_programme p", "p.id = s.programme_id").
+			Where("s.id", req.ID).
+			Fields("s.id", "s.session_date", "s.location", "s.trainer", "s.description", "s.status", "s.created_at", "p.id as programme_id", "p.name as programme_name").
+			One()
+		if err != nil {
+			return fmt.Errorf("load updated session: %w", err)
+		}
+
+		cnt, err := dbkit.Model(ctx, "tbl_training_participant").Where("session_id", req.ID).Count()
+		if err != nil {
+			return fmt.Errorf("count participants: %w", err)
+		}
+		item = mapTrainingSessionRow(updated, cnt)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.TrainingSessionUpdateRes{Data: item}, nil
+}
+
+func (s *trainingService) SessionDelete(ctx context.Context, req *v1.TrainingSessionDeleteReq) (*v1.TrainingSessionDeleteRes, error) {
+	err := dbkit.Transaction(ctx, func(ctx context.Context) error {
+		row, err := dbkit.Model(ctx, "tbl_training_session").
+			Where("id", req.ID).
+			Fields("id", "status").
+			One()
+		if err != nil {
+			return fmt.Errorf("load training session: %w", err)
+		}
+		if row.IsEmpty() {
+			return apierr.NotFound("training session not found")
+		}
+		if row["status"].String() == "CANCELLED" {
+			return apierr.Validation("training session is already cancelled")
+		}
+
+		_, err = dbkit.Model(ctx, "tbl_training_session").
+			Where("id", req.ID).
+			Data(g.Map{"status": "CANCELLED"}).
+			Update()
+		if err != nil {
+			return fmt.Errorf("cancel training session: %w", err)
+		}
+
+		_, err = dbkit.Model(ctx, "tbl_training_participant").
+			Where("session_id", req.ID).
+			Where("status", "ENROLLED").
+			Data(g.Map{"status": "CANCELLED"}).
+			Update()
+		if err != nil {
+			return fmt.Errorf("cancel enrolled participants: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.TrainingSessionDeleteRes{}, nil
+}
+
 func (s *trainingService) EligibleEmployees(ctx context.Context, req *v1.TrainingEligibleEmployeesReq) (*v1.TrainingEligibleEmployeesRes, error) {
 	page := req.Page
 	if page < 1 {

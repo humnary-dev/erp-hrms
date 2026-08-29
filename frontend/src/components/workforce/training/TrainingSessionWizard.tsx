@@ -17,6 +17,7 @@ import { flattenDepartmentTree, useDepartmentTreeQuery } from "@/hooks/useOrgStr
 import {
   useAddTrainingParticipantsMutation,
   useCreateTrainingSessionMutation,
+  useUpdateTrainingSessionMutation,
   useTrainingEligibleEmployeesQuery,
   useTrainingProgrammesQuery,
 } from "@/hooks/useTraining";
@@ -55,6 +56,7 @@ export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessi
 
   const programmesQuery = useTrainingProgrammesQuery();
   const createSession = useCreateTrainingSessionMutation();
+  const updateSession = useUpdateTrainingSessionMutation();
   const addParticipants = useAddTrainingParticipantsMutation(sessionId ?? "");
 
   const { data: deptTree } = useDepartmentTreeQuery();
@@ -117,6 +119,23 @@ export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessi
 
   const handleAdvanceToStep2 = async () => {
     setSubmitError("");
+    if (sessionId) {
+      try {
+        await updateSession.mutateAsync({
+          id: sessionId,
+          data: {
+            session_date: sessionDate,
+            location: location.trim(),
+            trainer: trainer.trim(),
+            description: description.trim(),
+          },
+        });
+        setStep(2);
+      } catch (err) {
+        setSubmitError(err instanceof Error ? err.message : "Failed to update session.");
+      }
+      return;
+    }
     try {
       const session = await createSession.mutateAsync({
         programme_id: programmeId,
@@ -358,18 +377,18 @@ export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessi
                 </button>
               </div>
 
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden h-[320px]">
                 {eligibleQuery.isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-500">
+                  <div className="flex h-full items-center justify-center gap-2 text-xs text-slate-500">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Loading employees...
                   </div>
                 ) : eligibleItems.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex h-full items-center justify-center text-center text-xs text-slate-500 dark:text-slate-400 px-4">
                     No eligible employees match the current filters.
                   </div>
                 ) : (
-                  <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[320px] overflow-y-auto">
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800 h-full overflow-y-auto">
                     {eligibleItems.map((emp) => {
                       const checked = selectedIds.has(emp.id);
                       return (
@@ -429,10 +448,12 @@ export default function TrainingSessionWizard({ isOpen, onClose }: TrainingSessi
             <button
               type="button"
               onClick={handleAdvanceToStep2}
-              disabled={!canAdvanceStep1 || createSession.isPending}
+              disabled={!canAdvanceStep1 || createSession.isPending || updateSession.isPending}
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} disabled:opacity-50`}
             >
-              {createSession.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              {createSession.isPending || updateSession.isPending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : null}
               Next
               <ChevronRight className="w-3.5 h-3.5" />
             </button>

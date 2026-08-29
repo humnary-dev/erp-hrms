@@ -7,15 +7,18 @@ import {
   Calendar,
   Filter,
   GraduationCap,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
   Settings,
   SlidersHorizontal,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
-import { useTrainingProgrammesQuery, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { useConfirm } from "@/hooks/useConfirmDialog";
 import { fetchPositions } from "@/lib/api/masterData";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
@@ -25,7 +28,9 @@ import TrainingFilterModal, {
   type TrainingFilterValues,
 } from "./TrainingFilterModal";
 import TrainingProgrammeSettingsModal from "./TrainingProgrammeSettingsModal";
+import TrainingSessionEditModal from "./TrainingSessionEditModal";
 import TrainingSessionWizard from "./TrainingSessionWizard";
+import { TrainingSessionListItemDTO } from "@/lib/api/types";
 
 function yyyy(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -70,6 +75,8 @@ function formatDateLabel(iso: string): string {
 
 export default function TrainingBoard() {
   const { themeConfig } = useThemeConfig();
+  const confirm = useConfirm();
+  const deleteSession = useDeleteTrainingSessionMutation();
 
   const [programmeId, setProgrammeId] = useState("");
   const [positionId, setPositionId] = useState("");
@@ -81,6 +88,7 @@ export default function TrainingBoard() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isProgrammeSettingsOpen, setIsProgrammeSettingsOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<TrainingSessionListItemDTO | null>(null);
 
   const programmesQuery = useTrainingProgrammesQuery();
 
@@ -141,6 +149,19 @@ export default function TrainingBoard() {
 
   const selectedProgrammeName = programmesQuery.data?.find((p) => p.id === programmeId)?.name;
   const selectedPositionName = positionsQuery.data?.find((p) => p.id === positionId)?.name;
+
+  const handleCancelSession = async (item: TrainingSessionListItemDTO) => {
+    const ok = await confirm({
+      title: "Cancel Training Session",
+      message: `Cancel the session for "${item.programme?.name ?? "this programme"}" on ${formatDateLabel(item.session_date)}? Enrolled participants will be marked as cancelled. This cannot be undone.`,
+      confirmLabel: "Cancel session",
+      danger: true,
+    });
+    if (!ok) return;
+    deleteSession.mutate(item.id);
+  };
+
+  const canManageSession = (status: string) => status === "SCHEDULED";
 
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1600px] mx-auto w-full">
@@ -302,18 +323,21 @@ export default function TrainingBoard() {
                 <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Participants
                 </th>
+                <th className="px-4 py-3 font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {boardQuery.isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     Loading sessions...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     No training sessions found. Click &quot;Add new&quot; to schedule one.
                   </td>
                 </tr>
@@ -338,6 +362,31 @@ export default function TrainingBoard() {
                         <Users className="w-3.5 h-3.5 text-slate-400" />
                         {item.participant_count}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-right space-x-1">
+                      {canManageSession(item.status) ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingSession(item)}
+                            className="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                            title="Edit session"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelSession(item)}
+                            disabled={deleteSession.isPending}
+                            className="p-1 text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                            title="Cancel session"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -390,6 +439,8 @@ export default function TrainingBoard() {
       />
 
       <TrainingSessionWizard isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+
+      <TrainingSessionEditModal session={editingSession} onClose={() => setEditingSession(null)} />
 
       <TrainingProgrammeSettingsModal
         isOpen={isProgrammeSettingsOpen}
