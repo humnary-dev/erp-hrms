@@ -12,6 +12,7 @@ import { usePlantsQuery, useDepartmentTreeQuery, useGradesQuery, flattenDepartme
 import { formatEmployeeCode } from "@/lib/empcode";
 import { UserPlus, CheckCircle2, ChevronRight, ChevronLeft, Loader2, AlertTriangle, Lock, X } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import DateInput from "@/components/ui/DateInput";
 
 // §4.2 has no endpoint to list the tenant's employment-contract-type catalog
 // (tbl_employment_contract) — the wizard needs employment_contract_id (a UUID) on create, but
@@ -243,8 +244,7 @@ export default function AddEmployeeWizard() {
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1">Date of Birth (Min Age: {MIN_AGE})</label>
-              <input
-                type="date"
+              <DateInput
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
                 onBlur={handleDateOfBirthBlur}
@@ -301,7 +301,7 @@ export default function AddEmployeeWizard() {
             </div>
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1">Join Date</label>
-              <input type="date" value={joinDate} onChange={(e) => setJoinDate(e.target.value)} className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded p-2 text-slate-900 dark:text-slate-200 font-mono" required />
+              <DateInput value={joinDate} onChange={(e) => setJoinDate(e.target.value)} className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded p-2 text-slate-900 dark:text-slate-200 font-mono" required />
             </div>
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1">Plant</label>

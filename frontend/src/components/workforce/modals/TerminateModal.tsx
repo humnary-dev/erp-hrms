@@ -5,6 +5,7 @@ import { UserX, AlertOctagon } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useTerminateEmployeeMutation } from "@/hooks/useEmployeeMutations";
 import Modal from "@/components/ui/Modal";
+import DateInput from "@/components/ui/DateInput";
 
 interface TerminateModalProps {
   employeeId: string;
@@ -105,8 +106,7 @@ export default function TerminateModal({ employeeId, employeeName }: TerminateMo
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Termination Date</label>
-            <input
-              type="date"
+            <DateInput
               required
               value={terminationDate}
               onChange={(e) => setTerminationDate(e.target.value)}
@@ -117,8 +117,7 @@ export default function TerminateModal({ employeeId, employeeName }: TerminateMo
 
         <div>
           <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Notice Date (optional)</label>
-          <input
-            type="date"
+          <DateInput
             value={noticeDate}
             onChange={(e) => setNoticeDate(e.target.value)}
             className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-rose-500"

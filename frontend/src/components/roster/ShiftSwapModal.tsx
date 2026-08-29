@@ -7,6 +7,7 @@ import { useCreateSwap } from "@/hooks/useRoster";
 import type { ShiftTypeItemDTO, EmployeeRosterRowDTO } from "@/lib/api/types";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import SearchableSelect from "@/components/ui/SearchableSelect";
+import DateInput from "@/components/ui/DateInput";
 
 interface ShiftSwapModalProps {
   isOpen: boolean;
@@ -125,8 +126,7 @@ export function ShiftSwapModal({
                 <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Your Shift Date
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={requesterDate}
                   onChange={(e) => setRequesterDate(e.target.value)}
                   required
@@ -157,8 +157,7 @@ export function ShiftSwapModal({
                 <label className="block text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Peer&apos;s Shift Date
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
                   required

@@ -5,6 +5,7 @@ import { X, RotateCcw, SlidersHorizontal, Check } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { ALL_DOCUMENT_TYPES } from "@/components/workforce/tabs/DocumentVaultTab";
+import DateInput from "@/components/ui/DateInput";
 
 export type ExpiryPeriodBucket =
   | "ALL"
@@ -107,16 +108,14 @@ export default function DocumentFilterModal({
                 Custom expiry range
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
+                <DateInput
                   value={customExpiryFrom}
                   onChange={(e) => onChange({ customExpiryFrom: e.target.value })}
                   className="flex-1 min-w-[120px] text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
                   aria-label="Expiry date from"
                 />
                 <span className="text-xs text-slate-400">to</span>
-                <input
-                  type="date"
+                <DateInput
                   value={customExpiryTo}
                   min={customExpiryFrom || undefined}
                   onChange={(e) => onChange({ customExpiryTo: e.target.value })}

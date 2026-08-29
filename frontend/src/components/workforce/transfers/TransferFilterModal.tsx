@@ -5,6 +5,7 @@ import { X, RotateCcw, SlidersHorizontal, Check } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import type { ProductionLineDTO } from "@/lib/api/lines";
+import DateInput from "@/components/ui/DateInput";
 
 export type PeriodBucket = "ALL" | "this_month" | "last_month" | "last_15_days" | "custom";
 
@@ -177,16 +178,14 @@ export default function TransferFilterModal({
                 Custom date range
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
+                <DateInput
                   value={customDateFrom}
                   onChange={(e) => onChange({ customDateFrom: e.target.value })}
                   className="flex-1 min-w-[120px] text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
                   aria-label="Transfer date from"
                 />
                 <span className="text-xs text-slate-400">to</span>
-                <input
-                  type="date"
+                <DateInput
                   value={customDateTo}
                   min={customDateFrom || undefined}
                   onChange={(e) => onChange({ customDateTo: e.target.value })}

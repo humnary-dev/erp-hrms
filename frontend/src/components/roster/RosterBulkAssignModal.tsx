@@ -6,6 +6,7 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import type { ShiftTypeItemDTO, EmployeeRosterRowDTO } from "@/lib/api/types";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import SearchableSelect from "@/components/ui/SearchableSelect";
+import DateInput from "@/components/ui/DateInput";
 
 interface RosterBulkAssignModalProps {
   isOpen: boolean;
@@ -124,8 +125,7 @@ export function RosterBulkAssignModal({
               <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Start Date
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 required
@@ -136,8 +136,7 @@ export function RosterBulkAssignModal({
               <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 End Date
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 required

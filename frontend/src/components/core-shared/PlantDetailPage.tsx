@@ -56,6 +56,7 @@ import {
 import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
 import { DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE } from "@/lib/familyAge";
+import DateInput from "@/components/ui/DateInput";
 
 const CURRENCY_CODES = ["USD", "KHR", "THB", "VND", "CNY"];
 
@@ -1204,8 +1205,7 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
                     </div>
                     <div>
                       <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Effective From</label>
-                      <input
-                        type="date"
+                      <DateInput
                         value={currencyForm.valid_from}
                         onChange={(e) => setCurrencyForm((prev) => ({ ...prev, valid_from: e.target.value }))}
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-slate-100"

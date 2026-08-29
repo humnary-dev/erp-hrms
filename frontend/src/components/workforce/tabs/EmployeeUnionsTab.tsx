@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Employee } from "@/types/workforce";
+import DateInput from "@/components/ui/DateInput";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Handshake, Loader2, Plus, CheckCircle2, XCircle } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -165,8 +166,7 @@ export default function EmployeeUnionsTab({ employee }: { employee: Employee }) 
               </div>
               <div>
                 <label className="block text-[11px] font-medium mb-1">Date joined</label>
-                <input
-                  type="date"
+                <DateInput
                   value={dateOfJoined}
                   onChange={(e) => setDateOfJoined(e.target.value)}
                   className={inputCls}

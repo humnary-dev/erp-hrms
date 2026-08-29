@@ -9,6 +9,7 @@ import { useEmployeeDisciplinaryRecordsQuery, useDisciplinaryRecordDetailQuery }
 import { CreateDisciplinaryRecordRequest } from "@/lib/api/types";
 import { formatLabel } from "@/lib/formatters";
 import DisciplinaryRecordDetailModal from "../modals/DisciplinaryRecordDetailModal";
+import DateInput from "@/components/ui/DateInput";
 
 export default function DisciplinaryRecordsTab({ employee }: { employee: Employee }) {
   const { data, isLoading } = useEmployeeDisciplinaryRecordsQuery(employee.id);
@@ -203,8 +204,7 @@ export default function DisciplinaryRecordsTab({ employee }: { employee: Employe
 
               <div>
                 <label className="block text-slate-500 dark:text-slate-400 mb-1">Incident Date</label>
-                <input
-                  type="date"
+                <DateInput
                   value={incidentDate}
                   onChange={(e) => setIncidentDate(e.target.value)}
                   className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded p-2 text-slate-900 dark:text-slate-200 font-mono"

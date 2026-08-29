@@ -30,6 +30,7 @@ import {
   SkillDTO,
 } from "@/lib/api/masterData";
 import NumericInput from "@/components/ui/NumericInput";
+import DateInput from "@/components/ui/DateInput";
 
 const MAX_BACKDATE_DAYS = 90;
 
@@ -343,8 +344,7 @@ export default function CompensationHistoryTab({ employee }: { employee: Employe
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Effective Date</label>
-                <input
-                  type="date"
+                <DateInput
                   value={changeDate}
                   onChange={(e) => setChangeDate(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2 text-slate-900 dark:text-slate-200 font-medium"

@@ -5,6 +5,7 @@ import { Sun, X, Calendar } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useHolidays } from "@/hooks/useRoster";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import DateInput from "@/components/ui/DateInput";
 
 interface HolidaySwapManagerModalProps {
   isOpen: boolean;
@@ -177,8 +178,7 @@ export function HolidaySwapManagerModal({
                 <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                   Original Statutory Day Off
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={originalDate}
                   onChange={(e) => setOriginalDate(e.target.value)}
                   required
@@ -190,8 +190,7 @@ export function HolidaySwapManagerModal({
                 <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                   Designated Working Day
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={swappedDate}
                   onChange={(e) => setSwappedDate(e.target.value)}
                   required

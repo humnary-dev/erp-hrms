@@ -7,6 +7,7 @@ import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
 import type { ProductionLineDTO } from "@/lib/api/lines";
 import type { PositionDTO } from "@/lib/api/masterData";
+import DateInput from "@/components/ui/DateInput";
 
 export type PeriodBucket = "ALL" | "this_month" | "last_month" | "last_15_days" | "custom";
 
@@ -231,16 +232,14 @@ export default function DisciplinaryFilterModal({
                 Custom date range
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
+                <DateInput
                   value={customDateFrom}
                   onChange={(e) => onChange({ customDateFrom: e.target.value })}
                   className="flex-1 min-w-[120px] text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
                   aria-label="Incident date from"
                 />
                 <span className="text-xs text-slate-400">to</span>
-                <input
-                  type="date"
+                <DateInput
                   value={customDateTo}
                   min={customDateFrom || undefined}
                   onChange={(e) => onChange({ customDateTo: e.target.value })}

@@ -27,6 +27,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { TerminationListItemDTO } from "@/lib/api/types";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
+import DateInput from "@/components/ui/DateInput";
 
 type PeriodBucket =
   | "ALL"
@@ -376,8 +377,7 @@ export default function TerminationBoard() {
 
           {periodFilter === "custom" && (
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
+              <DateInput
                 value={customDateFrom}
                 onChange={(e) => {
                   setCustomDateFrom(e.target.value);
@@ -387,8 +387,7 @@ export default function TerminationBoard() {
                 aria-label="Termination date from"
               />
               <span className="text-xs text-slate-400">to</span>
-              <input
-                type="date"
+              <DateInput
                 value={customDateTo}
                 min={customDateFrom || undefined}
                 onChange={(e) => {

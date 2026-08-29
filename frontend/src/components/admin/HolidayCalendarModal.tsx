@@ -5,6 +5,7 @@ import { Calendar, Sun, X, Plus } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useHolidays } from "@/hooks/useRoster";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import DateInput from "@/components/ui/DateInput";
 
 interface HolidayCalendarModalProps {
   isOpen: boolean;
@@ -173,8 +174,7 @@ export function HolidayCalendarModal({
                 <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                   Start Date
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={holidayFrom}
                   onChange={(e) => setHolidayFrom(e.target.value)}
                   required
@@ -186,8 +186,7 @@ export function HolidayCalendarModal({
                 <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                   End Date
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={holidayTo}
                   onChange={(e) => setHolidayTo(e.target.value)}
                   required

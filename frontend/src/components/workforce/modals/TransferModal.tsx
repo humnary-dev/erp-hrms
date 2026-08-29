@@ -10,6 +10,7 @@ import { CreatePositionChangeRequest } from "@/lib/api/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { Loader2 } from "lucide-react";
+import DateInput from "@/components/ui/DateInput";
 
 interface TransferModalProps {
   employee: Employee;
@@ -91,8 +92,7 @@ export default function TransferModal({ employee, isOpen, onClose }: TransferMod
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Effective Date</label>
-            <input
-              type="date"
+            <DateInput
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"

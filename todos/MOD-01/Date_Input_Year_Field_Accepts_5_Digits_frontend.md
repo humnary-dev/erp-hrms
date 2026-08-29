@@ -6,7 +6,7 @@ Active + 1/8/2026–31/8/2026) returned wrong results — very likely the same r
 5-digit year in one of the native date inputs silently producing an out-of-range `contract_from`
 value. Task file only, no code changed yet.
 
-**Status:** Not started.
+**Status:** Done.
 
 ---
 
@@ -67,10 +67,5 @@ rather than patching each file individually:
 
 ## Open questions
 
-- [ ] Reject-and-revert vs. clamp-to-4-digits on overflow — which behavior reads better to the
-      user typing into the field? (Reject/revert avoids ever showing a wrong value; clamping is more
-      forgiving of a paste with extra characters.)
-- [ ] Should this also guard against a *too-few*-digit year being submitted (e.g. a 1-2 digit year
-      left mid-type when the field loses focus), or is that already handled by the native control's
-      own validity state? Needs checking per-browser before deciding whether extra handling is
-      needed there too.
+- [x] Reject-and-revert vs. clamp-to-4-digits on overflow — **reject-and-revert** chosen: extra keystrokes are ignored and the field reverts to the last valid value; avoids showing a wrong year while typing.
+- [x] Should this also guard against a *too-few*-digit year being submitted — **no extra handling**: native `type="date"` validity + `required` on form fields already block submission of incomplete dates; incomplete mid-type values are not propagated via `onChange` until the browser emits a complete ISO value.

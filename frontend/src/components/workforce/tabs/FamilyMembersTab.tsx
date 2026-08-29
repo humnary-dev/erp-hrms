@@ -49,6 +49,7 @@ function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { 
 }
 
 import { EnglishTag } from "@/i18n/EnglishTag";
+import DateInput from "@/components/ui/DateInput";
 
 const inputCls =
   "w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 transition-colors";
@@ -592,8 +593,7 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
             {/* Date of Birth */}
             <div>
               <label className={labelCls}>{tLabels("dateOfBirthFamily")}</label>
-              <input
-                type="date"
+              <DateInput
                 className={inputCls}
                 value={form.date_of_birth}
                 onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}

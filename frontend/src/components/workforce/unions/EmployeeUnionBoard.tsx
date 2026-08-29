@@ -25,6 +25,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
+import DateInput from "@/components/ui/DateInput";
 
 type PeriodBucket = "ALL" | "this_month" | "last_month" | "last_15_days" | "custom";
 
@@ -297,8 +298,7 @@ export default function EmployeeUnionBoard() {
 
           {periodFilter === "custom" && (
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
+              <DateInput
                 value={customDateFrom}
                 onChange={(e) => {
                   setCustomDateFrom(e.target.value);
@@ -308,8 +308,7 @@ export default function EmployeeUnionBoard() {
                 aria-label="Date joined from"
               />
               <span className="text-xs text-slate-400">to</span>
-              <input
-                type="date"
+              <DateInput
                 value={customDateTo}
                 min={customDateFrom || undefined}
                 onChange={(e) => {

@@ -6,6 +6,7 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import { CBAConstraintGauge } from "./CBAConstraintGauge";
 import type { ShiftTypeItemDTO, EmployeeRosterRowDTO } from "@/lib/api/types";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
+import DateInput from "@/components/ui/DateInput";
 
 interface ShiftAssignmentModalProps {
   isOpen: boolean;
@@ -104,8 +105,7 @@ export function ShiftAssignmentModal({
                 <Calendar className="w-3.5 h-3.5 text-blue-500" />
                 Shift Date
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={shiftDate}
                 onChange={(e) => setShiftDate(e.target.value)}
                 required

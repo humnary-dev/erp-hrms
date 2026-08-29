@@ -6,6 +6,7 @@ import { History, Loader2, ShieldAlert, Sparkles } from "lucide-react";
 import { Employee, AuditLogRecord } from "@/types/workforce";
 import { useEmployeeAuditLogQuery } from "@/hooks/useEmployeeSubResources";
 import { formatLabel } from "@/lib/formatters";
+import DateInput from "@/components/ui/DateInput";
 
 const PII_FIELDS = new Set([
   "national_id",
@@ -195,8 +196,7 @@ export default function AuditTrailTab({ employee }: { employee: Employee }) {
               <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
                 {t("filters.from")}
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={customDateFrom}
                 onChange={(e) => setCustomDateFrom(e.target.value)}
                 className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
@@ -206,8 +206,7 @@ export default function AuditTrailTab({ employee }: { employee: Employee }) {
               <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
                 {t("filters.to")}
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={customDateTo}
                 min={customDateFrom || undefined}
                 onChange={(e) => setCustomDateTo(e.target.value)}
