@@ -67,6 +67,7 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "EMPLOYEE_DOCUMENT_EXPORT", label: "Employee Document Board Export (នាំចេញឯកសារ / 员工文件导出)" },
   { value: "EMPLOYEE_CONTRACT_REPORT", label: "Employee Contract Board Report (របាយការណ៍កិច្ចសន្យា / 员工合同报表)" },
   { value: "EMPLOYEE_CONTRACT_EXPORT", label: "Employee Contract Board Export (នាំចេញកិច្ចសន្យា / 员工合同导出)" },
+  { value: "TRAINING_REPORT", label: "Completed Training Report (របាយការណ៍បណ្តុះបណ្តាល / 培训完成报表)" },
 ];
 
 // tbl_termination.termination_type's CHECK enum (migrations 000010, 000067) — the same four

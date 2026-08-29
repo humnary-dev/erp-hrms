@@ -19,8 +19,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, usePrintTrainingSessionsMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
+import { useTrainingProgrammesQuery, useDeleteTrainingSessionMutation, usePrintTrainingSessionsMutation, useReportTrainingMutation, useTrainingSessionsQuery } from "@/hooks/useTraining";
 import { useConfirm } from "@/hooks/useConfirmDialog";
+import { useUserRole } from "@/hooks/useUserRole";
+import { hasPermission } from "@/lib/rbac";
 import { fetchPositions } from "@/lib/api/masterData";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
@@ -79,9 +81,12 @@ function formatDateLabel(iso: string): string {
 
 export default function TrainingBoard() {
   const { themeConfig } = useThemeConfig();
+  const role = useUserRole();
+  const canReport = hasPermission(role, "training:report");
   const confirm = useConfirm();
   const deleteSession = useDeleteTrainingSessionMutation();
   const printSessions = usePrintTrainingSessionsMutation();
+  const reportMutation = useReportTrainingMutation();
 
   const [programmeId, setProgrammeId] = useState("");
   const [positionId, setPositionId] = useState("");
@@ -202,9 +207,9 @@ export default function TrainingBoard() {
     setPdfModalState({
       isOpen: true,
       url: null,
-      title: "Training Schedule & Trainee List",
+      title: "Schedule Report",
       subtitle: `${selectedSessionIds.length} selected session${selectedSessionIds.length === 1 ? "" : "s"}`,
-      filename: `Training_Schedule_${selectedSessionIds.length}_Sessions.pdf`,
+      filename: "schedule_report.pdf",
       isLoading: true,
       errorMessage: null,
     });
@@ -220,7 +225,36 @@ export default function TrainingBoard() {
       setPdfModalState((prev) => ({
         ...prev,
         isLoading: false,
-        errorMessage: err instanceof Error ? err.message : "Failed to generate training schedule PDF.",
+        errorMessage: err instanceof Error ? err.message : "Failed to generate schedule report.",
+      }));
+    }
+  };
+
+  const handleReport = async () => {
+    if (selectedSessionIds.length === 0) return;
+
+    setPdfModalState({
+      isOpen: true,
+      url: null,
+      title: "Training Report",
+      subtitle: `${selectedSessionIds.length} selected session${selectedSessionIds.length === 1 ? "" : "s"}`,
+      filename: "training_report.pdf",
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const result = await reportMutation.mutateAsync(selectedSessionIds);
+      setPdfModalState((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+      }));
+    } catch (err) {
+      setPdfModalState((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to generate training report.",
       }));
     }
   };
@@ -261,8 +295,19 @@ export default function TrainingBoard() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Printer className="w-3.5 h-3.5" />
-            Print ({selectedSessionIds.length})
+            Schedule Report ({selectedSessionIds.length})
           </button>
+          {canReport && (
+            <button
+              type="button"
+              onClick={handleReport}
+              disabled={selectedSessionIds.length === 0 || reportMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Training Report ({selectedSessionIds.length})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setIsWizardOpen(true)}

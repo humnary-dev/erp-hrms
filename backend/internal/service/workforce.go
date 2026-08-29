@@ -229,6 +229,7 @@ type ITraining interface {
 	ParticipantsUpdate(ctx context.Context, req *v1.TrainingParticipantsUpdateReq) (*v1.TrainingParticipantsUpdateRes, error)
 	SessionComplete(ctx context.Context, req *v1.TrainingSessionCompleteReq) (*v1.TrainingSessionCompleteRes, error)
 	SessionPrintPdf(ctx context.Context, req *v1.TrainingSessionPrintPdfReq) (*v1.TrainingSessionPrintPdfRes, error)
+	Report(ctx context.Context, req *v1.TrainingReportReq) (*v1.TrainingReportRes, error)
 }
 
 var localTraining ITraining

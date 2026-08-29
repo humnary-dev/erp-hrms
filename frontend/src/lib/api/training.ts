@@ -17,6 +17,8 @@ import {
   TrainingSessionListQuery,
   TrainingSessionPrintPdfResponse,
   TrainingSessionUpdateRequest,
+  TrainingReportRequest,
+  TrainingReportResponse,
 } from "./types";
 
 export async function fetchTrainingProgrammes(includeInactive = false) {
@@ -116,5 +118,12 @@ export async function printTrainingSessionsPdf(sessionIds: string[]) {
   return apiFetch<TrainingSessionPrintPdfResponse>("/training/sessions/print", {
     method: "POST",
     body: { session_ids: sessionIds },
+  });
+}
+
+export async function reportCompletedTraining(payload: TrainingReportRequest) {
+  return apiFetch<TrainingReportResponse>("/training/report", {
+    method: "POST",
+    body: payload,
   });
 }

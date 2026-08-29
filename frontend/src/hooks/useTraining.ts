@@ -11,6 +11,7 @@ import {
   fetchTrainingProgrammes,
   fetchTrainingSessions,
   printTrainingSessionsPdf,
+  reportCompletedTraining,
   updateTrainingParticipants,
   updateTrainingProgramme,
   updateTrainingSession,
@@ -181,5 +182,11 @@ export function useCompleteTrainingSessionMutation() {
 export function usePrintTrainingSessionsMutation() {
   return useMutation({
     mutationFn: (sessionIds: string[]) => printTrainingSessionsPdf(sessionIds),
+  });
+}
+
+export function useReportTrainingMutation() {
+  return useMutation({
+    mutationFn: (sessionIds: string[]) => reportCompletedTraining({ session_ids: sessionIds }),
   });
 }

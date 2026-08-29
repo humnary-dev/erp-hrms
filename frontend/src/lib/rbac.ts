@@ -185,6 +185,7 @@ export const ACTION_PERMISSIONS: Record<string, Role[]> = {
   "employee-documents:report": ["HR_ADMIN", "HR_OFFICER"],
   "employee-contracts:export": ["HR_ADMIN", "SYSTEM_ADMIN", "PLANT_MANAGER", "PAYROLL_MANAGER"],
   "employee-contracts:report": ["HR_ADMIN", "SYSTEM_ADMIN", "PLANT_MANAGER", "PAYROLL_MANAGER"],
+  "training:report": ["HR_ADMIN", "HR_OFFICER", "SYSTEM_ADMIN"],
   "union:membership_create": ["HR_ADMIN", "HR_OFFICER"],
   "union:membership_edit": ["HR_ADMIN"],
   // POST/PATCH/DELETE /org/departments — rbac.go: {HR_ADMIN, SYSTEM_ADMIN}.

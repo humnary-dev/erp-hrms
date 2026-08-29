@@ -956,6 +956,16 @@ export interface TrainingSessionPrintPdfResponse {
   expires_in_seconds: number;
 }
 
+export interface TrainingReportRequest {
+  session_ids: string[];
+}
+
+export interface TrainingReportResponse {
+  url: string;
+  expires_in_seconds: number;
+  row_count: number;
+}
+
 /** GET /employee-documents — EmployeeDocumentBoardListItem. */
 export interface EmployeeDocumentBoardListItemDTO {
   id: string;
@@ -1892,7 +1902,8 @@ export type TemplateType =
   | "EMPLOYEE_DOCUMENT_REPORT"
   | "EMPLOYEE_DOCUMENT_EXPORT"
   | "EMPLOYEE_CONTRACT_REPORT"
-  | "EMPLOYEE_CONTRACT_EXPORT";
+  | "EMPLOYEE_CONTRACT_EXPORT"
+  | "TRAINING_REPORT";
 
 export interface EmployeeExportReq {
   reason_code: string;

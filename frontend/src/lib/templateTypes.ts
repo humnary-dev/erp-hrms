@@ -19,6 +19,7 @@ export const HTML_TEMPLATE_TYPES: TemplateType[] = [
   "EMPLOYEE_UNION_REPORT",
   "EMPLOYEE_DOCUMENT_REPORT",
   "EMPLOYEE_CONTRACT_REPORT",
+  "TRAINING_REPORT",
 ];
 
 export function isExcelTemplateType(type: TemplateType): boolean {

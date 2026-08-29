@@ -46,6 +46,7 @@ const TEMPLATE_TYPES: Array<{ value: TemplateType; label: string }> = [
   { value: "EMPLOYEE_DOCUMENT_EXPORT", label: "Employee Document Board Export (នាំចេញឯកសារ / 员工文件导出)" },
   { value: "EMPLOYEE_CONTRACT_REPORT", label: "Employee Contract Board Report (របាយការណ៍កិច្ចសន្យា / 员工合同报表)" },
   { value: "EMPLOYEE_CONTRACT_EXPORT", label: "Employee Contract Board Export (នាំចេញកិច្ចសន្យា / 员工合同导出)" },
+  { value: "TRAINING_REPORT", label: "Completed Training Report (របាយការណ៍បណ្តុះបណ្តាល / 培训完成报表)" },
 ];
 
 const TERMINATION_TYPES: Array<{ value: string; label: string }> = [
@@ -438,6 +439,35 @@ contract_type, contract_from, contract_to, duration, status, basic_salary
 
 Tip: Column titles can be in Khmer, English, or Chinese. Only columns present in your header row are exported.`;
 
+const TRAINING_REPORT_SAMPLE = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; }
+th { background: #0f766e; color: #fff; }
+</style></head>
+<body>
+  <h1>{{.CompanyName}} — Completed Training Report</h1>
+  <p>Generated: {{.GeneratedAt}} | Rows: {{.RowCount}}</p>
+  <table>
+    <thead><tr>
+      <th>Session Date</th><th>Programme</th><th>Location</th><th>Trainer</th>
+      <th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Position</th><th>Attendance</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{.SessionDate}}</td><td>{{.ProgrammeName}}</td><td>{{.Location}}</td><td>{{.Trainer}}</td>
+        <td>{{.EmpCode}}</td><td>{{.FullName}}</td><td>{{.Department}}</td><td>{{.Line}}</td><td>{{.Position}}</td>
+        <td>{{.AttendanceStatus}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
 const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   CONTRACT: CONTRACT_SAMPLE,
   TERMINATION_LETTER: TERMINATION_LETTER_SAMPLE,
@@ -461,6 +491,7 @@ const PLACEHOLDER_MAP: Record<TemplateType, string> = {
   EMPLOYEE_DOCUMENT_EXPORT: EMPLOYEE_DOCUMENT_EXPORT_SAMPLE,
   EMPLOYEE_CONTRACT_REPORT: EMPLOYEE_CONTRACT_REPORT_SAMPLE,
   EMPLOYEE_CONTRACT_EXPORT: EMPLOYEE_CONTRACT_EXPORT_SAMPLE,
+  TRAINING_REPORT: TRAINING_REPORT_SAMPLE,
 };
 
 export default function NewTemplateModal({ isOpen, onClose }: NewTemplateModalProps) {

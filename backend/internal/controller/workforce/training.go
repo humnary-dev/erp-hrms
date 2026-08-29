@@ -68,3 +68,7 @@ func (c *TrainingController) SessionComplete(ctx context.Context, req *v1.Traini
 func (c *TrainingController) SessionPrintPdf(ctx context.Context, req *v1.TrainingSessionPrintPdfReq) (*v1.TrainingSessionPrintPdfRes, error) {
 	return service.Training().SessionPrintPdf(ctx, req)
 }
+
+func (c *TrainingController) Report(ctx context.Context, req *v1.TrainingReportReq) (*v1.TrainingReportRes, error) {
+	return service.Training().Report(ctx, req)
+}

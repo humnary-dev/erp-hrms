@@ -25,6 +25,7 @@ const (
 	TemplateTypeEmployeeUnionReport        = "EMPLOYEE_UNION_REPORT"
 	TemplateTypeEmployeeDocumentReport     = "EMPLOYEE_DOCUMENT_REPORT"
 	TemplateTypeEmployeeContractReport     = "EMPLOYEE_CONTRACT_REPORT"
+	TemplateTypeTrainingReport             = "TRAINING_REPORT"
 )
 
 type boardReportMeta struct {
@@ -159,6 +160,24 @@ type employeeUnionReportRow struct {
 	ContributeFee float64
 }
 
+type trainingReportData struct {
+	boardReportMeta
+	Rows []trainingReportRow
+}
+
+type trainingReportRow struct {
+	SessionDate      string
+	ProgrammeName    string
+	Location         string
+	Trainer          string
+	EmpCode          string
+	FullName         string
+	Department       string
+	Line             string
+	Position         string
+	AttendanceStatus string
+}
+
 func newBoardReportMeta(ctx context.Context, rowCount int) boardReportMeta {
 	return boardReportMeta{
 		CompanyName: loadCompanyName(ctx),
@@ -231,6 +250,28 @@ func buildEmployeeUnionReportData(ctx context.Context, items []v1.EmployeeUnionB
 	return employeeUnionReportData{
 		boardReportMeta: newBoardReportMeta(ctx, len(items)),
 		Rows:            rows,
+	}
+}
+
+func buildTrainingReportData(ctx context.Context, rows []trainingReportRow) trainingReportData {
+	displayRows := make([]trainingReportRow, 0, len(rows))
+	for _, row := range rows {
+		displayRows = append(displayRows, trainingReportRow{
+			SessionDate:      row.SessionDate,
+			ProgrammeName:    orDash(row.ProgrammeName),
+			Location:         orDash(row.Location),
+			Trainer:          orDash(row.Trainer),
+			EmpCode:          row.EmpCode,
+			FullName:         row.FullName,
+			Department:       orDash(row.Department),
+			Line:             orDash(row.Line),
+			Position:         orDash(row.Position),
+			AttendanceStatus: row.AttendanceStatus,
+		})
+	}
+	return trainingReportData{
+		boardReportMeta: newBoardReportMeta(ctx, len(displayRows)),
+		Rows:            displayRows,
 	}
 }
 
@@ -636,6 +677,45 @@ tr:nth-child(even) { background: #f8fafc; }
 			html.EscapeString(row.DateOfJoined),
 			html.EscapeString(row.IsActive),
 			row.ContributeFee,
+		))
+	}
+	b.WriteString(`</tbody></table></body></html>`)
+	return b.String()
+}
+
+func fallbackTrainingReportHTML(data trainingReportData) string {
+	var b strings.Builder
+	b.WriteString(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+h1 { font-size: 16px; margin-bottom: 4px; }
+p.meta { font-size: 9px; color: #555; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+th { background: #0f766e; color: #fff; font-size: 9px; }
+tr:nth-child(even) { background: #f8fafc; }
+</style></head><body>`)
+	b.WriteString(`<h1>Completed Training Report</h1>`)
+	b.WriteString(fmt.Sprintf(`<p class="meta">%s | Generated: %s | Rows: %d</p>`,
+		html.EscapeString(data.CompanyName), html.EscapeString(data.GeneratedAt), data.RowCount))
+	b.WriteString(`<table><thead><tr>
+<th>Session Date</th><th>Programme</th><th>Location</th><th>Trainer</th>
+<th>Emp Code</th><th>Name</th><th>Department</th><th>Line</th><th>Position</th><th>Attendance</th>
+</tr></thead><tbody>`)
+	for _, row := range data.Rows {
+		b.WriteString(fmt.Sprintf(`<tr>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>
+</tr>`,
+			html.EscapeString(row.SessionDate),
+			html.EscapeString(row.ProgrammeName),
+			html.EscapeString(row.Location),
+			html.EscapeString(row.Trainer),
+			html.EscapeString(row.EmpCode),
+			html.EscapeString(row.FullName),
+			html.EscapeString(row.Department),
+			html.EscapeString(row.Line),
+			html.EscapeString(row.Position),
+			html.EscapeString(row.AttendanceStatus),
 		))
 	}
 	b.WriteString(`</tbody></table></body></html>`)

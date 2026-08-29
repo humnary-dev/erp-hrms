@@ -237,3 +237,17 @@ type TrainingSessionPrintPdfRes struct {
 	URL              string `json:"url"`
 	ExpiresInSeconds int    `json:"expires_in_seconds"`
 }
+
+// --- POST /training/report ---
+
+type TrainingReportReq struct {
+	g.Meta     `path:"/training/report" method:"post" tags:"Training Management" summary:"Generate a printable PDF report of completed training sessions with trainee attendance for selected sessions"`
+	SessionIDs []string `json:"session_ids" v:"required"`
+}
+
+type TrainingReportRes struct {
+	g.Meta           `mime:"application/json"`
+	URL              string `json:"url"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+	RowCount         int    `json:"row_count"`
+}
