@@ -418,6 +418,25 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 			return apierr.NotFound("employee not found")
 		}
 
+		// Self-heal missing contract history on edit — same generateContractChain path as the bulk
+		// backfill tool, so a zero-history employee gets a plausible chain the moment HR touches them.
+		joinDateStr := before["join_date"].String()
+		if req.JoinDate != nil {
+			joinDateStr = *req.JoinDate
+		}
+		if joinDate, perr := time.Parse("2006-01-02", joinDateStr); perr == nil {
+			if _, err := ensureEmployeeContractHistoryIfMissing(
+				ctx,
+				reqctx.TenantID(ctx),
+				req.ID,
+				reqctx.UserID(ctx),
+				joinDate,
+				before["basic_wage_monthly"].Float64(),
+			); err != nil {
+				return fmt.Errorf("patch employee: backfill contract history: %w", err)
+			}
+		}
+
 		patch := g.Map{}
 		newValues := map[string]any{}
 		setIfPresent(patch, newValues, "full_name", req.FullName)

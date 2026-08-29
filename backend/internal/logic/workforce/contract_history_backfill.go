@@ -50,11 +50,6 @@ func BackfillEmployeeContractHistory(ctx context.Context) ([]ContractHistoryBack
 			// background job like this one never gets from request middleware.
 			ctx = reqctx.WithTenantID(ctx, tenantID)
 
-			stage, err := loadStageSetting(ctx)
-			if err != nil {
-				return fmt.Errorf("load stage setting: %w", err)
-			}
-
 			rows, err := dbkit.Model(ctx, "employees").
 				Fields("id", "join_date", "basic_wage_monthly", "created_by").
 				Where("is_archived", false).
@@ -78,18 +73,13 @@ func BackfillEmployeeContractHistory(ctx context.Context) ([]ContractHistoryBack
 				actorID := r["created_by"].String()
 				basicSalary := r["basic_wage_monthly"].Float64()
 
-				lastTypeID, err := generateContractChain(ctx, tenantID, employeeID, joinDate, basicSalary, actorID, stage)
+				backfilled, err := ensureEmployeeContractHistoryIfMissing(ctx, tenantID, employeeID, actorID, joinDate, basicSalary)
 				if err != nil {
-					return fmt.Errorf("generate contract chain for employee %s: %w", employeeID, err)
+					return fmt.Errorf("backfill contract history for employee %s: %w", employeeID, err)
 				}
-
-				if _, err := dbkit.Model(ctx, "employees").Where("id", employeeID).Data(g.Map{
-					"employment_contract_id": lastTypeID,
-					"updated_by":             actorID,
-				}).Update(); err != nil {
-					return fmt.Errorf("update employment_contract_id for employee %s: %w", employeeID, err)
+				if backfilled {
+					result.Backfilled++
 				}
-				result.Backfilled++
 			}
 			return nil
 		})
@@ -99,6 +89,55 @@ func BackfillEmployeeContractHistory(ctx context.Context) ([]ContractHistoryBack
 		results = append(results, result)
 	}
 	return results, nil
+}
+
+// ensureEmployeeContractHistoryIfMissing synthesizes tbl_employee_contract rows for one employee
+// when they have none — the same per-employee logic BackfillEmployeeContractHistory uses, also
+// callable from Patch as a self-healing safety net (see
+// todos/Employee_Edit_Backfill_Missing_Contract_History_backend.md). Skips employees who already
+// have history, are archived, or are terminated. Returns true when a chain was inserted.
+func ensureEmployeeContractHistoryIfMissing(
+	ctx context.Context,
+	tenantID, employeeID, actorID string,
+	joinDate time.Time,
+	basicSalary float64,
+) (bool, error) {
+	count, err := dbkit.Model(ctx, "tbl_employee_contract").Where("employee_id", employeeID).Count()
+	if err != nil {
+		return false, fmt.Errorf("count contract history: %w", err)
+	}
+	if count > 0 {
+		return false, nil
+	}
+
+	emp, err := dbkit.Model(ctx, "employees").
+		Fields("is_archived", "employee_status").
+		Where("id", employeeID).
+		One()
+	if err != nil {
+		return false, fmt.Errorf("load employee: %w", err)
+	}
+	if emp.IsEmpty() || emp["is_archived"].Bool() || emp["employee_status"].String() == "TERMINATED" {
+		return false, nil
+	}
+
+	stage, err := loadStageSetting(ctx)
+	if err != nil {
+		return false, fmt.Errorf("load stage setting: %w", err)
+	}
+
+	lastTypeID, err := generateContractChain(ctx, tenantID, employeeID, joinDate, basicSalary, actorID, stage)
+	if err != nil {
+		return false, err
+	}
+
+	if _, err := dbkit.Model(ctx, "employees").Where("id", employeeID).Data(g.Map{
+		"employment_contract_id": lastTypeID,
+		"updated_by":             actorID,
+	}).Update(); err != nil {
+		return false, fmt.Errorf("update employment_contract_id: %w", err)
+	}
+	return true, nil
 }
 
 // generateContractChain walks join_date forward to today, calling decideNextContract once per
