@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   Calendar,
   Download,
   FileText,
   Filter,
+  Loader2,
   Printer,
   RefreshCw,
   Search,
@@ -19,6 +21,11 @@ import {
   useExportEmployeeContractBoardMutation,
   useReportEmployeeContractBoardMutation,
 } from "@/hooks/useEmployeeContractsBoard";
+import {
+  useContractPrintMutation,
+  useContractsPrintMergedMutation,
+} from "@/hooks/useEmployeeSubResources";
+import { workforceKeys } from "@/lib/api/queryKeys";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
@@ -136,6 +143,10 @@ export default function ContractListBoard() {
   const role = useUserRole();
   const canExport = hasPermission(role, "employee-contracts:export");
   const canReport = hasPermission(role, "employee-contracts:report");
+  // Mirrors rbac.go print routes: single = HR_ADMIN; merged = HR_ADMIN + SYSTEM_ADMIN.
+  const canPrintSingleContract = role === "HR_ADMIN";
+  const canPrintMergedContracts = role === "HR_ADMIN" || role === "SYSTEM_ADMIN";
+  const canPrintEmploymentContract = canPrintSingleContract || canPrintMergedContracts;
 
   const [contractTypeId, setContractTypeId] = useState("");
   const [status, setStatus] = useState<ContractFilterValues["status"]>("ACTIVE");
@@ -155,12 +166,30 @@ export default function ContractListBoard() {
   const [exportFormat, setExportFormat] = useState<"xlsx" | "csv">("xlsx");
   const [exportError, setExportError] = useState("");
 
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isPrintingContract, setIsPrintingContract] = useState(false);
+
   const [pdfModal, setPdfModal] = useState({
     isOpen: false,
     url: null as string | null,
     isLoading: false,
     errorMessage: null as string | null,
   });
+
+  const [employmentContractPdf, setEmploymentContractPdf] = useState({
+    isOpen: false,
+    url: null as string | null,
+    title: "Employment Contract",
+    subtitle: "",
+    filename: "contract.pdf",
+    isLoading: false,
+    isMerged: false,
+    errorMessage: null as string | null,
+  });
+
+  const queryClient = useQueryClient();
+  const printMutation = useContractPrintMutation();
+  const printMergedMutation = useContractsPrintMergedMutation();
 
   const expiryRange = useMemo(
     () => contractToPeriodToRange(expiryPeriod, customExpiryFrom, customExpiryTo),
@@ -263,6 +292,112 @@ export default function ContractListBoard() {
     }
   };
 
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(items.map((row) => row.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleToggleSelect = (contractId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(contractId) ? prev.filter((id) => id !== contractId) : [...prev, contractId]
+    );
+  };
+
+  const handlePrintEmploymentContract = async () => {
+    if (selectedIds.length === 0) return;
+
+    const selectedRows = items.filter((row) => selectedIds.includes(row.id));
+    if (selectedRows.length === 0) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const useSinglePrint = selectedRows.length === 1 && canPrintSingleContract;
+
+    if (useSinglePrint) {
+      const row = selectedRows[0];
+      const contractTypeLabel = row.contract_type?.name ?? "Contract";
+      const docTitle = `Employment Contract - ${row.emp_code}`;
+      const docSubtitle = `${row.full_name} (${row.emp_code}) • ${contractTypeLabel}`;
+      const filename = `Contract_${row.emp_code}_${row.contract_from}.pdf`;
+
+      setEmploymentContractPdf({
+        isOpen: true,
+        url: null,
+        title: docTitle,
+        subtitle: docSubtitle,
+        filename,
+        isLoading: true,
+        isMerged: false,
+        errorMessage: null,
+      });
+      setIsPrintingContract(true);
+      try {
+        const result = await printMutation.mutateAsync({
+          employeeId: row.employee_id,
+          contractId: row.id,
+          regenerate: false,
+        });
+        setEmploymentContractPdf((prev) => ({
+          ...prev,
+          url: result.url,
+          isLoading: false,
+          isMerged: result.merged,
+        }));
+        queryClient.invalidateQueries({ queryKey: workforceKeys.contracts(row.employee_id) });
+      } catch (err) {
+        setEmploymentContractPdf((prev) => ({
+          ...prev,
+          isLoading: false,
+          errorMessage:
+            err instanceof Error ? err.message : "Failed to generate the employment contract document.",
+        }));
+      } finally {
+        setIsPrintingContract(false);
+      }
+      return;
+    }
+
+    if (!canPrintMergedContracts) return;
+
+    const employeeIds = [...new Set(selectedRows.map((row) => row.employee_id))];
+    const count = employeeIds.length;
+    setEmploymentContractPdf({
+      isOpen: true,
+      url: null,
+      title: `Employment Contracts (${count} Employee${count === 1 ? "" : "s"})`,
+      subtitle: `${count} employee${count === 1 ? "" : "s"} selected • Merged PDF`,
+      filename: `Employment_Contracts_Merged_${today}.pdf`,
+      isLoading: true,
+      isMerged: false,
+      errorMessage: null,
+    });
+    setIsPrintingContract(true);
+    try {
+      const result = await printMergedMutation.mutateAsync(employeeIds);
+      setEmploymentContractPdf((prev) => ({
+        ...prev,
+        url: result.url,
+        isLoading: false,
+        isMerged: true,
+        subtitle: `${result.merged_employees} of ${result.total_employees} contracts merged${
+          result.skipped_count > 0 ? ` (${result.skipped_count} skipped)` : ""
+        }`,
+      }));
+      queryClient.invalidateQueries({ queryKey: workforceKeys.all });
+    } catch (err) {
+      setEmploymentContractPdf((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage:
+          err instanceof Error ? err.message : "Failed to generate the merged employment contract document.",
+      }));
+    } finally {
+      setIsPrintingContract(false);
+    }
+  };
+
   const handleReport = async () => {
     setPdfModal({ isOpen: true, url: null, isLoading: true, errorMessage: null });
     try {
@@ -326,6 +461,21 @@ export default function ContractListBoard() {
             >
               <Printer className="w-3.5 h-3.5" />
               Report
+            </button>
+          )}
+          {canPrintEmploymentContract && (
+            <button
+              type="button"
+              onClick={handlePrintEmploymentContract}
+              disabled={selectedIds.length === 0 || isPrintingContract}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isPrintingContract ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <FileText className="w-3.5 h-3.5" />
+              )}
+              Print Employment Contract{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
             </button>
           )}
         </div>
@@ -424,6 +574,17 @@ export default function ContractListBoard() {
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-950/80 text-left text-slate-500 dark:text-slate-400 uppercase tracking-wide text-[10px]">
+                {canPrintEmploymentContract && (
+                  <th className="px-3 py-2.5 font-semibold w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.length === items.length && items.length > 0}
+                      onChange={(e) => handleSelectAll(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-slate-700 text-violet-600 focus:ring-violet-500"
+                      aria-label="Select all contracts on this page"
+                    />
+                  </th>
+                )}
                 <th className="px-3 py-2.5 font-semibold">Employee</th>
                 <th className="px-3 py-2.5 font-semibold">Contract Type</th>
                 <th className="px-3 py-2.5 font-semibold">From</th>
@@ -436,19 +597,37 @@ export default function ContractListBoard() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {boardQuery.isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-slate-500">
+                  <td colSpan={canPrintEmploymentContract ? 8 : 7} className="px-3 py-8 text-center text-slate-500">
                     Loading contracts...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-slate-500">
+                  <td colSpan={canPrintEmploymentContract ? 8 : 7} className="px-3 py-8 text-center text-slate-500">
                     No contracts match the current filters.
                   </td>
                 </tr>
               ) : (
-                items.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                items.map((row) => {
+                  const isSelected = selectedIds.includes(row.id);
+                  return (
+                  <tr
+                    key={row.id}
+                    className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
+                      isSelected ? "bg-violet-50/50 dark:bg-violet-950/20" : ""
+                    }`}
+                  >
+                    {canPrintEmploymentContract && (
+                      <td className="px-3 py-2.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelect(row.id)}
+                          className="rounded border-slate-300 dark:border-slate-700 text-violet-600 focus:ring-violet-500"
+                          aria-label={`Select contract for ${row.full_name}`}
+                        />
+                      </td>
+                    )}
                     <td className="px-3 py-2.5">
                       <Link
                         href={`/workforce/employees/${row.employee_id}`}
@@ -499,7 +678,8 @@ export default function ContractListBoard() {
                       {row.basic_salary.toFixed(2)}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -622,6 +802,26 @@ export default function ContractListBoard() {
         errorMessage={pdfModal.errorMessage}
         title="Employee Contract Board Report"
         filename={`employee_contracts_report_${new Date().toISOString().slice(0, 10)}.pdf`}
+      />
+
+      <PdfViewerModal
+        isOpen={employmentContractPdf.isOpen}
+        onClose={() =>
+          setEmploymentContractPdf((prev) => ({
+            ...prev,
+            isOpen: false,
+            url: null,
+            isLoading: false,
+            errorMessage: null,
+          }))
+        }
+        url={employmentContractPdf.url}
+        title={employmentContractPdf.title}
+        subtitle={employmentContractPdf.subtitle}
+        filename={employmentContractPdf.filename}
+        isLoading={employmentContractPdf.isLoading}
+        isMerged={employmentContractPdf.isMerged}
+        errorMessage={employmentContractPdf.errorMessage}
       />
     </div>
   );
