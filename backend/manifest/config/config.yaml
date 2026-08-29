@@ -45,11 +45,10 @@ kms:
   endpoint: "${KMS_ENDPOINT}"
   region: "${KMS_REGION}"
   # Data-encryption-key alias the envelope-encryption helper (utility/crypto) unwraps per request.
-  # Never a raw key here — KMS holds the key-encryption-key, the app only ever sees plaintext DEKs
-  # after an unwrap call scoped to the running request.
+  # Staging/prod: KMS holds the KEK; the app unwraps via kms.Client.Decrypt.
+  # APP_ENV=dev: KMS_WRAPPED_DEK is a base64 raw 32-byte AES key used directly (no KMS call).
   keyAlias: "${KMS_KEY_ALIAS}"
-  # Base64 CiphertextBlob from a one-time `aws kms generate-data-key` bootstrap step — see
-  # utility/crypto/kms_provider.go's doc comment. Never a plaintext key.
+  # Dev: base64 raw 32-byte AES key (.env.example). Staging/prod: base64 KMS CiphertextBlob.
   wrappedDataKey: "${KMS_WRAPPED_DEK}"
 
 objectStorage:

@@ -13,19 +13,10 @@
 //
 // ⚠️ PREREQUISITE — do not skip: this tool encrypts using whatever DEK ITS OWN process resolves via
 // KMSDataKeyProvider.DataKey, exactly like every other process (the app server, another `go run`
-// invocation). If KMS_WRAPPED_DEK doesn't cleanly Decrypt (LocalStack lost the aliased key — the
-// common case, see todos/PII_Fields_Blank_KMS_DEK_Instability_backend.md), DataKey's dev auto-heal
-// silently mints a FRESH RANDOM key per process (kms_provider.go's bootstrapDevDataKey calls
-// GenerateDataKey, which is never deterministic) — so this tool and the already-running app server
-// would each encrypt/decrypt under a DIFFERENT key, and anything this tool writes becomes
-// undecryptable garbage to the running server (confirmed the hard way: "cipher: message
-// authentication failed" on every field this tool touched, in a session where the server had
-// already auto-healed its own key before this tool ran a separate auto-heal of its own).
-// Before running this: (1) run `go run ./hack/kms-bootstrap` and copy its KMS_WRAPPED_DEK into
-// .env, (2) restart the app server and confirm its boot log does NOT print
-// "KMS alias ... not found ... auto-provisioned a fresh dev data key" — if it does, KMS still isn't
-// stable and this tool will make things worse, not better. Only once the server boots clean against
-// the same .env this tool will read is it safe to run.
+// invocation). In APP_ENV=dev every process must share the same static KMS_WRAPPED_DEK from
+// .env.example (base64 raw 32-byte key) — if your .env still holds an old KMS-wrapped CiphertextBlob
+// from before the static-dev-DEK change, copy the new value from .env.example and restart first.
+// Staging/prod: KMS_WRAPPED_DEK must unwrap cleanly via real KMS before running this tool.
 //
 // Run from the repo root: `go run ./hack/fix-plaintext-pii`
 package main

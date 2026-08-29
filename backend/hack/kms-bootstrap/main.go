@@ -1,17 +1,20 @@
-// Command kms-bootstrap is the one-time-per-environment step utility/crypto/kms_provider.go's doc
-// comment describes: create a KMS key (idempotent — reuses an existing alias if already bootstrapped
-// once), generate an AES-256 data key under it, and print the base64 CiphertextBlob to set as
-// KMS_WRAPPED_DEK. The corresponding plaintext DEK is discarded here, never printed or persisted —
-// only the app process ever unwraps it, and only via a live KMS call.
+// Command kms-bootstrap prints a KMS_WRAPPED_DEK value for .env.
 //
-// Local dev: `docker compose up -d localstack && go run ./hack/kms-bootstrap`, then copy the
-// printed value into .env's KMS_WRAPPED_DEK.
+// Local dev (default): prints the shared static 32-byte AES key (base64) used when APP_ENV=dev —
+// no LocalStack or real AWS KMS required. See utility/crypto/kms_provider.go and .env.example.
+//
+// Staging/prod (--via-kms): create a KMS key (idempotent — reuses an existing alias if already
+// bootstrapped once), generate an AES-256 data key under it, and print the base64 CiphertextBlob.
+// The corresponding plaintext DEK is discarded here — only the app process ever unwraps it via KMS.
+//
+// Local dev with real KMS envelope (--via-kms): `docker compose up -d localstack && go run ./hack/kms-bootstrap --via-kms`
 package main
 
 import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 	"os"
@@ -20,6 +23,8 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/kms/types"
+
+	"github.com/factoryhrms/hrms-backend/utility/crypto"
 )
 
 func getenv(key, fallback string) string {
@@ -30,6 +35,16 @@ func getenv(key, fallback string) string {
 }
 
 func main() {
+	viaKMS := flag.Bool("via-kms", false, "wrap the DEK via KMS (staging/prod or LocalStack) instead of printing the shared static dev key")
+	devStatic := flag.Bool("dev-static", false, "alias for the default: print the shared static dev DEK (no KMS)")
+	flag.Parse()
+
+	if *devStatic || !*viaKMS {
+		fmt.Println("KMS_WRAPPED_DEK=" + crypto.DevStaticDEKBase64)
+		fmt.Fprintln(os.Stderr, "Static dev DEK (APP_ENV=dev) — copy into .env; no LocalStack KMS needed.")
+		return
+	}
+
 	ctx := context.Background()
 
 	endpoint := getenv("KMS_ENDPOINT", "http://localhost:4566")
@@ -71,7 +86,7 @@ func findOrCreateKey(ctx context.Context, client *kms.Client, alias string) (str
 	}
 
 	createOut, err := client.CreateKey(ctx, &kms.CreateKeyInput{
-		Description: aws.String("HRMS Workforce module — PII field envelope encryption (dev)"),
+		Description: aws.String("HRMS Workforce module — PII field envelope encryption"),
 		KeyUsage:    types.KeyUsageTypeEncryptDecrypt,
 		KeySpec:     types.KeySpecSymmetricDefault,
 	})

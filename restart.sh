@@ -97,12 +97,12 @@ if [ "$STOP_FAILED" -ne 0 ]; then
   exit 1
 fi
 
-# Backend needs postgres/localstack/nats/redis up (backend/docker-compose.yml) — just a heads-up,
-# this script doesn't manage those.
+# Backend needs postgres/minio/nats/redis up (backend/docker-compose.yml) — just a heads-up,
+# this script doesn't manage those. LocalStack is optional (only for `kms-bootstrap --via-kms`).
 if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q "backend-postgres-1"; then
   echo ""
-  echo "WARNING: docker deps (postgres/localstack/nats/redis) don't look like they're running."
-  echo "         Run: (cd \"$BACKEND_DIR\" && docker compose up -d postgres localstack nats redis)"
+  echo "WARNING: docker deps (postgres/minio/nats/redis) don't look like they're running."
+  echo "         Run: (cd \"$BACKEND_DIR\" && docker compose up -d postgres minio minio-init nats redis)"
   echo ""
 fi
 

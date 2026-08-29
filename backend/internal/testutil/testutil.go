@@ -1,15 +1,12 @@
 // Package testutil is the shared harness Phase 7's integration/E2E/load tests use to run against a
-// real Postgres, real (localstack-emulated) KMS + S3, and a real Redis — the same Phase 2 infra
-// stack internal/boot.InitInfra wires up for the actual server, just pointed at disposable
-// testcontainers instead of docker-compose's long-lived dev containers. Every _test.go file that
-// needs the real backend calls Setup(t) first; the first caller in a test binary pays the one-time
-// container-startup + migration cost, every later call in the same run reuses it.
+// real Postgres, a static dev DEK (same as APP_ENV=dev), localstack-emulated S3, and a real Redis —
+// the same Phase 2 infra stack internal/boot.InitInfra wires up for the actual server, just pointed
+// at disposable testcontainers instead of docker-compose's long-lived dev containers.
 package testutil
 
 import (
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,10 +15,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/service/kms"
-	"github.com/aws/aws-sdk-go-v2/service/kms/types"
 	"github.com/golang-migrate/migrate/v4"
 	migpg "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
@@ -40,6 +33,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/factoryhrms/hrms-backend/internal/boot"
+	"github.com/factoryhrms/hrms-backend/utility/crypto"
 )
 
 const (
@@ -108,10 +102,6 @@ func setupOnce(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("start localstack container: %w", err)
 	}
-	wrappedDEK, err := bootstrapKMS(ctx, lsEndpoint)
-	if err != nil {
-		return fmt.Errorf("bootstrap KMS key: %w", err)
-	}
 	if err := createBucket(lsEndpoint); err != nil {
 		return fmt.Errorf("create S3 bucket: %w", err)
 	}
@@ -122,17 +112,6 @@ func setupOnce(ctx context.Context) error {
 	}
 
 	setEnv(map[string]string{
-		// utility/crypto.NewKMSDataKeyProvider calls awsconfig.LoadDefaultConfig with no static
-		// credentials override (unlike utility/storage, which wires S3_ACCESS_KEY_ID/SECRET
-		// explicitly) — it falls through to the AWS SDK's default chain, which without these env
-		// vars means IMDS, which doesn't exist here and burns several seconds retrying/timing out
-		// before every KMS call fails. docker-compose's `app` service has this exact same gap
-		// today (nothing sets these for it either); real deployments presumably rely on an
-		// attached IAM role, but that path doesn't exist for localstack. Fake but well-formed
-		// static credentials are all localstack's KMS emulation checks for.
-		"AWS_ACCESS_KEY_ID":     "test",
-		"AWS_SECRET_ACCESS_KEY": "test",
-		"AWS_REGION":            "us-east-1",
 		"APP_ENV":               "dev",
 		"APP_PORT":              "0",
 		"DB_HOST":               pgHost,
@@ -147,7 +126,7 @@ func setupOnce(ctx context.Context) error {
 		"KMS_ENDPOINT":          lsEndpoint,
 		"KMS_REGION":            "us-east-1",
 		"KMS_KEY_ALIAS":         kmsAlias,
-		"KMS_WRAPPED_DEK":       wrappedDEK,
+		"KMS_WRAPPED_DEK":       crypto.DevStaticDEKBase64,
 		"S3_ENDPOINT":           lsEndpoint,
 		"S3_REGION":             "us-east-1",
 		"S3_BUCKET":             s3Bucket,
@@ -272,45 +251,6 @@ func startRedis(ctx context.Context) (addr string, err error) {
 	return fmt.Sprintf("%s:%s", h, p.Port()), nil
 }
 
-// bootstrapKMS mirrors hack/kms-bootstrap: create the data-encryption key and mint a wrapped data
-// key, returned as the base64 CiphertextBlob internal/boot.InitInfra expects in KMS_WRAPPED_DEK.
-func bootstrapKMS(ctx context.Context, endpoint string) (string, error) {
-	cfg, err := awsconfig.LoadDefaultConfig(ctx,
-		awsconfig.WithRegion("us-east-1"),
-		awsconfig.WithCredentialsProvider(staticCreds{}),
-	)
-	if err != nil {
-		return "", err
-	}
-	client := kms.NewFromConfig(cfg, func(o *kms.Options) { o.BaseEndpoint = aws.String(endpoint) })
-
-	createOut, err := client.CreateKey(ctx, &kms.CreateKeyInput{
-		Description: aws.String("hrms-backend test envelope key"),
-		KeyUsage:    types.KeyUsageTypeEncryptDecrypt,
-		KeySpec:     types.KeySpecSymmetricDefault,
-	})
-	if err != nil {
-		return "", fmt.Errorf("create key: %w", err)
-	}
-	keyID := aws.ToString(createOut.KeyMetadata.KeyId)
-
-	if _, err := client.CreateAlias(ctx, &kms.CreateAliasInput{
-		AliasName:   aws.String(kmsAlias),
-		TargetKeyId: aws.String(keyID),
-	}); err != nil {
-		return "", fmt.Errorf("create alias: %w", err)
-	}
-
-	dataKey, err := client.GenerateDataKey(ctx, &kms.GenerateDataKeyInput{
-		KeyId:   aws.String(keyID),
-		KeySpec: types.DataKeySpecAes256,
-	})
-	if err != nil {
-		return "", fmt.Errorf("generate data key: %w", err)
-	}
-	return base64.StdEncoding.EncodeToString(dataKey.CiphertextBlob), nil
-}
-
 func createBucket(endpoint string) error {
 	trimmed := strings.TrimPrefix(strings.TrimPrefix(endpoint, "https://"), "http://")
 	mc, err := minio.New(trimmed, &minio.Options{
@@ -330,10 +270,4 @@ func createBucket(endpoint string) error {
 		return nil
 	}
 	return mc.MakeBucket(ctx, s3Bucket, minio.MakeBucketOptions{Region: "us-east-1"})
-}
-
-type staticCreds struct{}
-
-func (staticCreds) Retrieve(context.Context) (aws.Credentials, error) {
-	return aws.Credentials{AccessKeyID: "test", SecretAccessKey: "test"}, nil
 }

@@ -15,15 +15,9 @@ services:
       timeout: 5s
       retries: 10
 
-  # KMS (PII envelope encryption) only — see hack/kms-bootstrap for the one-time data-key
-  # generation step this unlocks, and utility/crypto/kms_provider.go's doc comment for why the app
-  # never holds a raw master key. S3-compatible object storage moved to the real-persistence minio
-  # service below (see todos/MOD-01/Local_Dev_KMS_LocalStack_Alias_Not_Found_backend.md for why:
-  # this LocalStack Community build's S3 emulation is hardcoded-ephemeral and permanently loses
-  # every uploaded file on any container restart, with no possible fix on the LocalStack side).
-  # KMS itself has the same underlying persistence gap, but a working in-process auto-heal already
-  # covers it (DataKey() in kms_provider.go), so it stays on LocalStack rather than needing a real
-  # KMS-compatible emulator.
+  # Optional — only needed if you run `go run ./hack/kms-bootstrap --via-kms` against LocalStack.
+  # APP_ENV=dev PII encryption uses a static local AES key (KMS_WRAPPED_DEK in .env.example) with
+  # no KMS call; the app service does not depend on this container.
   localstack:
     image: localstack/localstack:3
     environment:
@@ -128,7 +122,7 @@ services:
       KMS_ENDPOINT: ${KMS_ENDPOINT:-http://localstack:4566}
       KMS_REGION: ${KMS_REGION:-us-east-1}
       KMS_KEY_ALIAS: ${KMS_KEY_ALIAS:-alias/hrms-dev}
-      KMS_WRAPPED_DEK: ${KMS_WRAPPED_DEK:?run hack/kms-bootstrap once and set this in .env}
+      KMS_WRAPPED_DEK: ${KMS_WRAPPED_DEK:-aHJtcy1sb2NhbC1kZXYtc3RhdGljLWRlay1rZXktMDE=}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-hrms-dev-documents}
@@ -142,8 +136,6 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      localstack:
-        condition: service_healthy
       minio-init:
         condition: service_completed_successfully
       nats:
