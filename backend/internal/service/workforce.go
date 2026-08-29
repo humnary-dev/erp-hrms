@@ -224,7 +224,10 @@ type ITraining interface {
 	SessionUpdate(ctx context.Context, req *v1.TrainingSessionUpdateReq) (*v1.TrainingSessionUpdateRes, error)
 	SessionDelete(ctx context.Context, req *v1.TrainingSessionDeleteReq) (*v1.TrainingSessionDeleteRes, error)
 	EligibleEmployees(ctx context.Context, req *v1.TrainingEligibleEmployeesReq) (*v1.TrainingEligibleEmployeesRes, error)
+	ParticipantsList(ctx context.Context, req *v1.TrainingParticipantsListReq) (*v1.TrainingParticipantsListRes, error)
 	ParticipantsAdd(ctx context.Context, req *v1.TrainingParticipantsAddReq) (*v1.TrainingParticipantsAddRes, error)
+	ParticipantsUpdate(ctx context.Context, req *v1.TrainingParticipantsUpdateReq) (*v1.TrainingParticipantsUpdateRes, error)
+	SessionComplete(ctx context.Context, req *v1.TrainingSessionCompleteReq) (*v1.TrainingSessionCompleteRes, error)
 	SessionPrintPdf(ctx context.Context, req *v1.TrainingSessionPrintPdfReq) (*v1.TrainingSessionPrintPdfRes, error)
 }
 

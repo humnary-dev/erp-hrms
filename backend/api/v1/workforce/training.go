@@ -158,6 +158,31 @@ type TrainingEligibleEmployeesRes struct {
 	Page   PageMeta                       `json:"meta"`
 }
 
+// --- GET /training/sessions/:id/participants ---
+
+type TrainingParticipantsListReq struct {
+	g.Meta `path:"/training/sessions/:id/participants" method:"get" tags:"Training Management" summary:"List enrolled participants for a session"`
+	ID     string `json:"id" in:"path" v:"required|uuid"`
+	ListQuery
+}
+
+type TrainingParticipantItem struct {
+	EmployeeID    string    `json:"employee_id"`
+	EmpCode       string    `json:"emp_code"`
+	FullName      string    `json:"full_name"`
+	PreferredName string    `json:"preferred_name,omitempty"`
+	Department    *RefBrief `json:"department,omitempty"`
+	Line          *RefBrief `json:"line,omitempty"`
+	Position      *RefBrief `json:"position,omitempty"`
+	Status        string    `json:"status"`
+}
+
+type TrainingParticipantsListRes struct {
+	g.Meta `mime:"application/json"`
+	Data   []TrainingParticipantItem `json:"data"`
+	Page   PageMeta                  `json:"meta"`
+}
+
 // --- POST /training/sessions/:id/participants ---
 
 type TrainingParticipantsAddReq struct {
@@ -169,6 +194,36 @@ type TrainingParticipantsAddReq struct {
 type TrainingParticipantsAddRes struct {
 	g.Meta `mime:"application/json"`
 	Added  int `json:"added"`
+}
+
+// --- PATCH /training/sessions/:id/participants ---
+
+type TrainingParticipantStatusUpdate struct {
+	EmployeeID string `json:"employee_id" v:"required|uuid"`
+	Status     string `json:"status" v:"required"`
+}
+
+type TrainingParticipantsUpdateReq struct {
+	g.Meta       `path:"/training/sessions/:id/participants" method:"patch" tags:"Training Management" summary:"Bulk-update participant attendance status"`
+	ID           string                            `json:"id" in:"path" v:"required|uuid"`
+	Participants []TrainingParticipantStatusUpdate `json:"participants" v:"required"`
+}
+
+type TrainingParticipantsUpdateRes struct {
+	g.Meta  `mime:"application/json"`
+	Updated int `json:"updated"`
+}
+
+// --- POST /training/sessions/:id/complete ---
+
+type TrainingSessionCompleteReq struct {
+	g.Meta `path:"/training/sessions/:id/complete" method:"post" tags:"Training Management" summary:"Mark a training session as completed"`
+	ID     string `json:"id" in:"path" v:"required|uuid"`
+}
+
+type TrainingSessionCompleteRes struct {
+	g.Meta `mime:"application/json"`
+	Data   TrainingSessionListItem `json:"data"`
 }
 
 // --- POST /training/sessions/print ---

@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Calendar,
   Filter,
+  ClipboardCheck,
   GraduationCap,
   Pencil,
   Plus,
@@ -30,6 +31,7 @@ import TrainingFilterModal, {
 } from "./TrainingFilterModal";
 import TrainingProgrammeSettingsModal from "./TrainingProgrammeSettingsModal";
 import TrainingSessionEditModal from "./TrainingSessionEditModal";
+import TrainingSessionAttendanceModal from "./TrainingSessionAttendanceModal";
 import TrainingSessionWizard from "./TrainingSessionWizard";
 import { TrainingSessionListItemDTO } from "@/lib/api/types";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
@@ -92,6 +94,7 @@ export default function TrainingBoard() {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isProgrammeSettingsOpen, setIsProgrammeSettingsOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<TrainingSessionListItemDTO | null>(null);
+  const [attendanceSession, setAttendanceSession] = useState<TrainingSessionListItemDTO | null>(null);
   const [selectedSessionIds, setSelectedSessionIds] = useState<string[]>([]);
   const [pdfModalState, setPdfModalState] = useState<{
     isOpen: boolean;
@@ -450,6 +453,20 @@ export default function TrainingBoard() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right space-x-1">
+                      {(item.status === "SCHEDULED" || item.status === "COMPLETED") && (
+                        <button
+                          type="button"
+                          onClick={() => setAttendanceSession(item)}
+                          className="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                          title={
+                            item.status === "COMPLETED"
+                              ? "View attendance"
+                              : "Review attendance"
+                          }
+                        >
+                          <ClipboardCheck className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {canManageSession(item.status) ? (
                         <>
                           <button
@@ -470,9 +487,9 @@ export default function TrainingBoard() {
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </>
-                      ) : (
+                      ) : item.status !== "COMPLETED" ? (
                         <span className="text-[10px] text-slate-400">—</span>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 ))
@@ -527,6 +544,12 @@ export default function TrainingBoard() {
       <TrainingSessionWizard isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
 
       <TrainingSessionEditModal session={editingSession} onClose={() => setEditingSession(null)} />
+
+      <TrainingSessionAttendanceModal
+        key={attendanceSession?.id ?? "closed"}
+        session={attendanceSession}
+        onClose={() => setAttendanceSession(null)}
+      />
 
       <TrainingProgrammeSettingsModal
         isOpen={isProgrammeSettingsOpen}

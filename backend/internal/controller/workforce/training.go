@@ -49,8 +49,20 @@ func (c *TrainingController) EligibleEmployees(ctx context.Context, req *v1.Trai
 	return service.Training().EligibleEmployees(ctx, req)
 }
 
+func (c *TrainingController) ParticipantsList(ctx context.Context, req *v1.TrainingParticipantsListReq) (*v1.TrainingParticipantsListRes, error) {
+	return service.Training().ParticipantsList(ctx, req)
+}
+
 func (c *TrainingController) ParticipantsAdd(ctx context.Context, req *v1.TrainingParticipantsAddReq) (*v1.TrainingParticipantsAddRes, error) {
 	return service.Training().ParticipantsAdd(ctx, req)
+}
+
+func (c *TrainingController) ParticipantsUpdate(ctx context.Context, req *v1.TrainingParticipantsUpdateReq) (*v1.TrainingParticipantsUpdateRes, error) {
+	return service.Training().ParticipantsUpdate(ctx, req)
+}
+
+func (c *TrainingController) SessionComplete(ctx context.Context, req *v1.TrainingSessionCompleteReq) (*v1.TrainingSessionCompleteRes, error) {
+	return service.Training().SessionComplete(ctx, req)
 }
 
 func (c *TrainingController) SessionPrintPdf(ctx context.Context, req *v1.TrainingSessionPrintPdfReq) (*v1.TrainingSessionPrintPdfRes, error) {

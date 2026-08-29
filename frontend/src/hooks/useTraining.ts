@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addTrainingParticipants,
+  completeTrainingSession,
   createTrainingProgramme,
   createTrainingSession,
   deleteTrainingProgramme,
   deleteTrainingSession,
   fetchTrainingEligibleEmployees,
+  fetchTrainingParticipants,
   fetchTrainingProgrammes,
   fetchTrainingSessions,
   printTrainingSessionsPdf,
+  updateTrainingParticipants,
   updateTrainingProgramme,
   updateTrainingSession,
 } from "@/lib/api/training";
@@ -16,6 +19,8 @@ import { workforceKeys } from "@/lib/api/queryKeys";
 import {
   TrainingEligibleEmployeesQuery,
   TrainingParticipantsAddRequest,
+  TrainingParticipantsListQuery,
+  TrainingParticipantsUpdateRequest,
   TrainingProgrammeCreateRequest,
   TrainingProgrammeUpdateRequest,
   TrainingSessionCreateRequest,
@@ -89,6 +94,27 @@ export function useTrainingEligibleEmployeesQuery(
   });
 }
 
+export function useTrainingParticipantsQuery(
+  sessionId: string | null,
+  query: TrainingParticipantsListQuery = {},
+  enabled = true
+) {
+  return useQuery({
+    queryKey: workforceKeys.trainingParticipants(sessionId ?? "", query),
+    queryFn: () => fetchTrainingParticipants(sessionId!, query),
+    enabled: Boolean(sessionId) && enabled,
+  });
+}
+
+function invalidateTrainingSessionDetail(
+  queryClient: ReturnType<typeof useQueryClient>,
+  sessionId: string
+) {
+  queryClient.invalidateQueries({
+    queryKey: [...workforceKeys.all, "training", "sessions", sessionId],
+  });
+}
+
 function invalidateTrainingSessions(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: [...workforceKeys.all, "training", "sessions"] });
 }
@@ -124,9 +150,30 @@ export function useAddTrainingParticipantsMutation(sessionId: string) {
     mutationFn: (payload: TrainingParticipantsAddRequest) => addTrainingParticipants(sessionId, payload),
     onSuccess: () => {
       invalidateTrainingSessions(queryClient);
-      queryClient.invalidateQueries({
-        queryKey: [...workforceKeys.all, "training", "sessions", sessionId, "eligible-employees"],
-      });
+      invalidateTrainingSessionDetail(queryClient, sessionId);
+    },
+  });
+}
+
+export function useUpdateTrainingParticipantsMutation(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: TrainingParticipantsUpdateRequest) =>
+      updateTrainingParticipants(sessionId, payload),
+    onSuccess: () => {
+      invalidateTrainingSessions(queryClient);
+      invalidateTrainingSessionDetail(queryClient, sessionId);
+    },
+  });
+}
+
+export function useCompleteTrainingSessionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => completeTrainingSession(sessionId),
+    onSuccess: (_data, sessionId) => {
+      invalidateTrainingSessions(queryClient);
+      invalidateTrainingSessionDetail(queryClient, sessionId);
     },
   });
 }

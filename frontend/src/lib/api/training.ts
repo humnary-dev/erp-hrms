@@ -5,6 +5,10 @@ import {
   TrainingEligibleEmployeesQuery,
   TrainingParticipantsAddRequest,
   TrainingParticipantsAddResponse,
+  TrainingParticipantsListQuery,
+  TrainingParticipantsUpdateRequest,
+  TrainingParticipantsUpdateResponse,
+  TrainingParticipantDTO,
   TrainingProgrammeCreateRequest,
   TrainingProgrammeDTO,
   TrainingProgrammeUpdateRequest,
@@ -72,11 +76,40 @@ export async function fetchTrainingEligibleEmployees(
   return { items: result.data ?? [], meta: result.meta };
 }
 
+export async function fetchTrainingParticipants(
+  sessionId: string,
+  query: TrainingParticipantsListQuery = {}
+) {
+  const result = await apiFetch<PaginatedDTO<TrainingParticipantDTO>>(
+    `/training/sessions/${sessionId}/participants`,
+    { query: query as Record<string, string | number | boolean | undefined> }
+  );
+  return { items: result.data ?? [], meta: result.meta };
+}
+
 export async function addTrainingParticipants(sessionId: string, payload: TrainingParticipantsAddRequest) {
   return apiFetch<TrainingParticipantsAddResponse>(`/training/sessions/${sessionId}/participants`, {
     method: "POST",
     body: payload,
   });
+}
+
+export async function updateTrainingParticipants(
+  sessionId: string,
+  payload: TrainingParticipantsUpdateRequest
+) {
+  return apiFetch<TrainingParticipantsUpdateResponse>(`/training/sessions/${sessionId}/participants`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function completeTrainingSession(sessionId: string) {
+  const result = await apiFetch<{ data: TrainingSessionListItemDTO }>(
+    `/training/sessions/${sessionId}/complete`,
+    { method: "POST" }
+  );
+  return result.data;
 }
 
 export async function printTrainingSessionsPdf(sessionIds: string[]) {

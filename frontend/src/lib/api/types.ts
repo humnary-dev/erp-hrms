@@ -920,6 +920,37 @@ export interface TrainingParticipantsAddResponse {
   added: number;
 }
 
+/** GET /training/sessions/:id/participants — TrainingParticipantItem. */
+export interface TrainingParticipantDTO {
+  employee_id: string;
+  emp_code: string;
+  full_name: string;
+  preferred_name?: string;
+  department?: RefDTO;
+  line?: RefDTO;
+  position?: RefDTO;
+  status: string;
+}
+
+export interface TrainingParticipantsListQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+}
+
+export interface TrainingParticipantStatusUpdate {
+  employee_id: string;
+  status: string;
+}
+
+export interface TrainingParticipantsUpdateRequest {
+  participants: TrainingParticipantStatusUpdate[];
+}
+
+export interface TrainingParticipantsUpdateResponse {
+  updated: number;
+}
+
 export interface TrainingSessionPrintPdfResponse {
   url: string;
   expires_in_seconds: number;
