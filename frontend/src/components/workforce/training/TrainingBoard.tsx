@@ -12,7 +12,6 @@ import {
   Pencil,
   Plus,
   Printer,
-  RefreshCw,
   Settings,
   SlidersHorizontal,
   Trash2,
@@ -481,39 +480,32 @@ export default function TrainingBoard() {
         })}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setIsFilterModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Filters
-            {activeFiltersCount > 0 && (
-              <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${themeConfig.bgButton} text-white`}>
-                {activeFiltersCount}
-              </span>
-            )}
-          </button>
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => boardQuery.refetch()}
+              onClick={() => setIsFilterModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${boardQuery.isFetching ? "animate-spin" : ""}`} />
-              Refresh
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Filters
+              {activeFiltersCount > 0 && (
+                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${themeConfig.bgButton} text-white`}>
+                  {activeFiltersCount}
+                </span>
+              )}
             </button>
-            <button
-              type="button"
-              onClick={handlePrintSessions}
-              disabled={selectedSessionIds.length === 0 || printSessions.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              Schedule Report ({selectedSessionIds.length})
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrintSessions}
+                disabled={selectedSessionIds.length === 0 || printSessions.isPending}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Schedule Report ({selectedSessionIds.length})
+              </button>
             {canReport && (
               <button
                 type="button"
@@ -562,19 +554,18 @@ export default function TrainingBoard() {
             )}
           </div>
         )}
-      </div>
-
-      {boardQuery.isError && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-          <p className="text-xs text-red-700 dark:text-red-300">
-            {boardQuery.error instanceof Error ? boardQuery.error.message : "Failed to load training sessions."}
-          </p>
         </div>
-      )}
 
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {boardQuery.isError && (
+          <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-red-700 dark:text-red-300">
+              {boardQuery.error instanceof Error ? boardQuery.error.message : "Failed to load training sessions."}
+            </p>
+          </div>
+        )}
+
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800">
               <tr>
@@ -701,26 +692,28 @@ export default function TrainingBoard() {
         </div>
 
         {meta && meta.total_pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-50"
-            >
-              Previous
-            </button>
+          <div className="flex items-center justify-between pt-2">
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Page {meta.page} of {meta.total_pages}
             </span>
-            <button
-              type="button"
-              disabled={page >= meta.total_pages}
-              onClick={() => setPage((p) => p + 1)}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-50"
-            >
-              Next
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= meta.total_pages}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>
