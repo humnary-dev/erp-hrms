@@ -1,0 +1,38 @@
+---
+description: After a todos/*.md task is implemented and verified, always git commit before finishing
+alwaysApply: true
+---
+
+# Commit when a task is done
+
+When you **finish implementing** a task (not a create-task-spec-only request), **always create a git commit** in the same session. Do not wait for the user to ask — committing is part of "done."
+
+## When to commit
+
+Commit after all of the following are true:
+
+1. Implementation is complete and self-reviewed.
+2. Verification passed (`go build`/`go vet` for backend; `npx tsc --noEmit` for frontend).
+3. Completed task specs are marked **Done** and moved to `todos/MOD-0N/` when applicable.
+4. If backend/frontend code changed, `bash restart.sh` has been run.
+
+## When not to commit
+
+- **Create-task-only** prompts (`create-task-spec-only.mdc`) — spec file only, no code commit unless the user asked to commit the spec.
+- **No file changes** — nothing to commit.
+- User explicitly says **do not commit** in that session.
+
+## How to commit
+
+Follow the repo git safety protocol:
+
+1. `git status`, `git diff`, `git log -5` — understand what changed.
+2. Stage **only files belonging to the task** you just finished. Do not sweep unrelated WIP into the same commit.
+3. Use a conventional commit message via HEREDOC; focus on **why**, not a file list.
+4. Run `git status` after commit to confirm success.
+5. **Do not push** unless the user explicitly asks.
+
+## Pair with other completion rules
+
+- `complete-task-move-to-module.mdc` — move/update todo spec first, then commit.
+- `AGENTS.md` § Autonomous Execution Mode item 6 — same commit + restart expectation.

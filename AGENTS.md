@@ -36,7 +36,8 @@ The agent operates in **Full Autonomous Execution Mode** for all tasks in this r
      - When verifying/reviewing a task file, update the relevant markdown file's own `**Status:**` line to `Done` once completed.
      - Move the completed task file from the root `todos/` folder into the appropriate module folder where it belongs (e.g. `todos/MOD-01/` for Workforce/HRM, `todos/MOD-02/` for Time & Attendance, etc.). Never leave completed task files lying in the root `todos/` folder.
 6. **Automatic Git Commit & Service Refresh**: once review and empirical tests pass with 0 errors:
-   - Stage changes and create a clear conventional commit message (`git commit -m "..."`).
+   - **Always commit in the same session** — do not wait for the user to ask (see `.cursor/rules/commit-after-task-done.mdc`). Stage only files for the task just finished; do not lump unrelated WIP into one commit.
+   - Create a clear conventional commit message (`git commit -m "..."`).
    - If the task touched backend or frontend code, always run `bash restart.sh` (or restart backend / frontend as required) to ensure running services are kept fresh.
 7. **Exception for Task Creation Requests**: if the user's prompt is explicitly to "create task",
    the agent must ONLY create and write the task's markdown specification file into the root
