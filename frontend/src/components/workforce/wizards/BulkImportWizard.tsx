@@ -308,7 +308,11 @@ export default function BulkImportWizard() {
                   production line, shift, grade, position, skill, and nationality names are created
                   automatically. An unmatched{" "}
                   <code className="font-mono">employment_contract_name</code> fails the row — create
-                  contract types in Settings first.
+                  contract types in Settings first. For{" "}
+                  <code className="font-mono">gender</code> and{" "}
+                  <code className="font-mono">marital_status</code>, common spellings are accepted
+                  case-insensitively (e.g. M/Male/MALE, Married/MARRIED/M; S/Single, D/Divorced,
+                  W/Widowed).
                 </p>
               </div>
             </section>

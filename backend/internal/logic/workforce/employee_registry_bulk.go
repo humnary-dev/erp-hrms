@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/google/uuid"
@@ -140,6 +141,44 @@ func parseBulkImportCSV(r io.Reader) ([]map[string]string, error) {
 	return rows, nil
 }
 
+var bulkImportGenderSynonyms = map[string]string{
+	"M": "MALE", "MALE": "MALE",
+	"F": "FEMALE", "FEMALE": "FEMALE",
+	"O": "OTHER", "OTHER": "OTHER",
+}
+
+var bulkImportMaritalStatusSynonyms = map[string]string{
+	"S": "SINGLE", "SINGLE": "SINGLE",
+	"M": "MARRIED", "MARRIED": "MARRIED",
+	"D": "DIVORCED", "DIVORCED": "DIVORCED",
+	"W": "WIDOWED", "WIDOWED": "WIDOWED",
+}
+
+// normalizeBulkImportGender maps common spreadsheet spellings (M/Male/male, etc.) to the canonical
+// enum before gvalid's case-sensitive in: rule runs. Unrecognized values are returned trimmed and
+// uppercased so the existing validator still rejects typos.
+func normalizeBulkImportGender(s string) string {
+	return normalizeBulkImportEnum(s, bulkImportGenderSynonyms)
+}
+
+// normalizeBulkImportMaritalStatus is the marital_status column counterpart — note M means Married
+// here, not Male; each column has its own synonym table.
+func normalizeBulkImportMaritalStatus(s string) string {
+	return normalizeBulkImportEnum(s, bulkImportMaritalStatusSynonyms)
+}
+
+func normalizeBulkImportEnum(s string, synonyms map[string]string) string {
+	trimmed := strings.TrimSpace(s)
+	if trimmed == "" {
+		return ""
+	}
+	key := strings.ToUpper(trimmed)
+	if canonical, ok := synonyms[key]; ok {
+		return canonical
+	}
+	return key
+}
+
 // processBulkImportRows drives Create per row, inside its own transaction (a bad row must not roll
 // back rows that already succeeded) and accumulates failures instead of aborting the whole batch.
 func bulkImportRowToCreateReq(row map[string]string, refs *bulkImportResolvedIDs) *v1.EmployeeCreateReq {
@@ -150,8 +189,8 @@ func bulkImportRowToCreateReq(row map[string]string, refs *bulkImportResolvedIDs
 		FullName:                 row["full_name"],
 		PreferredName:            row["preferred_name"],
 		DateOfBirth:              row["date_of_birth"],
-		Gender:                   row["gender"],
-		MaritalStatus:            row["marital_status"],
+		Gender:                   normalizeBulkImportGender(row["gender"]),
+		MaritalStatus:            normalizeBulkImportMaritalStatus(row["marital_status"]),
 		NationalID:               row["national_id"],
 		NationalIDExpiry:         row["national_id_expiry"],
 		PlaceOfBirth:             row["place_of_birth"],
