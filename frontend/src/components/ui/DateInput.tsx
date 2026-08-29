@@ -8,6 +8,10 @@ function yearSegmentTooLong(value: string): boolean {
   return year.length > 4;
 }
 
+function isCompleteDateValue(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 export interface DateInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange" | "value"> {
   value?: string;
@@ -30,11 +34,19 @@ export default function DateInput({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (yearSegmentTooLong(e.target.value)) {
+    const nextValue = e.target.value;
+    if (yearSegmentTooLong(nextValue)) {
       revertToValue();
       return;
     }
     onChange(e);
+    // Safari (and some WebKit builds) keep native date inputs visually "active" after a
+    // calendar pick until focus moves elsewhere — blur once a full date is committed.
+    if (isCompleteDateValue(nextValue)) {
+      requestAnimationFrame(() => {
+        inputRef.current?.blur();
+      });
+    }
   };
 
   const handleInput = (e: React.InputEvent<HTMLInputElement>) => {
