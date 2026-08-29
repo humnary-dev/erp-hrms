@@ -10,6 +10,7 @@ import {
   assignDepartmentSupervisor,
   assignLineSupervisor,
 } from "@/lib/api/employees";
+import { fetchShifts } from "@/lib/api/masterData";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 
@@ -75,6 +76,10 @@ export function useDeleteDepartmentMutation() {
 
 export function useGradesQuery() {
   return useQuery({ queryKey: workforceKeys.grades(), queryFn: fetchGrades, staleTime: 5 * 60 * 1000 });
+}
+
+export function useShiftsQuery() {
+  return useQuery({ queryKey: workforceKeys.shifts(), queryFn: fetchShifts, staleTime: 5 * 60 * 1000 });
 }
 
 /** Flattens the department tree (GET /org/departments) into a single {id, name, code} list for a

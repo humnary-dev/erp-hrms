@@ -9,11 +9,10 @@ import { useEmployeeCodeConfigQuery, useTenantSettingsQuery } from "@/hooks/useS
 import NumericInput from "@/components/ui/NumericInput";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { isValidPhone } from "@/lib/phone";
-import { usePlantsQuery, useDepartmentTreeQuery, useGradesQuery, flattenDepartmentTree } from "@/hooks/useOrgStructure";
-import { useShiftTypes } from "@/hooks/useRoster";
+import { usePlantsQuery, useDepartmentTreeQuery, useShiftsQuery, flattenDepartmentTree } from "@/hooks/useOrgStructure";
 import { formatEmployeeCode } from "@/lib/empcode";
 import { fetchProductionLines } from "@/lib/api/lines";
-import { fetchPositions, fetchSkills } from "@/lib/api/masterData";
+import { fetchPositions, fetchSkills, fetchGrades } from "@/lib/api/masterData";
 import { UserPlus, CheckCircle2, ChevronRight, ChevronLeft, Loader2, AlertTriangle, Lock, X } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import DateInput from "@/components/ui/DateInput";
@@ -54,8 +53,7 @@ export default function AddEmployeeWizard() {
   const { data: employeeCount } = useEmployeeCountQuery({});
   const { data: plants } = usePlantsQuery();
   const { data: departmentTree } = useDepartmentTreeQuery();
-  const { data: grades } = useGradesQuery();
-  const { data: shiftTypes } = useShiftTypes();
+  const { data: shifts } = useShiftsQuery();
   const { data: nationalities } = useNationalitiesQuery();
   const departments = departmentTree ? flattenDepartmentTree(departmentTree) : [];
   const [step, setStep] = useState(1);
@@ -85,7 +83,7 @@ export default function AddEmployeeWizard() {
   const [gradeId, setGradeId] = useState("");
   const [shiftId, setShiftId] = useState("");
   const [employmentContractId, setEmploymentContractId] = useState(EMPLOYMENT_CONTRACT_OPTIONS[0].id);
-  const [basicWage, setBasicWage] = useState(250);
+  const [basicWage, setBasicWage] = useState(0);
   const [overtimeWage, setOvertimeWage] = useState(0);
 
   const [nationalIdError, setNationalIdError] = useState("");
@@ -99,9 +97,9 @@ export default function AddEmployeeWizard() {
   const effectiveDepartmentId = departmentId || departments[0]?.id || "";
 
   const { data: productionLines } = useQuery({
-    queryKey: ["production-lines", effectivePlantId, effectiveDepartmentId],
-    queryFn: () => fetchProductionLines(effectivePlantId, effectiveDepartmentId),
-    enabled: Boolean(isAddModalOpen && effectivePlantId && effectiveDepartmentId),
+    queryKey: ["production-lines", effectivePlantId, departmentId],
+    queryFn: () => fetchProductionLines(effectivePlantId, departmentId),
+    enabled: Boolean(isAddModalOpen && effectivePlantId && departmentId),
   });
 
   const { data: positions } = useQuery({
@@ -114,6 +112,13 @@ export default function AddEmployeeWizard() {
   const { data: skills } = useQuery({
     queryKey: ["skills"],
     queryFn: fetchSkills,
+    staleTime: 5 * 60 * 1000,
+    enabled: isAddModalOpen,
+  });
+
+  const { data: grades } = useQuery({
+    queryKey: ["master-grades"],
+    queryFn: fetchGrades,
     staleTime: 5 * 60 * 1000,
     enabled: isAddModalOpen,
   });
@@ -146,6 +151,7 @@ export default function AddEmployeeWizard() {
 
   const selectedPosition = positions?.find((p) => p.id === positionId);
   const selectedSkill = skills?.find((s) => s.id === skillId);
+  const selectedGrade = grades?.find((g) => g.id === gradeId);
   const positionBonusPreview = selectedPosition?.default_position_bonus ?? 0;
   const skillBonusPreview = selectedSkill?.default_skill_bonus ?? 0;
 
@@ -219,6 +225,17 @@ export default function AddEmployeeWizard() {
     setPostalCode(getProvincePostalCode(prov));
   };
 
+  const handleGradeChange = (id: string) => {
+    setGradeId(id);
+    const grade = grades?.find((g) => g.id === id);
+    if (grade?.default_basic_wage_monthly != null) {
+      setBasicWage(grade.default_basic_wage_monthly);
+    }
+    if (grade?.default_overtime_basic_wage_monthly != null) {
+      setOvertimeWage(grade.default_overtime_basic_wage_monthly);
+    }
+  };
+
   const canAdvanceStep1 =
     firstName.trim() &&
     lastName.trim() &&
@@ -288,7 +305,7 @@ export default function AddEmployeeWizard() {
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Add New Worker — Step {step} of 3</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Add New Worker — Step {step} of 2</h3>
               <p className="text-[10px] text-slate-400 font-mono">Workforce profile onboarding workflow</p>
             </div>
           </div>
@@ -301,9 +318,7 @@ export default function AddEmployeeWizard() {
           <div className="flex items-center gap-2 text-xs font-mono">
             <span className={`px-2 py-1 rounded ${step === 1 ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}>1. Personal</span>
             <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
-            <span className={`px-2 py-1 rounded ${step === 2 ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}>2. Assignment</span>
-            <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
-            <span className={`px-2 py-1 rounded ${step === 3 ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}>3. Wage & Confirm</span>
+            <span className={`px-2 py-1 rounded ${step === 2 ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}>2. Assignment & Wage</span>
           </div>
 
           {step === 1 && (
@@ -423,8 +438,7 @@ export default function AddEmployeeWizard() {
                 </div>
               )}
 
-              <div className="col-span-2 space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Current Address (optional)</p>
+              <div className="col-span-2 space-y-2">
                 <div>
                   <label className={labelClass}>
                     Current Residential Address (House, Street, Phum, Sangkat, Khan, Province)
@@ -451,158 +465,174 @@ export default function AddEmployeeWizard() {
           )}
 
           {step === 2 && (
-            <div className={`${gridClass} text-xs`}>
-              <div>
-                <label className={labelClass}>Badge No.</label>
-                <input type="text" value={badgeNo} onChange={(e) => setBadgeNo(e.target.value)} maxLength={8} className={`${inputClass} font-mono`} placeholder="14412099" required />
-              </div>
-              <div>
-                <label className={labelClass}>Join Date</label>
-                <DateInput value={joinDate} onChange={(e) => setJoinDate(e.target.value)} className={`${inputClass} font-mono`} required />
-              </div>
-              <div>
-                <label className={labelClass}>Plant</label>
-                <select
-                  value={effectivePlantId}
-                  onChange={(e) => {
-                    setPlantId(e.target.value);
-                    setLineId("");
-                  }}
-                  className={inputClass}
-                >
-                  {(plants ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Department</label>
-                <select
-                  value={effectiveDepartmentId}
-                  onChange={(e) => {
-                    setDepartmentId(e.target.value);
-                    setLineId("");
-                  }}
-                  className={inputClass}
-                >
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>{d.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Production Line (optional)</label>
-                <select value={effectiveLineId} onChange={(e) => setLineId(e.target.value)} className={inputClass}>
-                  <option value="">— None —</option>
-                  {(productionLines ?? []).map((l) => (
-                    <option key={l.id} value={l.id}>{l.name} ({l.code})</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Position (optional)</label>
-                <select value={positionId} onChange={(e) => setPositionId(e.target.value)} className={inputClass}>
-                  <option value="">— None —</option>
-                  {(positions ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Grade (optional)</label>
-                <select value={gradeId} onChange={(e) => setGradeId(e.target.value)} className={inputClass}>
-                  <option value="">— None —</option>
-                  {(grades ?? []).map((g) => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Skill (optional)</label>
-                <select value={skillId} onChange={(e) => setSkillId(e.target.value)} className={inputClass}>
-                  <option value="">— None —</option>
-                  {(skills ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Shift (optional)</label>
-                <select value={shiftId} onChange={(e) => setShiftId(e.target.value)} className={inputClass}>
-                  <option value="">— None —</option>
-                  {(shiftTypes ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Employment Contract Type</label>
-                <select value={employmentContractId} onChange={(e) => setEmploymentContractId(e.target.value)} className={inputClass}>
-                  {EMPLOYMENT_CONTRACT_OPTIONS.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="space-y-3 text-xs bg-slate-50 dark:bg-slate-950 p-4 rounded border border-slate-200 dark:border-slate-800">
-              <h4 className="font-semibold text-slate-900 dark:text-slate-200">Review Onboarding Summary & Live Code Preview</h4>
+            <div className="space-y-4 text-xs">
               <div className={gridClass}>
                 <div>
-                  <label className={labelClass}>Initial Monthly Basic Wage</label>
-                  <NumericInput
-                    value={basicWage}
-                    onChange={(val) => setBasicWage(val)}
-                    className={`${inputClass} font-mono`}
-                    required
-                  />
+                  <label className={labelClass}>Badge No.</label>
+                  <input type="text" value={badgeNo} onChange={(e) => setBadgeNo(e.target.value)} maxLength={8} className={`${inputClass} font-mono`} placeholder="14412099" required />
                 </div>
                 <div>
-                  <label className={labelClass}>Overtime Basic Wage — Monthly (optional)</label>
-                  <NumericInput
-                    value={overtimeWage}
-                    onChange={(val) => setOvertimeWage(val)}
-                    className={`${inputClass} font-mono`}
-                  />
+                  <label className={labelClass}>Join Date</label>
+                  <DateInput value={joinDate} onChange={(e) => setJoinDate(e.target.value)} className={`${inputClass} font-mono`} required />
                 </div>
                 <div>
-                  <label className={labelClass}>Position Bonus (from master)</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={positionId ? positionBonusPreview.toLocaleString() : "—"}
-                    className={`${inputClass} font-mono bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400`}
-                  />
+                  <label className={labelClass}>Plant</label>
+                  <select
+                    value={effectivePlantId}
+                    onChange={(e) => {
+                      setPlantId(e.target.value);
+                      setLineId("");
+                    }}
+                    className={inputClass}
+                  >
+                    {(plants ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className={labelClass}>Skill Bonus (from master)</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={skillId ? skillBonusPreview.toLocaleString() : "—"}
-                    className={`${inputClass} font-mono bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400`}
-                  />
+                  <label className={labelClass}>Department</label>
+                  <select
+                    value={departmentId}
+                    onChange={(e) => {
+                      setDepartmentId(e.target.value);
+                      setLineId("");
+                    }}
+                    className={inputClass}
+                  >
+                    <option value="">— Select —</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>{d.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Production Line (optional)</label>
+                  <select
+                    value={effectiveLineId}
+                    onChange={(e) => setLineId(e.target.value)}
+                    className={`${inputClass} disabled:opacity-60 disabled:cursor-not-allowed`}
+                    disabled={!departmentId}
+                  >
+                    <option value="">{departmentId ? "— None —" : "Select a department first"}</option>
+                    {(productionLines ?? []).map((l) => (
+                      <option key={l.id} value={l.id}>{l.name} ({l.code})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Position (optional)</label>
+                  <select value={positionId} onChange={(e) => setPositionId(e.target.value)} className={inputClass}>
+                    <option value="">— None —</option>
+                    {(positions ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Grade (optional)</label>
+                  <select value={gradeId} onChange={(e) => handleGradeChange(e.target.value)} className={inputClass}>
+                    <option value="">— None —</option>
+                    {(grades ?? []).map((g) => (
+                      <option key={g.id} value={g.id}>{g.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Skill (optional)</label>
+                  <select value={skillId} onChange={(e) => setSkillId(e.target.value)} className={inputClass}>
+                    <option value="">— None —</option>
+                    {(skills ?? []).map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Shift (optional)</label>
+                  <select value={shiftId} onChange={(e) => setShiftId(e.target.value)} className={inputClass}>
+                    <option value="">— None —</option>
+                    {(shifts ?? []).map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ""}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Employment Contract Type</label>
+                  <select value={employmentContractId} onChange={(e) => setEmploymentContractId(e.target.value)} className={inputClass}>
+                    {EMPLOYMENT_CONTRACT_OPTIONS.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
-              <div className="p-2.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 rounded flex items-center justify-between font-mono">
-                <span className="text-slate-600 dark:text-slate-400">Live Computed Badge Code Preview ({codeConfig?.scheme ?? "…"}):</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">{previewCode ?? "Loading…"}</span>
-              </div>
-              <p className="text-slate-800 dark:text-slate-200"><strong>Name:</strong> {lastName} {firstName}{preferredName ? ` (${preferredName})` : ""}</p>
-              <p className="text-slate-800 dark:text-slate-200"><strong>Badge No:</strong> {badgeNo}</p>
-              <p className="text-slate-800 dark:text-slate-200"><strong>Contract Type:</strong> {EMPLOYMENT_CONTRACT_OPTIONS.find((c) => c.id === employmentContractId)?.label}</p>
-              <p className="text-slate-800 dark:text-slate-200"><strong>Initial Monthly Wage:</strong> {basicWage.toLocaleString()}</p>
-              {overtimeWage > 0 && (
-                <p className="text-slate-800 dark:text-slate-200"><strong>Overtime Basic Wage (Monthly):</strong> {overtimeWage.toLocaleString()}</p>
-              )}
 
-              {createEmployee.isError && (
-                <p className="text-xs text-rose-500 dark:text-rose-400">
-                  {createEmployee.error instanceof Error ? createEmployee.error.message : "Failed to create employee."}
-                </p>
-              )}
+              <div className="space-y-3 bg-slate-50 dark:bg-slate-950 p-4 rounded border border-slate-200 dark:border-slate-800">
+                <h4 className="font-semibold text-slate-900 dark:text-slate-200">Wage & Onboarding Summary</h4>
+                <div className={gridClass}>
+                  <div>
+                    <label className={labelClass}>Initial Monthly Basic Wage</label>
+                    <NumericInput
+                      value={basicWage}
+                      onChange={(val) => setBasicWage(val)}
+                      className={`${inputClass} font-mono`}
+                      required
+                    />
+                    {selectedGrade?.default_basic_wage_monthly != null && (
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Grade default: {selectedGrade.default_basic_wage_monthly.toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className={labelClass}>Overtime Basic Wage — Monthly (optional)</label>
+                    <NumericInput
+                      value={overtimeWage}
+                      onChange={(val) => setOvertimeWage(val)}
+                      className={`${inputClass} font-mono`}
+                    />
+                    {selectedGrade?.default_overtime_basic_wage_monthly != null && (
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Grade default: {selectedGrade.default_overtime_basic_wage_monthly.toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className={labelClass}>Position Bonus (from master)</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={positionId ? positionBonusPreview.toLocaleString() : "—"}
+                      className={`${inputClass} font-mono bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400`}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Skill Bonus (from master)</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={skillId ? skillBonusPreview.toLocaleString() : "—"}
+                      className={`${inputClass} font-mono bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400`}
+                    />
+                  </div>
+                </div>
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 rounded flex items-center justify-between font-mono">
+                  <span className="text-slate-600 dark:text-slate-400">Live Computed Badge Code Preview ({codeConfig?.scheme ?? "…"}):</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">{previewCode ?? "Loading…"}</span>
+                </div>
+                <p className="text-slate-800 dark:text-slate-200"><strong>Name:</strong> {lastName} {firstName}{preferredName ? ` (${preferredName})` : ""}</p>
+                <p className="text-slate-800 dark:text-slate-200"><strong>Badge No:</strong> {badgeNo}</p>
+                <p className="text-slate-800 dark:text-slate-200"><strong>Contract Type:</strong> {EMPLOYMENT_CONTRACT_OPTIONS.find((c) => c.id === employmentContractId)?.label}</p>
+                <p className="text-slate-800 dark:text-slate-200"><strong>Initial Monthly Wage:</strong> {basicWage.toLocaleString()}</p>
+                {overtimeWage > 0 && (
+                  <p className="text-slate-800 dark:text-slate-200"><strong>Overtime Basic Wage (Monthly):</strong> {overtimeWage.toLocaleString()}</p>
+                )}
+
+                {createEmployee.isError && (
+                  <p className="text-xs text-rose-500 dark:text-rose-400">
+                    {createEmployee.error instanceof Error ? createEmployee.error.message : "Failed to create employee."}
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -617,10 +647,10 @@ export default function AddEmployeeWizard() {
             </button>
           ) : <div />}
 
-          {step < 3 ? (
+          {step < 2 ? (
             <button
               onClick={() => setStep(step + 1)}
-              disabled={(step === 1 && !canAdvanceStep1) || (step === 2 && !canAdvanceStep2)}
+              disabled={step === 1 && !canAdvanceStep1}
               className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1 shadow-xs transition-colors"
             >
               Next <ChevronRight className="w-3.5 h-3.5" />
@@ -628,7 +658,7 @@ export default function AddEmployeeWizard() {
           ) : (
             <button
               onClick={handleFinish}
-              disabled={createEmployee.isPending}
+              disabled={createEmployee.isPending || !canAdvanceStep2}
               className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-semibold text-xs flex items-center gap-1 shadow-xs transition-colors"
             >
               {createEmployee.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}

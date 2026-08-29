@@ -35,6 +35,16 @@ export interface SkillDTO {
   display_order_no?: number;
 }
 
+export interface ShiftDTO {
+  id: string;
+  name: string;
+  code?: string;
+  working_day_per_month?: number;
+  working_hour_per_day?: number;
+  off_day?: number;
+  is_active?: boolean;
+}
+
 // --- Positions ---
 
 export async function fetchPositions(): Promise<PositionDTO[]> {
@@ -159,4 +169,11 @@ export async function deleteGrade(id: string): Promise<{ id: string }> {
   return apiFetch<{ id: string }>(`/grades/${id}`, {
     method: "DELETE",
   });
+}
+
+// --- Shifts (tbl_shift master catalog) ---
+
+export async function fetchShifts(): Promise<ShiftDTO[]> {
+  const res = await apiFetch<{ data: ShiftDTO[] }>("/shifts");
+  return res.data ?? [];
 }
