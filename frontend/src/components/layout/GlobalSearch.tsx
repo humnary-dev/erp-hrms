@@ -19,6 +19,8 @@ import {
   Boxes,
   Globe,
   GitCommit,
+  BookOpen,
+  CalendarClock,
 } from "lucide-react";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
@@ -28,11 +30,14 @@ import { useEmploymentContractsQuery } from "@/hooks/useEmployeeSubResources";
 import { useNationalitiesQuery } from "@/hooks/useEmployees";
 import { fetchPositions, fetchGrades, fetchSkills } from "@/lib/api/masterData";
 import { fetchProductionLines } from "@/lib/api/lines";
+import { fetchTrainingSessions } from "@/lib/api/training";
+import { useTrainingProgrammesQuery } from "@/hooks/useTraining";
+import { formatLabel } from "@/lib/formatters";
 import { DepartmentTreeNodeDTO } from "@/lib/api/types";
 
 interface SearchResultItem {
   id: string;
-  category: "Employee" | "Department" | "Plant" | "Master Data" | "Policy Setting";
+  category: "Employee" | "Department" | "Plant" | "Master Data" | "Policy Setting" | "Training";
   title: string;
   subtitle: string;
   code?: string;
@@ -119,6 +124,23 @@ export default function GlobalSearch() {
     queryKey: ["global-search-lines"],
     queryFn: () => fetchProductionLines(),
     staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: trainingProgrammes } = useTrainingProgrammesQuery();
+
+  const { data: trainingSessionResults } = useQuery({
+    queryKey: ["global-search-training-sessions", debouncedQuery],
+    queryFn: async () => {
+      if (!debouncedQuery || debouncedQuery.length < 1) return [];
+      const result = await fetchTrainingSessions({
+        search: debouncedQuery,
+        page: 1,
+        page_size: 12,
+      });
+      return result.items;
+    },
+    enabled: debouncedQuery.length >= 1,
+    staleTime: 10 * 1000,
   });
 
   // Keyboard shortcut listener for Cmd+K, Ctrl+K or "/"
@@ -363,7 +385,57 @@ export default function GlobalSearch() {
       });
     }
 
-    // 10. Policy Settings Catalog
+    // 10. Training Programmes
+    if (trainingProgrammes && trainingProgrammes.length > 0) {
+      trainingProgrammes.forEach((prog) => {
+        if (
+          prog.name.toLowerCase().includes(q) ||
+          (prog.category && prog.category.toLowerCase().includes(q))
+        ) {
+          list.push({
+            id: `training-prog-${prog.id}`,
+            category: "Training",
+            title: prog.name,
+            subtitle: prog.category ? `Programme • ${prog.category}` : "Training Programme",
+            icon: BookOpen,
+            action: () => {
+              router.push(`/workforce/training?programmeId=${prog.id}`);
+            },
+          });
+        }
+      });
+    }
+
+    // 11. Training Sessions
+    if (trainingSessionResults && trainingSessionResults.length > 0) {
+      trainingSessionResults.forEach((session) => {
+        const searchable = [
+          session.programme?.name,
+          session.location,
+          session.trainer,
+          session.description,
+          session.status,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        if (!searchable.includes(q)) return;
+
+        list.push({
+          id: `training-session-${session.id}`,
+          category: "Training",
+          title: session.programme?.name ?? "Training Session",
+          subtitle: `${session.session_date} • ${formatLabel(session.status)} • ${session.participant_count} participant${session.participant_count === 1 ? "" : "s"}`,
+          icon: CalendarClock,
+          action: () => {
+            router.push(`/workforce/training?sessionId=${session.id}`);
+          },
+        });
+      });
+    }
+
+    // 12. Policy Settings Catalog
     POLICY_SETTINGS_CATALOG.forEach((pol) => {
       if (
         pol.name.toLowerCase().includes(q) ||
@@ -396,6 +468,8 @@ export default function GlobalSearch() {
     grades,
     skills,
     nationalities,
+    trainingProgrammes,
+    trainingSessionResults,
     router,
     setPolicySettingsOpen,
   ]);
@@ -441,6 +515,8 @@ export default function GlobalSearch() {
         return "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30";
       case "Policy Setting":
         return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30";
+      case "Training":
+        return "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30";
     }
   };
 
@@ -458,7 +534,7 @@ export default function GlobalSearch() {
           setIsOpen(true);
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Search employee (code/name/phone/NSSF/badge), dept, plant, policy... (Press '/' or Cmd+K)"
+        placeholder="Search employee (code/name/phone/NSSF/badge), dept, plant, training, policy... (Press '/' or Cmd+K)"
         className={`w-full bg-slate-100 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-800 rounded-md pl-9 pr-12 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none ${themeConfig.ringFocus} transition-all font-sans`}
       />
 

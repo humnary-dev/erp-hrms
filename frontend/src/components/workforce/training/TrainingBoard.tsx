@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -25,6 +25,7 @@ import { useConfirm } from "@/hooks/useConfirmDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { fetchPositions } from "@/lib/api/masterData";
+import { fetchTrainingSessions } from "@/lib/api/training";
 import { workforceKeys } from "@/lib/api/queryKeys";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { formatLabel } from "@/lib/formatters";
@@ -127,8 +128,23 @@ function formatDateLabel(iso: string): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function openSessionFromDeepLink(
+  session: TrainingSessionListItemDTO,
+  setEditingSession: (s: TrainingSessionListItemDTO | null) => void,
+  setAttendanceSession: (s: TrainingSessionListItemDTO | null) => void
+) {
+  if (session.status === "SCHEDULED") {
+    setEditingSession(session);
+  } else if (session.status === "COMPLETED") {
+    setAttendanceSession(session);
+  }
+}
+
 export default function TrainingBoard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const deepLinkProgrammeId = searchParams.get("programmeId");
+  const deepLinkSessionId = searchParams.get("sessionId");
   const { themeConfig } = useThemeConfig();
   const role = useUserRole();
   const trainingWizardOpen = useWorkforceStore((s) => s.trainingWizardOpen);
@@ -212,6 +228,42 @@ export default function TrainingBoard() {
   });
 
   const programmesQuery = useTrainingProgrammesQuery();
+
+  const deepLinkSessionQuery = useQuery({
+    queryKey: [...workforceKeys.all, "training", "session-lookup", deepLinkSessionId],
+    queryFn: async () => {
+      if (!deepLinkSessionId) return null;
+      let page = 1;
+      while (page <= 20) {
+        const result = await fetchTrainingSessions({ page, page_size: 200 });
+        const found = result.items.find((session) => session.id === deepLinkSessionId);
+        if (found) return found;
+        if (!result.meta || page >= result.meta.total_pages) return null;
+        page += 1;
+      }
+      return null;
+    },
+    enabled: Boolean(deepLinkSessionId),
+    staleTime: 0,
+  });
+
+  // Deep-link from global search (?programmeId= / ?sessionId=)
+  useEffect(() => {
+    if (deepLinkProgrammeId) {
+      setProgrammeId(deepLinkProgrammeId);
+      setPage(1);
+    }
+  }, [deepLinkProgrammeId]);
+
+  useEffect(() => {
+    const session = deepLinkSessionQuery.data;
+    if (!session) return;
+    if (session.programme?.id) {
+      setProgrammeId(session.programme.id);
+      setPage(1);
+    }
+    openSessionFromDeepLink(session, setEditingSession, setAttendanceSession);
+  }, [deepLinkSessionQuery.data]);
 
   const positionsQuery = useQuery({
     queryKey: [...workforceKeys.all, "master", "positions"],
