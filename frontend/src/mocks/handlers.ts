@@ -446,8 +446,15 @@ export const handlers = [
     return ok({ data: [{ emp_code: emp.empCode, valid_from: emp.joinDate, change_reason: "INITIAL_ASSIGN" }] });
   }),
 
-  http.get(`${BASE}/employees/:id/audit-log`, ({ params }) => {
-    const entries = workforceDb.employeeAuditLog(params.id as string);
+  http.get(`${BASE}/employees/:id/audit-log`, ({ params, request }) => {
+    const url = new URL(request.url);
+    const action = url.searchParams.get("action") ?? "";
+    const fromDate = url.searchParams.get("from_date") ?? "";
+    const toDate = url.searchParams.get("to_date") ?? "";
+    let entries = workforceDb.employeeAuditLog(params.id as string);
+    if (action) entries = entries.filter((e) => e.action === action);
+    if (fromDate) entries = entries.filter((e) => e.changed_at.slice(0, 10) >= fromDate);
+    if (toDate) entries = entries.filter((e) => e.changed_at.slice(0, 10) <= toDate);
     return ok({ data: entries, meta: { page: 1, page_size: entries.length, total: entries.length, total_pages: 1 } });
   }),
 

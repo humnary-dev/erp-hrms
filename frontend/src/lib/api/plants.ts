@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { PlantChildTaxDependentPutPayload, PlantChildTaxDependentSettingDTO } from "./types";
 
 export interface RefBriefDTO {
   id: string;
@@ -230,4 +231,20 @@ export interface PlantNbcExchangeRateDTO {
 export async function fetchPlantNbcExchangeRate(plantId: string): Promise<PlantNbcExchangeRateDTO> {
   const targetId = normalizePlantId(plantId);
   return apiFetch<PlantNbcExchangeRateDTO>(`/plants/${targetId}/payroll-currency/nbc-rate`);
+}
+
+export async function fetchPlantChildTaxDependentSetting(plantId: string): Promise<PlantChildTaxDependentSettingDTO> {
+  const targetId = normalizePlantId(plantId);
+  return apiFetch<PlantChildTaxDependentSettingDTO>(`/plants/${targetId}/child-tax-dependent`);
+}
+
+export async function updatePlantChildTaxDependentSetting(
+  plantId: string,
+  payload: PlantChildTaxDependentPutPayload
+): Promise<PlantChildTaxDependentSettingDTO> {
+  const targetId = normalizePlantId(plantId);
+  return apiFetch<PlantChildTaxDependentSettingDTO>(`/plants/${targetId}/child-tax-dependent`, {
+    method: "PUT",
+    body: payload,
+  });
 }

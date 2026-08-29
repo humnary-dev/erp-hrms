@@ -55,11 +55,12 @@ type ContractExpiringItem struct {
 }
 
 type ContractExpiringListReq struct {
-	g.Meta       `path:"/contracts/expiring" method:"get" tags:"Contract Lifecycle" summary:"List expiring contracts"`
-	WithinDays   int    `json:"within_days" in:"query"` // 0 = fall back to profile_setting.contract_expiry_alert_days
-	PlantID      string `json:"plant_id" in:"query"`
-	DepartmentID string `json:"department_id" in:"query"`
-	UrgencyTier  string `json:"urgency_tier" in:"query"`
+	g.Meta           `path:"/contracts/expiring" method:"get" tags:"Contract Lifecycle" summary:"List expiring contracts"`
+	WithinDays       int    `json:"within_days" in:"query"` // 0 = fall back to profile_setting.contract_expiry_alert_days
+	PlantID          string `json:"plant_id" in:"query"`
+	DepartmentID     string `json:"department_id" in:"query"`
+	UrgencyTier      string `json:"urgency_tier" in:"query"`
+	ContractTypeCode string `json:"contract_type_code" in:"query"`
 }
 
 type ContractExpiringListRes struct {

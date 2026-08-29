@@ -327,6 +327,13 @@ func (s *employeeRegistryService) Create(ctx context.Context, req *v1.EmployeeCr
 			return err
 		}
 
+		if req.PlantID != "" {
+			if err := notify.DispatchPlant(ctx, req.PlantID, consts.PlantNotificationEmployeeCreated,
+				"New employee registered", gen.EmpCode+" — "+req.FullName, id); err != nil {
+				return err
+			}
+		}
+
 		result = v1.EmployeeCreateRes{ID: id, EmpCode: gen.EmpCode}
 		return nil
 	})
@@ -414,6 +421,7 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 		setIfPresent(patch, newValues, "education_degree", req.EducationDegree)
 		setIfPresent(patch, newValues, "education_field_of_study", req.EducationFieldOfStudy)
 		setIfPresent(patch, newValues, "education_graduation_date", req.EducationGraduationDate)
+		setIfPresent(patch, newValues, "join_date", req.JoinDate)
 		if req.IsNonExpat != nil {
 			patch["is_non_expat"] = *req.IsNonExpat
 			newValues["is_non_expat"] = *req.IsNonExpat
@@ -455,8 +463,26 @@ func (s *employeeRegistryService) Patch(ctx context.Context, req *v1.EmployeePat
 			return err
 		}
 
-		return notify.Dispatch(ctx, consts.EventEmployeeUpdated, "Employee profile updated",
-			fmt.Sprintf("%d field(s) changed", len(changedFields)), req.ID)
+		if err := notify.Dispatch(ctx, consts.EventEmployeeUpdated, "Employee profile updated",
+			fmt.Sprintf("%d field(s) changed", len(changedFields)), req.ID); err != nil {
+			return err
+		}
+
+		if req.JoinDate != nil {
+			oldJoin := before["join_date"].String()
+			newJoin := *req.JoinDate
+			if oldJoin != newJoin {
+				plantID := before["plant_id"].String()
+				if plantID != "" {
+					if err := notify.DispatchPlant(ctx, plantID, consts.PlantNotificationEmployeeJoinDateChanged,
+						"Join date changed", oldJoin+" → "+newJoin, req.ID); err != nil {
+						return err
+					}
+				}
+			}
+		}
+
+		return nil
 	})
 	if err != nil {
 		return nil, err

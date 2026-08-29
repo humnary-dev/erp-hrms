@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Calendar,
@@ -110,14 +111,20 @@ function formatDateLabel(iso: string): string {
 export default function TerminationBoard() {
   const { themeConfig } = useThemeConfig();
   const role = useUserRole();
+  const searchParams = useSearchParams();
+  const deepLinkPeriod = searchParams.get("period");
+  const deepLinkFrom = searchParams.get("termination_from") || "";
+  const deepLinkTo = searchParams.get("termination_to") || "";
   const canReinstate = hasPermission(role, "employees:reinstate");
   const canExport = hasPermission(role, "terminations:export");
   const canReport = hasPermission(role, "terminations:report");
 
   const [typeFilter, setTypeFilter] = useState("");
-  const [periodFilter, setPeriodFilter] = useState<PeriodBucket>("ALL");
-  const [customDateFrom, setCustomDateFrom] = useState("");
-  const [customDateTo, setCustomDateTo] = useState("");
+  const [periodFilter, setPeriodFilter] = useState<PeriodBucket>(
+    deepLinkPeriod === "custom" || deepLinkFrom || deepLinkTo ? "custom" : "ALL"
+  );
+  const [customDateFrom, setCustomDateFrom] = useState(deepLinkFrom);
+  const [customDateTo, setCustomDateTo] = useState(deepLinkTo);
   const [withoutNotice, setWithoutNotice] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);

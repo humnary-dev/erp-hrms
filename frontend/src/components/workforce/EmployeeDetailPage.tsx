@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   UserX,
@@ -21,7 +22,7 @@ import { useEmployeeQuery } from "@/hooks/useEmployee";
 import { useWorkforceStore } from "@/store/useWorkforceStore";
 import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
-import { hasPermission } from "@/lib/rbac";
+import { hasPermission, canViewEmployeeAuditLog } from "@/lib/rbac";
 import EmployeePhotoAvatar from "./EmployeePhotoAvatar";
 import PersonalPiiTab from "./tabs/PersonalPiiTab";
 import FamilyMembersTab from "./tabs/FamilyMembersTab";
@@ -33,11 +34,13 @@ import DisciplinaryRecordsTab from "./tabs/DisciplinaryRecordsTab";
 import DocumentVaultTab from "./tabs/DocumentVaultTab";
 import ExperienceHistoryTab from "./tabs/ExperienceHistoryTab";
 import EmployeeUnionsTab from "./tabs/EmployeeUnionsTab";
+import AuditTrailTab from "./tabs/AuditTrailTab";
 import TerminateModal from "./modals/TerminateModal";
 import ReinstateModal from "./modals/ReinstateModal";
 import PiiErasureModal from "./modals/PiiErasureModal";
+import OverflowTabBar from "@/components/ui/OverflowTabBar";
 
-const TABS = [
+const BASE_TABS: { id: string; label: string }[] = [
   { id: "pii", label: "1. Personal & PII" },
   { id: "contract", label: "2. Contract History" },
   { id: "comp", label: "3. Position & Comp" },
@@ -49,6 +52,8 @@ const TABS = [
   { id: "experience", label: "9. Experience History" },
   { id: "union", label: "10. Union Membership" },
 ];
+
+const VALID_TAB_IDS = new Set(BASE_TABS.map((tab) => tab.id).concat(["audit"]));
 
 function calculateAge(dobStr?: string): { age: string; rawDob: string } {
   if (!dobStr) return { age: "—", rawDob: "—" };
@@ -91,11 +96,29 @@ function formatTenure(joinDateStr?: string): { joinFormatted: string; tenure: st
  */
 export default function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tDetail = useTranslations("workforce.employeeDetail");
   const { setTerminateModalOpen, setReinstateModalOpen, setErasureModalOpen } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
   const [activeTab, setActiveTab] = useState("pii");
 
   const role = useUserRole();
+  const canViewAudit = canViewEmployeeAuditLog(role);
+  const tabs = useMemo(() => {
+    const items = [...BASE_TABS];
+    if (canViewAudit) {
+      items.push({ id: "audit", label: tDetail("tabs.auditTrail") });
+    }
+    return items;
+  }, [canViewAudit, tDetail]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (!tabParam || !VALID_TAB_IDS.has(tabParam)) return;
+    if (tabParam === "audit" && !canViewAudit) return;
+    setActiveTab(tabParam);
+  }, [searchParams, canViewAudit]);
+
   const { data: employee, isLoading, isError, error } = useEmployeeQuery(employeeId);
 
   const canTerminate = hasPermission(role, "employees:terminate");
@@ -399,12 +422,16 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2 overflow-x-auto">
-          {TABS.map((tab) => {
+        <OverflowTabBar
+          className="border-t border-b border-slate-200 bg-slate-50 px-2 dark:border-slate-800 dark:bg-slate-900"
+          items={tabs}
+          getKey={(tab) => tab.id}
+          isItemActive={(tab) => activeTab === tab.id}
+          moreButtonClassName="border-b-2 border-transparent"
+          renderItem={(tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
-                key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
                   isActive
@@ -415,8 +442,26 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
                 {tab.label}
               </button>
             );
-          })}
-        </div>
+          }}
+          renderOverflowItem={(tab, close) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  close();
+                }}
+                className={`block w-full px-3 py-2 text-left text-xs font-semibold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? `${themeConfig.textAccent} bg-slate-50 dark:bg-slate-800/60`
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          }}
+        />
 
         {/* Tab Content */}
         <div className="p-5 sm:p-6">
@@ -430,6 +475,7 @@ export default function EmployeeDetailPage({ employeeId }: { employeeId: string 
           {activeTab === "docs" && <DocumentVaultTab employee={employee} />}
           {activeTab === "experience" && <ExperienceHistoryTab employee={employee} />}
           {activeTab === "union" && <EmployeeUnionsTab employee={employee} />}
+          {activeTab === "audit" && canViewAudit && <AuditTrailTab employee={employee} />}
         </div>
       </div>
 

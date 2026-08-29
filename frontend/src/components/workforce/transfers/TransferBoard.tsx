@@ -13,6 +13,7 @@ import {
   Printer,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
@@ -26,8 +27,10 @@ import { useThemeConfig } from "@/hooks/useThemeConfig";
 import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
-
-type PeriodBucket = "ALL" | "this_month" | "last_month" | "last_15_days" | "custom";
+import TransferFilterModal, {
+  type TransferFilterValues,
+  type PeriodBucket,
+} from "./TransferFilterModal";
 
 const EXPORT_REASONS = [
   { value: "ROUTINE_AUDIT", label: "Routine Internal / External HR Audit" },
@@ -86,10 +89,13 @@ export default function TransferBoard() {
   const [periodFilter, setPeriodFilter] = useState<PeriodBucket>("ALL");
   const [customDateFrom, setCustomDateFrom] = useState("");
   const [customDateTo, setCustomDateTo] = useState("");
+  const [sourceDepartmentId, setSourceDepartmentId] = useState("");
+  const [sourceLineId, setSourceLineId] = useState("");
   const [targetDepartmentId, setTargetDepartmentId] = useState("");
   const [targetLineId, setTargetLineId] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [exportReason, setExportReason] = useState("ROUTINE_AUDIT");
@@ -107,12 +113,19 @@ export default function TransferBoard() {
   const { data: deptTree } = useDepartmentTreeQuery();
   const flatDepts = useMemo(() => (deptTree ? flattenDepartmentTree(deptTree) : []), [deptTree]);
 
-  const linesQuery = useQuery({
-    queryKey: ["workforce", "org", "lines", targetDepartmentId],
+  const sourceLinesQuery = useQuery({
+    queryKey: ["workforce", "org", "lines", "source", sourceDepartmentId],
+    queryFn: () => fetchProductionLines(undefined, sourceDepartmentId || undefined),
+    enabled: sourceDepartmentId !== "",
+  });
+  const sourceLines = sourceDepartmentId ? sourceLinesQuery.data ?? [] : [];
+
+  const targetLinesQuery = useQuery({
+    queryKey: ["workforce", "org", "lines", "target", targetDepartmentId],
     queryFn: () => fetchProductionLines(undefined, targetDepartmentId || undefined),
     enabled: targetDepartmentId !== "",
   });
-  const lines = targetDepartmentId ? linesQuery.data ?? [] : [];
+  const targetLines = targetDepartmentId ? targetLinesQuery.data ?? [] : [];
 
   const periodRange = useMemo(
     () => transferPeriodToRange(periodFilter, customDateFrom, customDateTo),
@@ -122,11 +135,13 @@ export default function TransferBoard() {
   const filterPayload = useMemo(
     () => ({
       search: search || undefined,
+      from_department_id: sourceDepartmentId || undefined,
+      from_line_id: sourceLineId || undefined,
       target_department_id: targetDepartmentId || undefined,
       target_line_id: targetLineId || undefined,
       ...periodRange,
     }),
-    [search, targetDepartmentId, targetLineId, periodRange]
+    [search, sourceDepartmentId, sourceLineId, targetDepartmentId, targetLineId, periodRange]
   );
 
   const transfersQuery = useTransfersQuery({
@@ -148,6 +163,35 @@ export default function TransferBoard() {
     if (to) return `Until ${formatDateLabel(to)}`;
     return null;
   }, [periodRange]);
+
+  const activeFiltersCount =
+    (sourceDepartmentId !== "" ? 1 : 0) +
+    (sourceLineId !== "" ? 1 : 0) +
+    (targetDepartmentId !== "" ? 1 : 0) +
+    (targetLineId !== "" ? 1 : 0) +
+    (periodFilter !== "ALL" ? 1 : 0);
+
+  const handleFilterChange = (patch: Partial<TransferFilterValues>) => {
+    if ("sourceDepartmentId" in patch) setSourceDepartmentId(patch.sourceDepartmentId ?? "");
+    if ("sourceLineId" in patch) setSourceLineId(patch.sourceLineId ?? "");
+    if ("targetDepartmentId" in patch) setTargetDepartmentId(patch.targetDepartmentId ?? "");
+    if ("targetLineId" in patch) setTargetLineId(patch.targetLineId ?? "");
+    if ("periodFilter" in patch) setPeriodFilter(patch.periodFilter ?? "ALL");
+    if ("customDateFrom" in patch) setCustomDateFrom(patch.customDateFrom ?? "");
+    if ("customDateTo" in patch) setCustomDateTo(patch.customDateTo ?? "");
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setSourceDepartmentId("");
+    setSourceLineId("");
+    setTargetDepartmentId("");
+    setTargetLineId("");
+    setPeriodFilter("ALL");
+    setCustomDateFrom("");
+    setCustomDateTo("");
+    setPage(1);
+  };
 
   const handleExport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,7 +308,7 @@ export default function TransferBoard() {
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative w-[30%] min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             <input
               type="search"
@@ -278,80 +322,35 @@ export default function TransferBoard() {
             />
           </div>
 
-          <select
-            value={targetDepartmentId}
-            onChange={(e) => {
-              setTargetDepartmentId(e.target.value);
-              setTargetLineId("");
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
+          <button
+            type="button"
+            onClick={() => setIsFilterModalOpen(true)}
+            className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition-colors ${
+              activeFiltersCount > 0
+                ? `${themeConfig.bgSoft} ${themeConfig.borderAccent} ${themeConfig.textAccent}`
+                : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
           >
-            <option value="">Any target department</option>
-            {flatDepts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Filters</span>
+            {activeFiltersCount > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${themeConfig.bgButton} text-white`}
+              >
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
 
-          <select
-            value={targetLineId}
-            onChange={(e) => {
-              setTargetLineId(e.target.value);
-              setPage(1);
-            }}
-            disabled={!targetDepartmentId || linesQuery.isFetching}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100 disabled:opacity-50"
-          >
-            <option value="">Any target line</option>
-            {lines.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={periodFilter}
-            onChange={(e) => {
-              setPeriodFilter(e.target.value as PeriodBucket);
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
-          >
-            <option value="ALL">All periods</option>
-            <option value="this_month">This month</option>
-            <option value="last_month">Last month</option>
-            <option value="last_15_days">Last 15 days</option>
-            <option value="custom">Custom date range</option>
-          </select>
-
-          {periodFilter === "custom" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                value={customDateFrom}
-                onChange={(e) => {
-                  setCustomDateFrom(e.target.value);
-                  setPage(1);
-                }}
-                className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
-                aria-label="Transfer date from"
-              />
-              <span className="text-xs text-slate-400">to</span>
-              <input
-                type="date"
-                value={customDateTo}
-                min={customDateFrom || undefined}
-                onChange={(e) => {
-                  setCustomDateTo(e.target.value);
-                  setPage(1);
-                }}
-                className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
-                aria-label="Transfer date to"
-              />
-            </div>
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 px-2 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 transition-colors"
+            >
+              <X className="w-3 h-3" />
+              Reset Filters ({activeFiltersCount})
+            </button>
           )}
 
           {dateRangeSummary && (
@@ -534,6 +533,27 @@ export default function TransferBoard() {
           </div>
         </div>
       )}
+
+      <TransferFilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        filters={{
+          sourceDepartmentId,
+          sourceLineId,
+          targetDepartmentId,
+          targetLineId,
+          periodFilter,
+          customDateFrom,
+          customDateTo,
+        }}
+        onChange={handleFilterChange}
+        onReset={handleResetFilters}
+        flatDepts={flatDepts}
+        sourceLines={sourceLines}
+        sourceLinesLoading={sourceLinesQuery.isFetching}
+        targetLines={targetLines}
+        targetLinesLoading={targetLinesQuery.isFetching}
+      />
 
       <PdfViewerModal
         isOpen={pdfModal.isOpen}

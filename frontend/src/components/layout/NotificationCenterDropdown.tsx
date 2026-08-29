@@ -22,9 +22,11 @@ import {
   useNotificationsQuery,
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
+  useNotificationSummaryQuery,
 } from "@/hooks/useNotifications";
 import { NotificationItemDTO } from "@/lib/api/types";
 import { useUserRole } from "@/hooks/useUserRole";
+import { canViewEmployeeAuditLog } from "@/lib/rbac";
 
 interface NotificationCenterDropdownProps {
   onOpenRulesModal?: () => void;
@@ -90,9 +92,11 @@ export default function NotificationCenterDropdown({
 
   const markReadMutation = useMarkNotificationReadMutation();
   const markAllReadMutation = useMarkAllNotificationsReadMutation();
+  const { data: summaryData } = useNotificationSummaryQuery();
 
   const notifications = data?.items || [];
   const unreadCount = data?.unread_count || 0;
+  const summaryItems = summaryData?.items || [];
 
   // Close on outside click
   useEffect(() => {
@@ -115,8 +119,17 @@ export default function NotificationCenterDropdown({
     }
     if (item.aggregate_id) {
       setIsOpen(false);
-      router.push(`/workforce/employees/${item.aggregate_id}`);
+      let url = `/workforce/employees/${item.aggregate_id}`;
+      if (item.event_name === "EMPLOYEE_UPDATED" && canViewEmployeeAuditLog(role)) {
+        url += "?tab=audit";
+      }
+      router.push(url);
     }
+  };
+
+  const handleSummaryClick = (path: string, query?: string) => {
+    setIsOpen(false);
+    router.push(query ? `${path}?${query}` : path);
   };
 
   const handleMarkAllRead = () => {
@@ -187,6 +200,24 @@ export default function NotificationCenterDropdown({
               )}
             </div>
           </div>
+
+          {summaryItems.length > 0 && (
+            <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-900 space-y-1.5">
+              <p className="text-[10px] font-mono uppercase text-slate-400 tracking-wide">Qualifying items</p>
+              <div className="flex flex-wrap gap-1.5">
+                {summaryItems.map((item) => (
+                  <button
+                    key={item.notification_type}
+                    type="button"
+                    onClick={() => handleSummaryClick(item.deep_link_path, item.deep_link_query)}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                  >
+                    {item.label} ({item.count})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Filter Tabs */}
           <div className="px-3 pt-2 pb-1 border-b border-slate-100 dark:border-slate-900 flex items-center gap-2 text-xs">

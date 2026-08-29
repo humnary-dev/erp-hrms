@@ -8,6 +8,7 @@ import {
   fetchDisciplinaryRecords,
   fetchDocuments,
   fetchEmployeeAuditLog,
+  type EmployeeAuditLogQuery,
   fetchEmployeeFamily,
   fetchEmployeeJobHistory,
   fetchEmployeePaymentSettings,
@@ -173,10 +174,10 @@ export function useEmployeeCodeHistoryQuery(employeeId: string | null) {
   });
 }
 
-export function useEmployeeAuditLogQuery(employeeId: string | null) {
+export function useEmployeeAuditLogQuery(employeeId: string | null, filters?: EmployeeAuditLogQuery) {
   return useQuery({
-    queryKey: workforceKeys.employeeAuditLog(employeeId ?? ""),
-    queryFn: () => fetchEmployeeAuditLog(employeeId as string),
+    queryKey: workforceKeys.employeeAuditLog(employeeId ?? "", filters),
+    queryFn: () => fetchEmployeeAuditLog(employeeId as string, filters),
     enabled: employeeId !== null,
     staleTime: 30 * 1000,
   });

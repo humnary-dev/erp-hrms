@@ -47,3 +47,7 @@ export async function saveNotificationRules(payload: SaveNotificationRulesReques
   });
   return res.success;
 }
+
+export async function fetchNotificationSummary(): Promise<import("./types").NotificationSummaryResponse> {
+  return apiFetch<import("./types").NotificationSummaryResponse>("/notifications/summary");
+}

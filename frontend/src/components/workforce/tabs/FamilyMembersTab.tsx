@@ -33,7 +33,9 @@ import { EmployeeFamilyMemberDTO, CreateFamilyMemberRequest } from "@/lib/api/ty
 import Modal from "@/components/ui/Modal";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { isValidPhone } from "@/lib/phone";
-import { EnglishTag } from "@/i18n/EnglishTag";
+import { calculateFamilyMemberAge, childExceedsTaxDependentCutoff, DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE } from "@/lib/familyAge";
+import { fetchPlantChildTaxDependentSetting } from "@/lib/api/plants";
+import { useQuery } from "@tanstack/react-query";
 
 // Family types powered by i18n — use getFamilyTypes(t, showEnglishTag)
 function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { value: "FATHER" | "MOTHER" | "SPOUSE" | "CHILD"; label: string; icon: React.ComponentType<{ className?: string }> }[] {
@@ -46,18 +48,7 @@ function getFamilyTypes(t: (key: string) => string, showEnglishTag: boolean): { 
   ];
 }
 
-function calculateChildAge(dobStr?: string): number | null {
-  if (!dobStr) return null;
-  const dob = new Date(dobStr);
-  if (isNaN(dob.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-    age--;
-  }
-  return age;
-}
+import { EnglishTag } from "@/i18n/EnglishTag";
 
 const inputCls =
   "w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md p-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 transition-colors";
@@ -75,6 +66,12 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
   const canEdit = hasPermission(role, "employees:edit") && employee.status !== "TERMINATED";
 
   const { data: familyMembers, isLoading, isError, error } = useEmployeeFamilyQuery(employee.id);
+  const plantMaxAgeQuery = useQuery({
+    queryKey: ["plant-child-tax-dependent", employee.plantId],
+    queryFn: () => fetchPlantChildTaxDependentSetting(employee.plantId!),
+    enabled: Boolean(employee.plantId),
+  });
+  const taxDependentMaxAge = plantMaxAgeQuery.data?.max_age ?? DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE;
   const createMutation = useCreateFamilyMemberMutation();
   const patchMutation = usePatchFamilyMemberMutation();
   const deleteMutation = useDeleteFamilyMemberMutation();
@@ -348,7 +345,13 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
               {members.map((member) => {
                 const typeConfig = familyTypes.find((t) => t.value === member.family_type) || familyTypes[0];
                 const TypeIcon = typeConfig.icon;
-                const childAge = member.family_type === "CHILD" ? calculateChildAge(member.date_of_birth) : null;
+                const childAge = member.family_type === "CHILD" ? calculateFamilyMemberAge(member.date_of_birth) : null;
+                const exceedsCutoff = childExceedsTaxDependentCutoff(
+                  member.family_type,
+                  member.is_tax_dependent,
+                  member.date_of_birth,
+                  taxDependentMaxAge
+                );
                 const isDeleting = deletingId === member.id;
 
                 if (isDeleting) {
@@ -468,10 +471,18 @@ export default function FamilyMembersTab({ employee }: { employee: Employee }) {
                     {/* Tax Relief Status */}
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       {member.is_tax_dependent ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>{tFamily("eligibleTaxDependent")}</span>
-                        </span>
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>{tFamily("eligibleTaxDependent")}</span>
+                          </span>
+                          {exceedsCutoff && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-semibold">
+                              <AlertCircle className="w-3 h-3" />
+                              <span>{tFamily("exceedsAgeCutoffWarning", { maxAge: taxDependentMaxAge })}</span>
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
                           <XCircle className="w-3 h-3" />

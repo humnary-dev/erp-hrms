@@ -5,6 +5,7 @@ import {
   markAllNotificationsRead,
   fetchNotificationRules,
   saveNotificationRules,
+  fetchNotificationSummary,
 } from "@/lib/api/notifications";
 import { SaveNotificationRulesRequest } from "@/lib/api/types";
 import { workforceKeys } from "@/lib/api/queryKeys";
@@ -66,5 +67,14 @@ export function useSaveNotificationRulesMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workforceKeys.notificationRules() });
     },
+  });
+}
+
+export function useNotificationSummaryQuery() {
+  return useQuery({
+    queryKey: workforceKeys.notificationSummary(),
+    queryFn: () => fetchNotificationSummary(),
+    refetchInterval: 60000,
+    staleTime: 30000,
   });
 }

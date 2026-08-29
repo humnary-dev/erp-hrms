@@ -9,6 +9,8 @@ type TransferListReq struct {
 	ListQuery
 	TransferDateFrom   string `json:"transfer_date_from" in:"query"`
 	TransferDateTo     string `json:"transfer_date_to" in:"query"`
+	FromDepartmentID   string `json:"from_department_id" in:"query"`
+	FromLineID         string `json:"from_line_id" in:"query"`
 	TargetDepartmentID string `json:"target_department_id" in:"query"`
 	TargetLineID       string `json:"target_line_id" in:"query"`
 }
@@ -43,6 +45,8 @@ type TransferExportReq struct {
 	EmployeeIDs        []string `json:"employee_ids" dc:"optional explicit employee IDs; when empty, current filters apply"`
 	TransferDateFrom   string   `json:"transfer_date_from"`
 	TransferDateTo     string   `json:"transfer_date_to"`
+	FromDepartmentID   string   `json:"from_department_id"`
+	FromLineID         string   `json:"from_line_id"`
 	TargetDepartmentID string   `json:"target_department_id"`
 	TargetLineID       string   `json:"target_line_id"`
 	Search             string   `json:"search"`
@@ -63,6 +67,8 @@ type TransferReportReq struct {
 	EmployeeIDs        []string `json:"employee_ids" dc:"optional explicit employee IDs; when empty, current filters apply"`
 	TransferDateFrom   string   `json:"transfer_date_from"`
 	TransferDateTo     string   `json:"transfer_date_to"`
+	FromDepartmentID   string   `json:"from_department_id"`
+	FromLineID         string   `json:"from_line_id"`
 	TargetDepartmentID string   `json:"target_department_id"`
 	TargetLineID       string   `json:"target_line_id"`
 	Search             string   `json:"search"`

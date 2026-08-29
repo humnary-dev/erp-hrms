@@ -98,6 +98,17 @@ func Terminate(ctx context.Context, in TerminationInput) error {
 		return err
 	}
 
+	plantID, err := dbkit.Model(ctx, "employees").Where("id", in.EmployeeID).Value("plant_id")
+	if err != nil {
+		return fmt.Errorf("termination: read plant_id for plant notification: %w", err)
+	}
+	if !plantID.IsEmpty() {
+		if err := notify.DispatchPlant(ctx, plantID.String(), consts.PlantNotificationEmployeeTerminated,
+			"Employee terminated", in.TerminationType+" — "+in.TerminationDate.Format("2006-01-02"), in.EmployeeID); err != nil {
+			return err
+		}
+	}
+
 	return notify.Dispatch(ctx, consts.EventEmployeeTerminated, "Employee terminated",
 		in.TerminationType+" — "+in.TerminationDate.Format("2006-01-02"), in.EmployeeID)
 }

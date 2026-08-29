@@ -18,6 +18,7 @@ import {
   Edit2,
   X,
   Sliders,
+  Bell,
   Coins,
   Loader2,
   ChevronUp,
@@ -32,6 +33,7 @@ import { workforceKeys } from "@/lib/api/queryKeys";
 import PolicySettingsModal from "@/components/workforce/settings/PolicySettingsModal";
 import ProfileSettingsModal from "@/components/workforce/settings/ProfileSettingsModal";
 import AttendanceSettingsModal from "@/components/workforce/settings/AttendanceSettingsModal";
+import PlantNotificationRulesModal from "@/components/workforce/settings/PlantNotificationRulesModal";
 import StatusToast from "@/components/ui/StatusToast";
 import { useFlashStatus } from "@/hooks/useFlashStatus";
 import {
@@ -45,11 +47,15 @@ import {
   fetchPlantPayrollCurrencyHistory,
   updatePlantPayrollCurrency,
   fetchPlantNbcExchangeRate,
+  fetchPlantChildTaxDependentSetting,
+  updatePlantChildTaxDependentSetting,
   PlantRegistrationDTO,
   PlantPayrollCurrencyDTO,
   PlantPayrollCurrencyHistoryItemDTO,
 } from "@/lib/api/plants";
+import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
+import { DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE } from "@/lib/familyAge";
 
 const CURRENCY_CODES = ["USD", "KHR", "THB", "VND", "CNY"];
 
@@ -70,6 +76,7 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
   const queryClient = useQueryClient();
   const { setPolicySettingsOpen } = useWorkforceStore();
   const { themeConfig } = useThemeConfig();
+  const tPlantSettings = useTranslations("plantSettings");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -135,15 +142,23 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
   const [showCurrencyHistory, setShowCurrencyHistory] = useState(false);
   const [nbcRateFetching, setNbcRateFetching] = useState(false);
 
+  const [childTaxMaxAge, setChildTaxMaxAge] = useState(DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE);
+  const [childTaxMaxAgeDraft, setChildTaxMaxAgeDraft] = useState(String(DEFAULT_CHILD_TAX_DEPENDENT_MAX_AGE));
+  const [childTaxSaving, setChildTaxSaving] = useState(false);
+  const [childTaxEditMode, setChildTaxEditMode] = useState(false);
+  const [childTaxError, setChildTaxError] = useState("");
+  const [isNotificationRulesOpen, setIsNotificationRulesOpen] = useState(false);
+
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const [pData, rData, cData, cHistory] = await Promise.all([
+        const [pData, rData, cData, cHistory, childTaxSetting] = await Promise.all([
           fetchPlant(plantId).catch(() => null),
           fetchPlantRegistration(plantId).catch(() => null),
           fetchPlantPayrollCurrency(plantId).catch(() => null),
           fetchPlantPayrollCurrencyHistory(plantId).catch(() => []),
+          fetchPlantChildTaxDependentSetting(plantId).catch(() => null),
         ]);
 
         if (pData) {
@@ -174,6 +189,10 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
           setCurrency(cData);
         }
         setCurrencyHistory(cHistory ?? []);
+        if (childTaxSetting?.max_age) {
+          setChildTaxMaxAge(childTaxSetting.max_age);
+          setChildTaxMaxAgeDraft(String(childTaxSetting.max_age));
+        }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to load plant details";
         flashError(msg);
@@ -314,8 +333,29 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
     }
   };
 
-  // NBC only quotes KHR against USD — this only prefills the field, it never saves on its own;
-  // the user still reviews and hits "Save Rate" (with a change_reason) same as manual entry.
+  const handleChildTaxSave = async () => {
+    setChildTaxError("");
+    const parsed = Number(childTaxMaxAgeDraft);
+    if (!parsed || parsed < 1 || parsed > 99) {
+      setChildTaxError("Enter a valid maximum age between 1 and 99.");
+      return;
+    }
+    setChildTaxSaving(true);
+    try {
+      const saved = await updatePlantChildTaxDependentSetting(plantId, { max_age: parsed });
+      setChildTaxMaxAge(saved.max_age);
+      setChildTaxMaxAgeDraft(String(saved.max_age));
+      setChildTaxEditMode(false);
+      flashSuccess(tPlantSettings("childTaxDependentMaxAgeSaved"));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to save child tax-dependent age cutoff";
+      setChildTaxError(msg);
+    } finally {
+      setChildTaxSaving(false);
+    }
+  };
+
+  // NBC only quotes KHR against USD
   const isNbcRatePair =
     (currencyForm.primary_currency === "USD" && currencyForm.secondary_currency === "KHR") ||
     (currencyForm.primary_currency === "KHR" && currencyForm.secondary_currency === "USD");
@@ -918,6 +958,117 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
                 </button>
               </div>
             </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-3">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {tPlantSettings("childTaxDependentMaxAge")}
+                    </h4>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                      Plant-scoped
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    {tPlantSettings("childTaxDependentMaxAgeHelp")}
+                  </p>
+                </div>
+                {!childTaxEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChildTaxMaxAgeDraft(String(childTaxMaxAge));
+                      setChildTaxEditMode(true);
+                      setChildTaxError("");
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+              </div>
+
+              {!childTaxEditMode ? (
+                <p className="font-mono font-bold text-2xl text-slate-800 dark:text-slate-200">
+                  {childTaxMaxAge}{" "}
+                  <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">years</span>
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="max-w-xs">
+                    <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                      Maximum age (years)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={childTaxMaxAgeDraft}
+                      onChange={(e) => setChildTaxMaxAgeDraft(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  {childTaxError && (
+                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{childTaxError}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChildTaxEditMode(false);
+                        setChildTaxMaxAgeDraft(String(childTaxMaxAge));
+                        setChildTaxError("");
+                      }}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleChildTaxSave}
+                      disabled={childTaxSaving}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      {childTaxSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      Save
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl ${themeConfig.bgSoft} ${themeConfig.textAccent} border ${themeConfig.borderAccent}`}>
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {tPlantSettings("notificationSettings")}
+                    </h4>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                      Plant-scoped
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {tPlantSettings("notificationSettingsHelp")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsNotificationRulesOpen(true)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-white ${themeConfig.bgButton} hover:opacity-90 transition-all shrink-0`}
+              >
+                Configure
+              </button>
+            </div>
           </div>
         )}
 
@@ -1174,6 +1325,12 @@ export default function PlantDetailPage({ plantId }: PlantDetailPageProps) {
       <PolicySettingsModal />
       <ProfileSettingsModal isOpen={isProfileSettingsOpen} onClose={() => setIsProfileSettingsOpen(false)} />
       <AttendanceSettingsModal isOpen={isAttendanceSettingsOpen} onClose={() => setIsAttendanceSettingsOpen(false)} />
+      <PlantNotificationRulesModal
+        plantId={plantId}
+        isOpen={isNotificationRulesOpen}
+        onClose={() => setIsNotificationRulesOpen(false)}
+        onSavedToast={flashSuccess}
+      />
     </div>
   );
 }

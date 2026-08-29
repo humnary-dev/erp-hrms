@@ -454,9 +454,21 @@ export async function fetchCodeHistory(employeeId: string) {
   return (res.data ?? []).map(mapCodeHistory);
 }
 
-export async function fetchEmployeeAuditLog(employeeId: string) {
+export interface EmployeeAuditLogQuery {
+  action?: string;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export async function fetchEmployeeAuditLog(employeeId: string, query?: EmployeeAuditLogQuery) {
   const res = await apiFetch<PaginatedDTO<AuditLogItemDTO> & { data: AuditLogItemDTO[] }>(`/employees/${employeeId}/audit-log`, {
-    query: { page: 1, page_size: 100 },
+    query: {
+      page: 1,
+      page_size: 100,
+      action: query?.action,
+      from_date: query?.fromDate,
+      to_date: query?.toDate,
+    },
   });
   return { entries: (res.data ?? []).map(mapAuditLogEntry), meta: res.meta };
 }

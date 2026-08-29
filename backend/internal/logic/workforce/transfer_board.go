@@ -17,6 +17,8 @@ import (
 type transferBoardFilters struct {
 	TransferDateFrom   string
 	TransferDateTo     string
+	FromDepartmentID   string
+	FromLineID         string
 	TargetDepartmentID string
 	TargetLineID       string
 	Search             string
@@ -53,6 +55,12 @@ func applyTransferBoardFilters(ctx context.Context, f transferBoardFilters) *gdb
 		Where("e.is_archived", false)
 	base = dbkit.ScopeEmployeeOwned(ctx, base, "t.employee_id")
 
+	if f.FromDepartmentID != "" {
+		base = base.Where("p.department_id", f.FromDepartmentID)
+	}
+	if f.FromLineID != "" {
+		base = base.Where("p.line_id", f.FromLineID)
+	}
 	if f.TargetDepartmentID != "" {
 		base = base.Where("t.department_id", f.TargetDepartmentID)
 	}
@@ -142,6 +150,8 @@ func (s *employeeRegistryService) TransferList(ctx context.Context, req *v1.Tran
 	filters := transferBoardFilters{
 		TransferDateFrom:   req.TransferDateFrom,
 		TransferDateTo:     req.TransferDateTo,
+		FromDepartmentID:   req.FromDepartmentID,
+		FromLineID:         req.FromLineID,
 		TargetDepartmentID: req.TargetDepartmentID,
 		TargetLineID:       req.TargetLineID,
 		Search:             req.Search,

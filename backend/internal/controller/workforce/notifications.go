@@ -32,3 +32,7 @@ func (c *NotificationsController) NotificationRulesGet(ctx context.Context, req 
 func (c *NotificationsController) NotificationRulesPut(ctx context.Context, req *v1.NotificationRulesPutReq) (*v1.NotificationRulesPutRes, error) {
 	return service.Notifications().NotificationRulesPut(ctx, req)
 }
+
+func (c *NotificationsController) NotificationSummary(ctx context.Context, req *v1.NotificationSummaryReq) (*v1.NotificationSummaryRes, error) {
+	return service.Notifications().NotificationSummary(ctx, req)
+}

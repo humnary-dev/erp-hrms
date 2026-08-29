@@ -51,6 +51,9 @@ func (s *positionCompensationService) ContractExpiringList(ctx context.Context, 
 	if req.DepartmentID != "" {
 		m = m.Where("e.department_id", req.DepartmentID)
 	}
+	if req.ContractTypeCode != "" {
+		m = m.Where("tc.code", req.ContractTypeCode)
+	}
 
 	rows, err := m.Fields(
 		"e.id AS employee_id",

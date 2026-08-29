@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   FileText,
@@ -70,6 +71,10 @@ const EVALUATION_STATUS_MAP: Record<string, { label: string; className: string }
 
 export default function ContractEvaluationBoard() {
   const { themeConfig } = useThemeConfig();
+  const searchParams = useSearchParams();
+
+  const withinDays = Number(searchParams.get("within_days") || "60") || 60;
+  const contractTypeCode = searchParams.get("contract_type_code") || undefined;
 
   // Filters
   const [urgencyFilter, setUrgencyFilter] = useState<string>("");
@@ -88,9 +93,10 @@ export default function ContractEvaluationBoard() {
 
   // Queries & Mutations
   const expiringQuery = useContractExpiringQuery({
-    within_days: 60,
+    within_days: withinDays,
     plant_id: plantFilter || undefined,
     department_id: deptFilter || undefined,
+    contract_type_code: contractTypeCode,
   });
 
   const evaluationsQuery = useContractEvaluationsQuery({

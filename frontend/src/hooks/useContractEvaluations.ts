@@ -52,6 +52,7 @@ export function useContractExpiringQuery(params?: {
   plant_id?: string;
   department_id?: string;
   urgency_tier?: string;
+  contract_type_code?: string;
 }) {
   return useQuery({
     queryKey: workforceKeys.contractExpiring(params),

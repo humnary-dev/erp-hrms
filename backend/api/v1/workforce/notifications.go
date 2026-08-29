@@ -81,3 +81,20 @@ type NotificationRulesPutReq struct {
 type NotificationRulesPutRes struct {
 	Success bool `json:"success"`
 }
+
+type NotificationSummaryItem struct {
+	NotificationType string `json:"notification_type"`
+	Label            string `json:"label"`
+	Count            int    `json:"count"`
+	DeepLinkPath     string `json:"deep_link_path"`
+	DeepLinkQuery    string `json:"deep_link_query,omitempty"`
+}
+
+type NotificationSummaryReq struct {
+	g.Meta `path:"/notifications/summary" method:"get" tags:"Notifications" summary:"Per-type qualifying record counts with deep-link targets"`
+}
+
+type NotificationSummaryRes struct {
+	g.Meta `mime:"application/json"`
+	Items  []*NotificationSummaryItem `json:"items"`
+}

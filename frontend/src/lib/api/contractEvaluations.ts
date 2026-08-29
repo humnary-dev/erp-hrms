@@ -40,12 +40,14 @@ export async function getContractExpiringList(params?: {
   plant_id?: string;
   department_id?: string;
   urgency_tier?: string;
+  contract_type_code?: string;
 }): Promise<{ data: ContractExpiringItemDTO[]; total: number }> {
   const query = new URLSearchParams();
   if (params?.within_days) query.set("within_days", String(params.within_days));
   if (params?.plant_id) query.set("plant_id", params.plant_id);
   if (params?.department_id) query.set("department_id", params.department_id);
   if (params?.urgency_tier) query.set("urgency_tier", params.urgency_tier);
+  if (params?.contract_type_code) query.set("contract_type_code", params.contract_type_code);
   const qStr = query.toString() ? `?${query.toString()}` : "";
   return apiFetch<{ data: ContractExpiringItemDTO[]; total: number }>(
     `/contracts/expiring${qStr}`

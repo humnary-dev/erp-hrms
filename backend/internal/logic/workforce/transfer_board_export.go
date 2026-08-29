@@ -25,6 +25,8 @@ func (s *employeeRegistryService) TransferExport(ctx context.Context, req *v1.Tr
 	filters := transferBoardFilters{
 		TransferDateFrom:   req.TransferDateFrom,
 		TransferDateTo:     req.TransferDateTo,
+		FromDepartmentID:   req.FromDepartmentID,
+		FromLineID:         req.FromLineID,
 		TargetDepartmentID: req.TargetDepartmentID,
 		TargetLineID:       req.TargetLineID,
 		Search:             req.Search,
@@ -119,6 +121,8 @@ func (s *employeeRegistryService) TransferReport(ctx context.Context, req *v1.Tr
 	filters := transferBoardFilters{
 		TransferDateFrom:   req.TransferDateFrom,
 		TransferDateTo:     req.TransferDateTo,
+		FromDepartmentID:   req.FromDepartmentID,
+		FromLineID:         req.FromLineID,
 		TargetDepartmentID: req.TargetDepartmentID,
 		TargetLineID:       req.TargetLineID,
 		Search:             req.Search,

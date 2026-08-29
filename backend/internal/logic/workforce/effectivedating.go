@@ -221,6 +221,19 @@ func ApplyPositionChange(ctx context.Context, in PositionChangeInput) error {
 		return err
 	}
 
+	if in.ChangeReason != "INITIAL_HIRE" && in.PlantID != "" {
+		plantType := consts.PlantNotificationPositionCompensationChanged
+		title := "Position or compensation changed"
+		if in.ChangeReason == ChangeReasonTransfer {
+			plantType = consts.PlantNotificationEmployeeTransferred
+			title = "Employee transferred"
+		}
+		if err := notify.DispatchPlant(ctx, in.PlantID, plantType,
+			title, "reason: "+in.ChangeReason, in.EmployeeID); err != nil {
+			return err
+		}
+	}
+
 	// Only an actual transfer (a previous row existed with a *different* line) should regenerate
 	// the code — an employee's very first position_history row (no previous row at all) is an
 	// initial assignment, not a transfer, even though it also "sets" line_id for the first time.

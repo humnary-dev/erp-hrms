@@ -226,6 +226,7 @@ type EmployeePatchReq struct {
 	EducationDegree              *string `json:"education_degree"`
 	EducationFieldOfStudy        *string `json:"education_field_of_study"`
 	EducationGraduationDate      *string `json:"education_graduation_date"`
+	JoinDate                     *string `json:"join_date" v:"date"`
 	ChangeReason                 string  `json:"change_reason"`
 	// biometric_method and is_archived are deliberately not here: the former is consent-gated via
 	// POST /employees/:id/biometric-enrollment (§8 item 8) and must not be settable through a

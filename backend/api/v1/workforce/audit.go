@@ -5,7 +5,10 @@ import "github.com/gogf/gf/v2/frame/g"
 type EmployeeAuditLogReq struct {
 	g.Meta `path:"/employees/:id/audit-log" method:"get" tags:"Audit" summary:"Full audit trail for an employee record"`
 	ListQuery
-	ID string `json:"id" v:"required"`
+	ID       string `json:"id" v:"required"`
+	Action   string `json:"action" in:"query"`
+	FromDate string `json:"from_date" in:"query"`
+	ToDate   string `json:"to_date" in:"query"`
 }
 
 type AuditLogItem struct {

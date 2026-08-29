@@ -55,6 +55,9 @@
       "transfers": "ការផ្ទេរតំណែង",
       "disciplinary": "កំណត់ត្រាវិន័យ",
       "employeeUnions": "គ្រប់គ្រងសហជីព",
+      "employeeDocuments": "ឯកសារបុគ្គលិក",
+      "employeeFamily": "គ្រួសារបុគ្គលិក",
+      "employeeContractList": "បញ្ជីកិច្ចសន្យា",
       "contractEvaluation": "ការវាយតម្លៃ និងបន្ត",
       "contracts": "ការវាយតម្លៃ និងបន្តកិច្ចសន្យា",
       "roster": "តារាង និងវេន",
@@ -105,7 +108,66 @@
     "saveProfileChanges": "រក្សាទុកការផ្លាស់ប្តូរប្រវត្តិរូប",
     "applySaveProfile": "អនុវត្ត និងរក្សាទុកប្រវត្តិរូប",
     "visible": "មើលឃើញ",
-    "hidden": "លាក់"
+    "hidden": "លាក់",
+    "employeeDetail": {
+      "tabs": {
+        "auditTrail": "១១. ប្រវត្តិការផ្លាស់ប្តូរ"
+      },
+      "auditTrail": {
+        "title": "ប្រវត្តិការផ្លាស់ប្តូរ",
+        "subtitle": "កំណត់ត្រាសវភាពផ្នែកសម្រាប់បុគ្គលិកនេះ — មើលអ្វីដែលបានផ្លាស់ប្តូរបន្ទាប់ពីការជូនដំណឹងអំពីការធ្វើបច្ចុប្បន្នភាពប្រវត្តិរូប។",
+        "latestChange": "ការផ្លាស់ប្តូរចុងក្រោយ",
+        "loading": "កំពុងផ្ទុកប្រវត្តិការផ្លាស់ប្តូរ…",
+        "loadFailed": "បរាជ័យក្នុងការផ្ទុកប្រវត្តិការផ្លាស់ប្តូរ។",
+        "empty": "មិនមានកំណត់ត្រាប្រវត្តិការផ្លាស់ប្តូរនៅឡើយទេ។",
+        "emptyFiltered": "មិនមានកំណត់ត្រាប្រវត្តិការផ្លាស់ប្តូរដែលត្រូវនឹងតម្រងបច្ចុប្បន្នទេ។",
+        "field": "វាល",
+        "actor": "អ្នកធ្វើ",
+        "piiRedacted": "PII ត្រូវបានលាក់",
+        "columns": {
+          "timestamp": "ពេលវេលា",
+          "action": "សកម្មភាព",
+          "field": "វាល",
+          "change": "ការផ្លាស់ប្តូរ",
+          "ip": "IP"
+        },
+        "filters": {
+          "period": "រយៈពេល",
+          "allPeriods": "គ្រប់រយៈពេល",
+          "thisMonth": "ខែនេះ",
+          "lastMonth": "ខែមុន",
+          "last15Days": "១៥ ថ្ងៃចុងក្រោយ",
+          "customRange": "ជួរកាលបរិច្ឆេទផ្ទាល់",
+          "from": "ពី",
+          "to": "ដល់",
+          "action": "សកម្មភាព",
+          "allActions": "គ្រប់សកម្មភាព"
+        },
+        "actions": {
+          "CREATE": "បានបង្កើតកំណត់ត្រា",
+          "UPDATE": "បានធ្វើបច្ចុប្បន្នភាពវាល",
+          "TERMINATE": "បានបញ្ចប់ការងារបុគ្គលិក",
+          "REINSTATE": "បានចូលបម្រើការងារឡើងវិញ",
+          "ARCHIVE": "បានទុកកំណត់ត្រាក្នុងប័ណ្ណសារ",
+          "RESTORE": "បានស្តារកំណត់ត្រា",
+          "BIOMETRIC_ENROLL": "បានចុះឈ្មោះជីវមាត្រ",
+          "DOC_UPLOAD": "បានបង្ហោះឯកសារ",
+          "DISCIPLINARY_RECORD_CREATE": "បានចេញកំណត់ត្រាវិន័យ",
+          "DISCIPLINARY_RECORD_UPDATE": "បានធ្វើបច្ចុប្បន្នភាពកំណត់ត្រាវិន័យ",
+          "DISCIPLINARY_SCAN_UPLOAD": "បានបង្ហោះស្កេនវិន័យ",
+          "EMP_CODE_REGENERATE": "បានបង្កើតកូដបុគ្គលិកឡើងវិញ",
+          "PII_ERASURE": "បានអនុវត្តសិទ្ធលុប PII",
+          "BANK_ACCOUNT_UNMASK": "បានបង្ហាញលេខគណនីធនាគារ",
+          "PII_ACCESS": "បានមើលប្រវត្តិរូប",
+          "DOCUMENT_ACCESS": "បានចូលមើលឯកសារ",
+          "DISCIPLINARY_ACCESS": "បានចូលមើលកំណត់ត្រាវិន័យ",
+          "BIOMETRIC_CONSENT_UPLOAD": "បានបង្ហោះការយល់ព្រមជីវមាត្រ",
+          "DATA_EXPORT": "បាននាំចេញទិន្នន័យ",
+          "RETENTION_PURGE": "បានលុបតាមរយៈការរក្សា",
+          "PHOTO_UPLOAD": "បានបង្ហោះរូបថត"
+        }
+      }
+    }
   },
   "personalPii": {
     "maritalStatuses": {
@@ -195,7 +257,71 @@
     "eligibleTaxDependent": "សិទ្ធិពឹងផ្អែកលើពន្ធ",
     "nonDependent": "មិនពឹងផ្អែក",
     "loadingFamilyRecords": "កំពុងផ្ទុកកំណត់ត្រាគ្រួសារ...",
-    "noFamilyMembersRegistered": "គ្មានសមាជិកគ្រួសារកំណត់ត្រា"
+    "noFamilyMembersRegistered": "គ្មានសមាជិកគ្រួសារកំណត់ត្រា",
+    "exceedsAgeCutoffWarning": "អាយុលើសកំណត់កាត់ប្រាក់ពន្ធបុគ្គលិក ({maxAge})",
+    "withinAgeCutoff": "ស្ថិតក្នុងកំណត់អាយុប្រាក់ពន្ធ"
+  },
+  "familyBoard": {
+    "title": "បញ្ជីគ្រួសារបុគ្គលិក",
+    "subtitle": "បញ្ជីគ្រួសារទូទាំងបុគ្គលិក — តម្រងអាយុកូន និងប្រាក់ពន្ធអាប់វត្ថុ",
+    "refresh": "ផ្ទុកឡើងវិញ",
+    "searchPlaceholder": "ស្វែងរកបុគ្គលិក ឬឈ្មោះសមាជិកគ្រួសារ…",
+    "filterButton": "តម្រង",
+    "clearFilters": "លុបតម្រង",
+    "loadError": "មិនអាចផ្ទុកបញ្ជីគ្រួសារបាន",
+    "loading": "កំពុងផ្ទុក…",
+    "empty": "គ្មានសមាជិកគ្រួសារតាមតម្រង",
+    "colEmployee": "បុគ្គលិក",
+    "colRelationship": "ទំនាក់ទំនង",
+    "colName": "សមាជិកគ្រួសារ",
+    "colDobAge": "ថ្ងៃកំណើត និងអាយុ",
+    "colTaxDependent": "ប្រាក់ពន្ធអាប់វត្ថុ",
+    "colPlantCutoff": "កំណត់រោងចក្រ",
+    "ageYears": "{age} ឆ្នាំ",
+    "maxAge": "អតិបរមា {age} ឆ្នាំ",
+    "exceedsCutoff": "លើសកំណត់",
+    "withinCutoff": "ក្នុងកំណត់",
+    "summaryTaxIncluded": "អាប់វត្ថុពន្ធ",
+    "summaryTaxExcluded": "មិនអាប់វត្ថុ",
+    "summaryAgeRange": "អាយុ {min}–{max}",
+    "summaryUnderCutoff": "ក្រោមកំណត់រោងចក្រ",
+    "summaryExceedsCutoff": "លើសកំណត់តែប៉ុណ្ណោះ",
+    "prev": "មុន",
+    "next": "បន្ទាប់",
+    "pagination": "ទំព័រ {page}/{totalPages} · {total} ជួរ",
+    "filters": {
+      "title": "តម្រងបញ្ជីគ្រួសារ",
+      "familyType": "ប្រភេទគ្រួសារ",
+      "anyFamilyType": "ប្រភេទណាក៏បាន",
+      "taxDependent": "ប្រាក់ពន្ធអាប់វត្ថុ",
+      "anyTaxDependent": "ស្ថានភាពណាក៏បាន",
+      "taxDependentYes": "រួមបញ្ចូលអាប់វត្ថុ",
+      "taxDependentNo": "មិនរួមបញ្ចូល",
+      "ageMin": "អាយុអប្បបរមា",
+      "ageMax": "អាយុអតិបរមា",
+      "underCutoff": "តែក្រោមកំណត់អាយុអាប់វត្ថុ",
+      "exceedsCutoffOnly": "តែដែលលើសកំណត់ តែនៅតែរួមបញ្ចូល",
+      "reset": "កំណត់ឡើងវិញ",
+      "apply": "អនុវត្ត"
+    }
+  },
+  "plantSettings": {
+    "childTaxDependentMaxAge": "អាយុអតិបរមាកូនអាប់វត្ថុពន្ធ",
+    "childTaxDependentMaxAgeHelp": "អាប់វត្ថុពន្ធប្រាក់ខែកម្ពុជា — កូនត្រូវតែមានអាយុក្រោមកំណត់នេះ (លំនាំដើម ២៥)។ តាមរោងចក្រ។",
+    "childTaxDependentMaxAgeSaved": "បានរក្សាទុកកំណត់អាយុអាប់វត្ថុ",
+    "notificationSettings": "ការកំណត់ការជូនដំណឹង",
+    "notificationSettingsHelp": "កំណត់ពេលវេលា (ភ្លាមៗ ឬចំនួនថ្ងៃមុន) និងតួនាទីអ្នកទទួលសម្រាប់ប្រភេទការជូនដំណឹងនីមួយៗ។",
+    "notificationTypes": {
+      "DOCUMENT_EXPIRING": "ឯកសារជិតផុតកំណត់",
+      "EMPLOYEE_TERMINATED": "បុគ្គលិកបញ្ចប់ការងារ",
+      "EMPLOYEE_CREATED": "បុគ្គលិកថ្មី",
+      "EMPLOYEE_JOIN_DATE_CHANGED": "កាលបរិច្ឆេទចូលបម្រើផ្លាស់ប្តូរ",
+      "EMPLOYEE_TRANSFERRED": "បុគ្គលិកផ្ទេរ",
+      "POSITION_COMPENSATION_CHANGED": "តួនាទី និងប្រាក់ខែផ្លាស់ប្តូរ",
+      "PROBATION_CONTRACT_EXPIRING": "កិច្ចសន្យាសាកល្បងជិតផុតកំណត់",
+      "FDC_CONTRACT_EXPIRING": "កិច្ចសន្យា FDC ជិតផុតកំណត់",
+      "UDC_CONTRACT_EXPIRING": "កិច្ចសន្យា UDC ជិតផុតកំណត់"
+    }
   },
   "contractStage": {
     "title": "គោលនយោបាយកិច្ចសន្យា",

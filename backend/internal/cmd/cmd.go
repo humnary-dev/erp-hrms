@@ -78,6 +78,8 @@ func BuildServer() *ghttp.Server {
 			workforceCtrl.NewPlantRegistrationController(),
 			workforceCtrl.NewPlantPayrollCurrencyController(),
 			workforceCtrl.NewPlantTransportationAllowanceController(),
+			workforceCtrl.NewPlantChildTaxDependentController(),
+			workforceCtrl.NewPlantNotificationRulesController(),
 			workforceCtrl.NewUserSettingsController(),
 			workforceCtrl.NewNotificationsController(),
 			workforceCtrl.NewTemplatesController(),

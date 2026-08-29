@@ -55,6 +55,9 @@
       "transfers": "Transfers",
       "disciplinary": "Disciplinary Records",
       "employeeUnions": "Union Management",
+      "employeeDocuments": "Employee Documents",
+      "employeeFamily": "Employee Family",
+      "employeeContractList": "Contract List",
       "contractEvaluation": "Evaluation & Renewal",
       "contracts": "Contract Evaluation & Renewal",
       "roster": "Roster & Shift",
@@ -105,7 +108,66 @@
     "saveProfileChanges": "Save Profile Changes",
     "applySaveProfile": "Apply & Save Profile",
     "visible": "Visible",
-    "hidden": "Hidden"
+    "hidden": "Hidden",
+    "employeeDetail": {
+      "tabs": {
+        "auditTrail": "11. Audit Trail"
+      },
+      "auditTrail": {
+        "title": "Change History",
+        "subtitle": "Field-level audit log for this employee record — see exactly what changed after a profile update notification.",
+        "latestChange": "Most Recent Change",
+        "loading": "Loading audit trail…",
+        "loadFailed": "Failed to load audit trail.",
+        "empty": "No audit trail entries recorded yet.",
+        "emptyFiltered": "No audit trail entries match the current filters.",
+        "field": "field",
+        "actor": "Actor",
+        "piiRedacted": "PII Redacted",
+        "columns": {
+          "timestamp": "Timestamp",
+          "action": "Action",
+          "field": "Field",
+          "change": "Change",
+          "ip": "IP"
+        },
+        "filters": {
+          "period": "Period",
+          "allPeriods": "All periods",
+          "thisMonth": "This month",
+          "lastMonth": "Last month",
+          "last15Days": "Last 15 days",
+          "customRange": "Custom date range",
+          "from": "From",
+          "to": "To",
+          "action": "Action",
+          "allActions": "All actions"
+        },
+        "actions": {
+          "CREATE": "Record Created",
+          "UPDATE": "Field Updated",
+          "TERMINATE": "Employee Terminated",
+          "REINSTATE": "Employee Reinstated",
+          "ARCHIVE": "Record Archived",
+          "RESTORE": "Record Restored",
+          "BIOMETRIC_ENROLL": "Biometric Enrolled",
+          "DOC_UPLOAD": "Document Uploaded",
+          "DISCIPLINARY_RECORD_CREATE": "Disciplinary Record Issued",
+          "DISCIPLINARY_RECORD_UPDATE": "Disciplinary Record Updated",
+          "DISCIPLINARY_SCAN_UPLOAD": "Disciplinary Scan Uploaded",
+          "EMP_CODE_REGENERATE": "Employee Code Regenerated",
+          "PII_ERASURE": "PII Right-to-Erasure Executed",
+          "BANK_ACCOUNT_UNMASK": "Bank Account Unmasked",
+          "PII_ACCESS": "Profile Viewed",
+          "DOCUMENT_ACCESS": "Document Accessed",
+          "DISCIPLINARY_ACCESS": "Disciplinary Record Accessed",
+          "BIOMETRIC_CONSENT_UPLOAD": "Biometric Consent Uploaded",
+          "DATA_EXPORT": "Data Exported",
+          "RETENTION_PURGE": "Retention Purge",
+          "PHOTO_UPLOAD": "Photo Uploaded"
+        }
+      }
+    }
   },
   "personalPii": {
     "maritalStatuses": {
@@ -195,7 +257,71 @@
     "eligibleTaxDependent": "Eligible Tax Dependent",
     "nonDependent": "Non-Dependent",
     "loadingFamilyRecords": "Loading family records...",
-    "noFamilyMembersRegistered": "No Family Members Registered"
+    "noFamilyMembersRegistered": "No Family Members Registered",
+    "exceedsAgeCutoffWarning": "Age exceeds plant tax-dependent cutoff ({maxAge})",
+    "withinAgeCutoff": "Within tax-dependent age cutoff"
+  },
+  "familyBoard": {
+    "title": "Employee Family Board",
+    "subtitle": "Cross-employee family list with child age and tax-dependent filters (Cambodian PIT allowance)",
+    "refresh": "Refresh",
+    "searchPlaceholder": "Search employee or family member name…",
+    "filterButton": "Filters",
+    "clearFilters": "Clear filters",
+    "loadError": "Failed to load family board",
+    "loading": "Loading family records…",
+    "empty": "No family members match the current filters",
+    "colEmployee": "Employee",
+    "colRelationship": "Relationship",
+    "colName": "Family Member",
+    "colDobAge": "DOB & Age",
+    "colTaxDependent": "Tax Dependent",
+    "colPlantCutoff": "Plant Cutoff",
+    "ageYears": "{age} yrs",
+    "maxAge": "Max {age} yrs",
+    "exceedsCutoff": "Exceeds cutoff",
+    "withinCutoff": "Within cutoff",
+    "summaryTaxIncluded": "Tax dependent",
+    "summaryTaxExcluded": "Not tax dependent",
+    "summaryAgeRange": "Age {min}–{max}",
+    "summaryUnderCutoff": "Under plant cutoff",
+    "summaryExceedsCutoff": "Exceeds cutoff only",
+    "prev": "Previous",
+    "next": "Next",
+    "pagination": "Page {page} of {totalPages} · {total} rows",
+    "filters": {
+      "title": "Family Board Filters",
+      "familyType": "Family type",
+      "anyFamilyType": "Any family type",
+      "taxDependent": "Tax dependent / included",
+      "anyTaxDependent": "Any status",
+      "taxDependentYes": "Included for tax allowance",
+      "taxDependentNo": "Not included",
+      "ageMin": "Minimum age",
+      "ageMax": "Maximum age",
+      "underCutoff": "Only under plant tax-dependent age cutoff",
+      "exceedsCutoffOnly": "Only flagged: tax dependent but at/above cutoff",
+      "reset": "Reset",
+      "apply": "Apply"
+    }
+  },
+  "plantSettings": {
+    "childTaxDependentMaxAge": "Child Tax-Dependent Maximum Age",
+    "childTaxDependentMaxAgeHelp": "Cambodian salary tax dependent allowance applies to children under this age (default 25). Plant-scoped.",
+    "childTaxDependentMaxAgeSaved": "Child tax-dependent age cutoff saved",
+    "notificationSettings": "Notification Settings",
+    "notificationSettingsHelp": "Configure per-type timing (immediate or days before) and recipient roles for this plant.",
+    "notificationTypes": {
+      "DOCUMENT_EXPIRING": "Document Expiring",
+      "EMPLOYEE_TERMINATED": "Employee Terminated",
+      "EMPLOYEE_CREATED": "New Employee",
+      "EMPLOYEE_JOIN_DATE_CHANGED": "Join Date Changed",
+      "EMPLOYEE_TRANSFERRED": "Employee Transferred",
+      "POSITION_COMPENSATION_CHANGED": "Position & Compensation Changed",
+      "PROBATION_CONTRACT_EXPIRING": "Probation Contract Expiring",
+      "FDC_CONTRACT_EXPIRING": "FDC Contract Expiring",
+      "UDC_CONTRACT_EXPIRING": "UDC Contract Expiring"
+    }
   },
   "contractStage": {
     "title": "Contract Stage Progression Settings",

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
@@ -29,20 +30,10 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { hasPermission } from "@/lib/rbac";
 import { formatLabel } from "@/lib/formatters";
 import PdfViewerModal from "@/components/ui/PdfViewerModal";
-
-type PeriodBucket = "ALL" | "this_month" | "last_month" | "last_15_days" | "custom";
-
-const RECORD_TYPE_OPTIONS = [
-  "VERBAL_WARNING",
-  "WRITTEN_WARNING",
-  "SHOW_CAUSE_NOTICE",
-  "SUSPENSION",
-  "TERMINATION_NOTICE",
-] as const;
-
-const SEVERITY_OPTIONS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
-
-const STATUS_OPTIONS = ["OPEN", "UNDER_INVESTIGATION", "CLOSED", "APPEALED", "RESCINDED"] as const;
+import DisciplinaryFilterModal, {
+  type DisciplinaryFilterValues,
+  type PeriodBucket,
+} from "./DisciplinaryFilterModal";
 
 const EXPORT_REASONS = [
   { value: "ROUTINE_AUDIT", label: "Routine Internal / External HR Audit" },
@@ -109,6 +100,7 @@ export default function DisciplinaryBoard() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [exportReason, setExportReason] = useState("ROUTINE_AUDIT");
@@ -177,6 +169,41 @@ export default function DisciplinaryBoard() {
     if (to) return `Until ${formatDateLabel(to)}`;
     return null;
   }, [periodRange]);
+
+  const activeFiltersCount =
+    (departmentId !== "" ? 1 : 0) +
+    (lineId !== "" ? 1 : 0) +
+    (positionId !== "" ? 1 : 0) +
+    (recordTypeFilter !== "" ? 1 : 0) +
+    (severityFilter !== "" ? 1 : 0) +
+    (statusFilter !== "" ? 1 : 0) +
+    (periodFilter !== "ALL" ? 1 : 0);
+
+  const handleFilterChange = (patch: Partial<DisciplinaryFilterValues>) => {
+    if ("departmentId" in patch) setDepartmentId(patch.departmentId ?? "");
+    if ("lineId" in patch) setLineId(patch.lineId ?? "");
+    if ("positionId" in patch) setPositionId(patch.positionId ?? "");
+    if ("recordTypeFilter" in patch) setRecordTypeFilter(patch.recordTypeFilter ?? "");
+    if ("severityFilter" in patch) setSeverityFilter(patch.severityFilter ?? "");
+    if ("statusFilter" in patch) setStatusFilter(patch.statusFilter ?? "");
+    if ("periodFilter" in patch) setPeriodFilter(patch.periodFilter ?? "ALL");
+    if ("customDateFrom" in patch) setCustomDateFrom(patch.customDateFrom ?? "");
+    if ("customDateTo" in patch) setCustomDateTo(patch.customDateTo ?? "");
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setDepartmentId("");
+    setLineId("");
+    setPositionId("");
+    setRecordTypeFilter("");
+    setSeverityFilter("");
+    setStatusFilter("");
+    setPeriodFilter("ALL");
+    setCustomDateFrom("");
+    setCustomDateTo("");
+    setPage(1);
+  };
 
   const handleExport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -293,7 +320,7 @@ export default function DisciplinaryBoard() {
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative w-[30%] min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             <input
               type="search"
@@ -307,145 +334,35 @@ export default function DisciplinaryBoard() {
             />
           </div>
 
-          <select
-            value={departmentId}
-            onChange={(e) => {
-              setDepartmentId(e.target.value);
-              setLineId("");
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
+          <button
+            type="button"
+            onClick={() => setIsFilterModalOpen(true)}
+            className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition-colors ${
+              activeFiltersCount > 0
+                ? `${themeConfig.bgSoft} ${themeConfig.borderAccent} ${themeConfig.textAccent}`
+                : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
           >
-            <option value="">Any department</option>
-            {flatDepts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Filters</span>
+            {activeFiltersCount > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${themeConfig.bgButton} text-white`}
+              >
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
 
-          <select
-            value={lineId}
-            onChange={(e) => {
-              setLineId(e.target.value);
-              setPage(1);
-            }}
-            disabled={!departmentId || linesQuery.isFetching}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100 disabled:opacity-50"
-          >
-            <option value="">Any line</option>
-            {lines.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={positionId}
-            onChange={(e) => {
-              setPositionId(e.target.value);
-              setPage(1);
-            }}
-            disabled={positionsQuery.isFetching}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100 disabled:opacity-50"
-          >
-            <option value="">Any position</option>
-            {(positionsQuery.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={recordTypeFilter}
-            onChange={(e) => {
-              setRecordTypeFilter(e.target.value);
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
-          >
-            <option value="">Any record type</option>
-            {RECORD_TYPE_OPTIONS.map((t) => (
-              <option key={t} value={t}>
-                {formatLabel(t)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={severityFilter}
-            onChange={(e) => {
-              setSeverityFilter(e.target.value);
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
-          >
-            <option value="">Any severity</option>
-            {SEVERITY_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {formatLabel(s)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
-          >
-            <option value="">Any status</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {formatLabel(s)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={periodFilter}
-            onChange={(e) => {
-              setPeriodFilter(e.target.value as PeriodBucket);
-              setPage(1);
-            }}
-            className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-slate-100"
-          >
-            <option value="ALL">All periods</option>
-            <option value="this_month">This month</option>
-            <option value="last_month">Last month</option>
-            <option value="last_15_days">Last 15 days</option>
-            <option value="custom">Custom date range</option>
-          </select>
-
-          {periodFilter === "custom" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                value={customDateFrom}
-                onChange={(e) => {
-                  setCustomDateFrom(e.target.value);
-                  setPage(1);
-                }}
-                className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
-                aria-label="Incident date from"
-              />
-              <span className="text-xs text-slate-400">to</span>
-              <input
-                type="date"
-                value={customDateTo}
-                min={customDateFrom || undefined}
-                onChange={(e) => {
-                  setCustomDateTo(e.target.value);
-                  setPage(1);
-                }}
-                className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-2 text-slate-900 dark:text-slate-100"
-                aria-label="Incident date to"
-              />
-            </div>
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 px-2 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 transition-colors"
+            >
+              <X className="w-3 h-3" />
+              Reset Filters ({activeFiltersCount})
+            </button>
           )}
 
           {dateRangeSummary && (
@@ -641,6 +558,29 @@ export default function DisciplinaryBoard() {
           </div>
         </div>
       )}
+
+      <DisciplinaryFilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        filters={{
+          departmentId,
+          lineId,
+          positionId,
+          recordTypeFilter,
+          severityFilter,
+          statusFilter,
+          periodFilter,
+          customDateFrom,
+          customDateTo,
+        }}
+        onChange={handleFilterChange}
+        onReset={handleResetFilters}
+        flatDepts={flatDepts}
+        lines={lines}
+        linesLoading={linesQuery.isFetching}
+        positions={positionsQuery.data ?? []}
+        positionsLoading={positionsQuery.isFetching}
+      />
 
       <PdfViewerModal
         isOpen={pdfModal.isOpen}

@@ -1,0 +1,7 @@
+DROP POLICY IF EXISTS plant_notification_dedup_tenant_isolation ON plant_notification_dedup;
+DROP POLICY IF EXISTS plant_notification_rule_setting_tenant_isolation ON plant_notification_rule_setting;
+DROP POLICY IF EXISTS plant_notification_timing_tenant_isolation ON plant_notification_timing;
+
+DROP TABLE IF EXISTS plant_notification_dedup;
+DROP TABLE IF EXISTS plant_notification_rule_setting;
+DROP TABLE IF EXISTS plant_notification_timing;

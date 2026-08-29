@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/factoryhrms/hrms-backend/internal/consts"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
@@ -259,5 +260,98 @@ func TestFamilyMutationAudited(t *testing.T) {
 	// create (record) + patch (field) + delete (record) = 3 new UPDATE rows over `before`
 	if afterDelete < before+3 {
 		t.Fatalf("family delete: expected at least 3 UPDATE audit rows since start, before=%d after=%d", before, afterDelete)
+	}
+}
+
+func TestEmployeeAuditLogFilters(t *testing.T) {
+	ctx := testutil.Setup(t)
+	testutil.StartServer(t, ctx)
+	tenant := testutil.NewTenant(t, ctx)
+	_, hrAdminToken := testutil.NewUser(t, ctx, tenant.ID, consts.RoleHRAdmin)
+
+	empEnv := testutil.Request(t, "POST", "/api/v1/workforce/employees", hrAdminToken,
+		newEmployeePayload(tenant, "AUDTFLT1", "AUDTFLT1", "+85512388301"))
+	if empEnv.Code != 0 {
+		t.Fatalf("create: code=%d message=%s", empEnv.Code, empEnv.Message)
+	}
+	var emp struct {
+		ID string `json:"id"`
+	}
+	testutil.DecodeData(t, empEnv, &emp)
+
+	patchEnv := testutil.Request(t, "PATCH", "/api/v1/workforce/employees/"+emp.ID, hrAdminToken, map[string]any{
+		"preferred_name": "FilterAudit",
+		"change_reason":  "filter coverage",
+	})
+	if patchEnv.Code != 0 {
+		t.Fatalf("patch: code=%d message=%s", patchEnv.Code, patchEnv.Message)
+	}
+
+	type listBody struct {
+		Data []struct {
+			Action    string `json:"action"`
+			FieldName string `json:"field_name"`
+		} `json:"data"`
+	}
+
+	createEnv := testutil.Request(t, "GET",
+		"/api/v1/workforce/employees/"+emp.ID+"/audit-log?action=CREATE&page_size=100", hrAdminToken, nil)
+	if createEnv.Code != 0 {
+		t.Fatalf("list CREATE: code=%d message=%s", createEnv.Code, createEnv.Message)
+	}
+	var createBody listBody
+	testutil.DecodeData(t, createEnv, &createBody)
+	if len(createBody.Data) == 0 {
+		t.Fatal("expected at least one CREATE audit row")
+	}
+	for _, row := range createBody.Data {
+		if row.Action != consts.AuditActionCreate {
+			t.Fatalf("action=CREATE filter leaked action %q", row.Action)
+		}
+	}
+
+	updateEnv := testutil.Request(t, "GET",
+		"/api/v1/workforce/employees/"+emp.ID+"/audit-log?action=UPDATE&page_size=100", hrAdminToken, nil)
+	if updateEnv.Code != 0 {
+		t.Fatalf("list UPDATE: code=%d message=%s", updateEnv.Code, updateEnv.Message)
+	}
+	var updateBody listBody
+	testutil.DecodeData(t, updateEnv, &updateBody)
+	foundPreferred := false
+	for _, row := range updateBody.Data {
+		if row.Action != consts.AuditActionUpdate {
+			t.Fatalf("action=UPDATE filter leaked action %q", row.Action)
+		}
+		if row.FieldName == "preferred_name" {
+			foundPreferred = true
+		}
+	}
+	if !foundPreferred {
+		t.Fatal("expected preferred_name UPDATE row in action=UPDATE filter")
+	}
+
+	today := time.Now().Format("2006-01-02")
+	inRangeEnv := testutil.Request(t, "GET",
+		"/api/v1/workforce/employees/"+emp.ID+"/audit-log?action=UPDATE&from_date="+today+"&to_date="+today+"&page_size=100",
+		hrAdminToken, nil)
+	if inRangeEnv.Code != 0 {
+		t.Fatalf("list this-day UPDATE: code=%d message=%s", inRangeEnv.Code, inRangeEnv.Message)
+	}
+	var inRangeBody listBody
+	testutil.DecodeData(t, inRangeEnv, &inRangeBody)
+	if len(inRangeBody.Data) == 0 {
+		t.Fatal("expected today's UPDATE rows when from_date=to_date=today (inclusive end of day)")
+	}
+
+	future := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	futureEnv := testutil.Request(t, "GET",
+		"/api/v1/workforce/employees/"+emp.ID+"/audit-log?from_date="+future+"&page_size=100", hrAdminToken, nil)
+	if futureEnv.Code != 0 {
+		t.Fatalf("list future from_date: code=%d message=%s", futureEnv.Code, futureEnv.Message)
+	}
+	var futureBody listBody
+	testutil.DecodeData(t, futureEnv, &futureBody)
+	if len(futureBody.Data) != 0 {
+		t.Fatalf("expected no rows with from_date in the future, got %d", len(futureBody.Data))
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/factoryhrms/hrms-backend/internal/audit"
 	"github.com/factoryhrms/hrms-backend/internal/dbkit"
 	"github.com/factoryhrms/hrms-backend/internal/service"
+	"github.com/gogf/gf/v2/util/gconv"
 )
 
 type auditService struct{}
@@ -23,27 +24,27 @@ func init() {
 func toAuditLogItems(ctx context.Context, rows []map[string]any) ([]v1.AuditLogItem, error) {
 	items := make([]v1.AuditLogItem, 0, len(rows))
 	for _, row := range rows {
-		fieldName := fmt.Sprint(row["field_name"])
-		oldValue, err := audit.DecryptIfPII(ctx, fieldName, fmt.Sprint(row["old_value"]))
+		fieldName := gconv.String(row["field_name"])
+		oldValue, err := audit.DecryptIfPII(ctx, fieldName, gconv.String(row["old_value"]))
 		if err != nil {
 			return nil, fmt.Errorf("decrypt old_value: %w", err)
 		}
-		newValue, err := audit.DecryptIfPII(ctx, fieldName, fmt.Sprint(row["new_value"]))
+		newValue, err := audit.DecryptIfPII(ctx, fieldName, gconv.String(row["new_value"]))
 		if err != nil {
 			return nil, fmt.Errorf("decrypt new_value: %w", err)
 		}
 		items = append(items, v1.AuditLogItem{
-			ID:           fmt.Sprint(row["id"]),
-			EmployeeID:   fmt.Sprint(row["employee_id"]),
-			Action:       fmt.Sprint(row["action"]),
+			ID:           gconv.String(row["id"]),
+			EmployeeID:   gconv.String(row["employee_id"]),
+			Action:       gconv.String(row["action"]),
 			FieldName:    fieldName,
 			OldValue:     oldValue,
 			NewValue:     newValue,
-			ChangedBy:    fmt.Sprint(row["changed_by"]),
-			ChangedAt:    fmt.Sprint(row["changed_at"]),
-			ChangeReason: fmt.Sprint(row["change_reason"]),
-			IPAddress:    fmt.Sprint(row["ip_address"]),
-			UserAgent:    fmt.Sprint(row["user_agent"]),
+			ChangedBy:    gconv.String(row["changed_by"]),
+			ChangedAt:    gconv.String(row["changed_at"]),
+			ChangeReason: gconv.String(row["change_reason"]),
+			IPAddress:    gconv.String(row["ip_address"]),
+			UserAgent:    gconv.String(row["user_agent"]),
 		})
 	}
 	return items, nil
@@ -64,6 +65,22 @@ func (s *auditService) EmployeeAuditLog(ctx context.Context, req *v1.EmployeeAud
 			return apierr.NotFound(err.Error())
 		}
 		base := dbkit.Model(ctx, "employee_audit_log").Where("employee_id", req.ID)
+		if req.Action != "" {
+			base = base.Where("action", req.Action)
+		}
+		if req.FromDate != "" {
+			base = base.Where("changed_at >= ?", req.FromDate)
+		}
+		if req.ToDate != "" {
+			to := req.ToDate
+			// Date-only YYYY-MM-DD is inclusive of that calendar day; without the end-of-day
+			// bound, timestamptz comparison against midnight would drop the rest of the day
+			// (including today's "this month" rows).
+			if len(to) == 10 {
+				to = to + " 23:59:59"
+			}
+			base = base.Where("changed_at <= ?", to)
+		}
 		cnt, err := lister.Count(base).Count()
 		if err != nil {
 			return err

@@ -10,8 +10,12 @@ type HealthzReq struct {
 }
 
 type HealthzRes struct {
-	Status           string `json:"status"`            // "ok" | "degraded"
+	Status           string `json:"status"` // "ok" | "degraded"
 	DBConnected      bool   `json:"db_connected"`
 	MigrationVersion uint   `json:"migration_version"`
 	MigrationDirty   bool   `json:"migration_dirty"`
+	Pid              int    `json:"pid"`        // OS PID of the process serving this response
+	StartedAt        string `json:"started_at"` // RFC3339, process start time — lets a caller
+	// confirm they're actually hitting a freshly-restarted process rather than a stale one that
+	// never died (kill_port/kill_pidfile silently no-op'd) and kept answering /healthz with 200.
 }

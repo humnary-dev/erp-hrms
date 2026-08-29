@@ -55,6 +55,9 @@
       "transfers": "调动管理",
       "disciplinary": "纪律处分记录",
       "employeeUnions": "工会管理",
+      "employeeDocuments": "员工文件",
+      "employeeFamily": "员工家庭",
+      "employeeContractList": "合同列表",
       "contractEvaluation": "评估与续签",
       "contracts": "合同评估与续签",
       "roster": "排班与轮班",
@@ -105,7 +108,66 @@
     "saveProfileChanges": "保存配置更改",
     "applySaveProfile": "应用并保存配置",
     "visible": "显示",
-    "hidden": "隐藏"
+    "hidden": "隐藏",
+    "employeeDetail": {
+      "tabs": {
+        "auditTrail": "11. 变更记录"
+      },
+      "auditTrail": {
+        "title": "变更历史",
+        "subtitle": "该员工记录的字段级审计日志 — 查看档案更新通知后具体变更了哪些内容。",
+        "latestChange": "最近一次变更",
+        "loading": "正在加载变更记录…",
+        "loadFailed": "加载变更记录失败。",
+        "empty": "暂无变更记录。",
+        "emptyFiltered": "没有符合当前筛选条件的变更记录。",
+        "field": "字段",
+        "actor": "操作人",
+        "piiRedacted": "PII 已脱敏",
+        "columns": {
+          "timestamp": "时间",
+          "action": "操作",
+          "field": "字段",
+          "change": "变更",
+          "ip": "IP"
+        },
+        "filters": {
+          "period": "时间范围",
+          "allPeriods": "全部时间",
+          "thisMonth": "本月",
+          "lastMonth": "上月",
+          "last15Days": "最近 15 天",
+          "customRange": "自定义日期",
+          "from": "开始",
+          "to": "结束",
+          "action": "操作",
+          "allActions": "全部操作"
+        },
+        "actions": {
+          "CREATE": "记录已创建",
+          "UPDATE": "字段已更新",
+          "TERMINATE": "员工已离职",
+          "REINSTATE": "员工已复职",
+          "ARCHIVE": "记录已归档",
+          "RESTORE": "记录已恢复",
+          "BIOMETRIC_ENROLL": "已登记生物识别",
+          "DOC_UPLOAD": "已上传文件",
+          "DISCIPLINARY_RECORD_CREATE": "纪律记录已发布",
+          "DISCIPLINARY_RECORD_UPDATE": "纪律记录已更新",
+          "DISCIPLINARY_SCAN_UPLOAD": "纪律扫描件已上传",
+          "EMP_CODE_REGENERATE": "员工编号已重新生成",
+          "PII_ERASURE": "PII 删除权已执行",
+          "BANK_ACCOUNT_UNMASK": "已解除银行账号遮罩",
+          "PII_ACCESS": "已查看档案",
+          "DOCUMENT_ACCESS": "已查看文件",
+          "DISCIPLINARY_ACCESS": "已查看纪律记录",
+          "BIOMETRIC_CONSENT_UPLOAD": "已上传生物识别同意书",
+          "DATA_EXPORT": "已导出数据",
+          "RETENTION_PURGE": "保留期满清除",
+          "PHOTO_UPLOAD": "已上传照片"
+        }
+      }
+    }
   },
   "personalPii": {
     "maritalStatuses": {
@@ -195,7 +257,71 @@
     "eligibleTaxDependent": "符合税收减免条件",
     "nonDependent": "非抚养人",
     "loadingFamilyRecords": "正在加载家庭成员...",
-    "noFamilyMembersRegistered": "暂无家庭成员登记"
+    "noFamilyMembersRegistered": "暂无家庭成员登记",
+    "exceedsAgeCutoffWarning": "年龄超过工厂税扶养上限（{maxAge}岁）",
+    "withinAgeCutoff": "在税扶养年龄上限内"
+  },
+  "familyBoard": {
+    "title": "员工家庭看板",
+    "subtitle": "跨员工家庭成员列表，支持子女年龄与税扶养筛选（柬埔寨工资税）",
+    "refresh": "刷新",
+    "searchPlaceholder": "搜索员工或家庭成员姓名…",
+    "filterButton": "筛选",
+    "clearFilters": "清除筛选",
+    "loadError": "加载家庭看板失败",
+    "loading": "正在加载…",
+    "empty": "没有符合筛选条件的家庭成员",
+    "colEmployee": "员工",
+    "colRelationship": "关系",
+    "colName": "家庭成员",
+    "colDobAge": "出生日期与年龄",
+    "colTaxDependent": "税扶养",
+    "colPlantCutoff": "工厂上限",
+    "ageYears": "{age} 岁",
+    "maxAge": "上限 {age} 岁",
+    "exceedsCutoff": "超过上限",
+    "withinCutoff": "在上限内",
+    "summaryTaxIncluded": "税扶养",
+    "summaryTaxExcluded": "非税扶养",
+    "summaryAgeRange": "年龄 {min}–{max}",
+    "summaryUnderCutoff": "低于工厂上限",
+    "summaryExceedsCutoff": "仅超限标记",
+    "prev": "上一页",
+    "next": "下一页",
+    "pagination": "第 {page}/{totalPages} 页 · 共 {total} 条",
+    "filters": {
+      "title": "家庭看板筛选",
+      "familyType": "家庭关系",
+      "anyFamilyType": "任意关系",
+      "taxDependent": "税扶养 / 计入",
+      "anyTaxDependent": "任意状态",
+      "taxDependentYes": "计入税扶养",
+      "taxDependentNo": "不计入",
+      "ageMin": "最小年龄",
+      "ageMax": "最大年龄",
+      "underCutoff": "仅低于工厂税扶养年龄上限",
+      "exceedsCutoffOnly": "仅标记：已计入但达到/超过上限",
+      "reset": "重置",
+      "apply": "应用"
+    }
+  },
+  "plantSettings": {
+    "childTaxDependentMaxAge": "子女税扶养最高年龄",
+    "childTaxDependentMaxAgeHelp": "柬埔寨工资税子女扶养扣除适用低于此年龄（默认25岁），按工厂配置。",
+    "childTaxDependentMaxAgeSaved": "子女税扶养年龄上限已保存",
+    "notificationSettings": "通知设置",
+    "notificationSettingsHelp": "按通知类型配置时机（立即或提前天数）和接收角色。",
+    "notificationTypes": {
+      "DOCUMENT_EXPIRING": "证件即将到期",
+      "EMPLOYEE_TERMINATED": "员工离职",
+      "EMPLOYEE_CREATED": "新员工",
+      "EMPLOYEE_JOIN_DATE_CHANGED": "入职日期变更",
+      "EMPLOYEE_TRANSFERRED": "员工调动",
+      "POSITION_COMPENSATION_CHANGED": "职位与薪酬变更",
+      "PROBATION_CONTRACT_EXPIRING": "试用期合同即将到期",
+      "FDC_CONTRACT_EXPIRING": "固定期限合同即将到期",
+      "UDC_CONTRACT_EXPIRING": "无固定期限合同即将到期"
+    }
   },
   "contractStage": {
     "title": "合同阶段递进设置",
